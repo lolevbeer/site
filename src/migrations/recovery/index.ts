@@ -174,4 +174,14 @@ export const migrationRecovery: readonly MigrationRecovery[] = [
     verify:
       'In Atlas, db.globals.findOne({ globalType: "site-content" }) must have a ...Rich field beside each of heroDescription, aboutPhilosophy and aboutLocations that is set; then open the homepage and /about and confirm the text reads as before.',
   },
+  {
+    name: '20261207_230000_drop_hall_of_fame',
+    compatibility:
+      'Removes beer-reviews.hallOfFame, its index, and pages.hallOfFame from the site-seo global. The prior deployment still has the Hall of Fame page; it reads a missing flag as not flagged and a missing SEO group as blank, so it keeps working, and its page stays empty as it already was. A process still running the prior build can recreate the hallOfFame index on connect; that index is unused and harmless.',
+    retry:
+      'Safe to rerun: $unset only matches documents that still carry the field, and the index is dropped only if present.',
+    mode: 'roll-forward',
+    verify:
+      'In Atlas, db["beer-reviews"].countDocuments({ hallOfFame: { $exists: true } }) must be 0 and db.globals.findOne({ globalType: "site-seo" }).pages must have no hallOfFame key; then confirm a beer page still lists its reviews.',
+  },
 ]

@@ -20,6 +20,7 @@ import * as mediaSizesToVariants from './20261013_090000_media_sizes_to_variants
 import * as jobApplicationStatus from './20261031_160000_job_application_status'
 import * as richTextFaqJobs from './20261114_170000_rich_text_faq_jobs'
 import * as richTextSiteContent from './20261114_213000_rich_text_site_content'
+import * as dropHallOfFame from './20261207_230000_drop_hall_of_fame'
 
 export const migrations = [
   {
@@ -101,5 +102,10 @@ export const migrations = [
     up: richTextSiteContent.up,
     down: richTextSiteContent.down,
     name: '20261114_213000_rich_text_site_content',
+  },
+  {
+    up: dropHallOfFame.up,
+    down: dropHallOfFame.down,
+    name: '20261207_230000_drop_hall_of_fame',
   },
 ]
