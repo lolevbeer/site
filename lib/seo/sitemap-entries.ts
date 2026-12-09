@@ -8,7 +8,6 @@ import {
   getAllBeersFromPayload,
   getAllLocations,
   getAllUpcomingEventsFromPayload,
-  getHallOfFameReviews,
 } from '@/lib/utils/payload-api'
 import { logger } from '@/lib/utils/logger'
 import { getBaseUrl } from '@/lib/utils/get-base-url'
@@ -30,7 +29,6 @@ const STATIC_LASTMOD = {
   '/donate': '2026-09-09',
   '/private-events': '2026-10-22',
   '/jobs': undefined,
-  '/hall-of-fame': undefined,
 } as const
 
 const STATIC_INFO_PAGES: Array<{
@@ -45,7 +43,6 @@ const STATIC_INFO_PAGES: Array<{
   { path: '/jobs', key: 'jobs', changeFrequency: 'weekly', priority: 0.4 },
   { path: '/about', key: 'about', changeFrequency: 'monthly', priority: 0.6 },
   { path: '/faq', key: 'faq', changeFrequency: 'monthly', priority: 0.5 },
-  { path: '/hall-of-fame', key: 'hallOfFame', changeFrequency: 'monthly', priority: 0.4 },
   { path: '/accessibility', key: 'accessibility', changeFrequency: 'monthly', priority: 0.3 },
   { path: '/privacy', key: 'privacy', changeFrequency: 'yearly', priority: 0.2 },
   { path: '/terms', key: 'terms', changeFrequency: 'yearly', priority: 0.2 },
@@ -92,7 +89,7 @@ export async function getSitemapEntries(): Promise<SitemapResult> {
       complete = false
       return fallback
     })
-  const [siteSeo, beers, locations, jobs, events, hasHallOfFame] = await Promise.all([
+  const [siteSeo, beers, locations, jobs, events] = await Promise.all([
     // Never rejects: a failed SEO read resolves {}, which lists every page.
     getSiteSeo(),
     orElse(getAllBeersFromPayload(), 'beers', []),
@@ -101,13 +98,6 @@ export async function getSitemapEntries(): Promise<SitemapResult> {
     // Same call as the /events page, so the sitemap lists exactly what it lists:
     // upcoming public one-offs and recurring occurrences, private ones excluded.
     orElse(getAllUpcomingEventsFromPayload(100), 'events', []),
-    // An empty Hall of Fame is a thin page; list it once a review is ticked.
-    // If the read fails, keep listing it rather than guess.
-    orElse(
-      getHallOfFameReviews().then((reviews) => reviews.length > 0),
-      'Hall of Fame reviews',
-      true,
-    ),
   ])
 
   const visibleBeers = beers.filter((beer) => beer.slug && !beer.hideFromSite)
@@ -138,10 +128,7 @@ export async function getSitemapEntries(): Promise<SitemapResult> {
   ]
   const staticPages: MetadataRoute.Sitemap = staticEntries
     // Hub SEO groups have no canonical field, so noIndex is the only thing that can hide them.
-    .filter(
-      (page) =>
-        !siteSeo.pages?.[page.key]?.noIndex && (page.path !== '/hall-of-fame' || hasHallOfFame),
-    )
+    .filter((page) => !siteSeo.pages?.[page.key]?.noIndex)
     .map(({ path, changeFrequency, priority, lastModified }) => ({
       url: path === '/' ? baseUrl : `${baseUrl}${path}`,
       lastModified,
