@@ -9,7 +9,7 @@
  * The style is matched by name through the REST API, as the signed-in editor;
  * if that lookup fails the rest still fills and the style is left alone.
  */
-import { useId, useState, type ChangeEvent } from 'react'
+import { useId, useRef, useState, type ChangeEvent } from 'react'
 import { Banner, FieldDescription, FieldLabel, useField } from '@payloadcms/ui'
 import {
   planLabelFill,
@@ -20,16 +20,16 @@ import {
 
 type Style = { id: string; name: string }
 
-/** The style named `name` (case-insensitive), or null when none matches or the lookup fails. */
-async function findStyle(name: string): Promise<Style | null> {
+/** The style named `name` (case-insensitive), null when none matches, or 'lookup-failed'. */
+async function findStyle(name: string): Promise<Style | null | 'lookup-failed'> {
   try {
     const query = `where[name][like]=${encodeURIComponent(name)}&depth=0&limit=20`
     const res = await fetch(`/api/styles?${query}`, { credentials: 'include' })
-    if (!res.ok) return null
+    if (!res.ok) return 'lookup-failed'
     const { docs } = (await res.json()) as { docs: Style[] }
     return docs.find((s) => s.name.toLowerCase() === name.toLowerCase()) ?? null
   } catch {
-    return null
+    return 'lookup-failed'
   }
 }
 
@@ -48,15 +48,21 @@ export function LabelFill() {
   const [result, setResult] = useState<{ changes: FieldChange[]; notes: string[] } | null>(null)
   const [error, setError] = useState<string | null>(null)
 
+  // Counts picks; a pick that is no longer the latest by the time its awaits
+  // finish applies nothing, so two overlapping picks never mix their values.
+  const latestPick = useRef(0)
+
   const onPick = async (e: ChangeEvent<HTMLInputElement>) => {
     const input = e.target
     const file = input.files?.[0]
     if (!file) return
+    const pick = ++latestPick.current
     setResult(null)
     setError(null)
     try {
       const label = readLabelFile(new Uint8Array(await file.arrayBuffer()))
       const style = label.style ? await findStyle(label.style) : null
+      if (pick !== latestPick.current) return
       const current = Object.fromEntries(
         Object.entries(fields).map(([path, field]) => [path, field.value]),
       )
@@ -64,6 +70,7 @@ export function LabelFill() {
       for (const change of plan.changes) fields[change.path].setValue(change.value as never)
       setResult(plan)
     } catch (err) {
+      if (pick !== latestPick.current) return
       setError(err instanceof Error ? err.message : String(err))
     } finally {
       // So picking the same file again still fires a change.

@@ -3,7 +3,7 @@
  * `.label` file sets the form's fields (never saves), lists what changed, and
  * reports a file that is not a label without touching the form.
  */
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { strToU8, zipSync } from 'fflate'
 import { createElement, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -44,13 +44,30 @@ const label = (bytes: Uint8Array) => {
   })
   return file
 }
+/** The Amethyst label renamed `name`. */
+const labelNamed = (name: string) =>
+  label(
+    zipSync({
+      'label.json': strToU8(
+        JSON.stringify({
+          ...fixture,
+          values: { ...fixture.values, name: [{ text: name }] },
+        }),
+      ),
+    }),
+  )
 const amethystFile = () => label(zipSync({ 'label.json': strToU8(JSON.stringify(fixture)) }))
 
-function pick(file: File) {
-  const view = render(createElement(LabelFill))
+/** Picks `file` in an already rendered field. */
+function choose(view: ReturnType<typeof render>, file: File) {
   fireEvent.change(view.container.querySelector('input[type="file"]')!, {
     target: { files: [file] },
   })
+}
+
+function pick(file: File) {
+  const view = render(createElement(LabelFill))
+  choose(view, file)
   return view
 }
 
@@ -108,7 +125,62 @@ describe('LabelFill', () => {
 
     await waitFor(() => expect(setters.name).toHaveBeenCalledWith('Amethyst'))
     expect(setters.style).not.toHaveBeenCalled()
-    expect(screen.getByText(/style was not changed/)).toBeTruthy()
+    expect(screen.getByText(/Couldn't look up the style "Ultra Hopped Ale"/).textContent).toContain(
+      'so the style was not changed',
+    )
+    expect(screen.queryByText(/No style is named/)).toBeNull()
+  })
+
+  it('gives the same note when the style lookup answers with an error', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: false, status: 500 })),
+    )
+    pick(amethystFile())
+
+    await waitFor(() => expect(setters.name).toHaveBeenCalledWith('Amethyst'))
+    expect(setters.style).not.toHaveBeenCalled()
+    expect(screen.getByText(/Couldn't look up the style "Ultra Hopped Ale"/)).toBeTruthy()
+    expect(screen.queryByText(/No style is named/)).toBeNull()
+  })
+
+  it('keeps the "no such style" note for a lookup that finds nothing', async () => {
+    stubStyles([])
+    pick(amethystFile())
+
+    await waitFor(() => expect(setters.name).toHaveBeenCalledWith('Amethyst'))
+    expect(screen.getByText(/No style is named "Ultra Hopped Ale"/)).toBeTruthy()
+  })
+
+  it('applies only the latest pick when an earlier one finishes last', async () => {
+    let finishA!: () => void
+    const styles = {
+      ok: true,
+      json: async () => ({ docs: [{ id: 'style-uha', name: 'Ultra Hopped Ale' }] }),
+    }
+    let calls = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        // The first pick's styles lookup stays pending until released; the second answers at once.
+        if (++calls === 1) await new Promise<void>((resolve) => (finishA = resolve))
+        return styles
+      }),
+    )
+    const view = pick(labelNamed('Alpha'))
+    await waitFor(() => expect(finishA).toBeTypeOf('function'))
+    choose(view, labelNamed('Bravo'))
+    await waitFor(() => expect(setters.name).toHaveBeenCalledWith('Bravo'))
+
+    finishA()
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+
+    expect(setters.name).toHaveBeenCalledTimes(1)
+    expect(setters.name).not.toHaveBeenCalledWith('Alpha')
+    expect(setters.style).toHaveBeenCalledTimes(1)
+    expect(screen.getByText(/Name/).textContent).toContain('Bravo')
   })
 
   it('shows an error and changes nothing for a file that is not a label', async () => {

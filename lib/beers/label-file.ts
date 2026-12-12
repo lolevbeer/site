@@ -118,13 +118,14 @@ export function readLabelFile(bytes: Uint8Array): LabelValues {
 /**
  * The form fields a fill from `label` would change on a beer whose current
  * values are `current`. Equal values are skipped. `style` is the style the
- * label's style line names (null when none does). Says the beer already matches
+ * label's style line names (null when none does, 'lookup-failed' when the
+ * lookup itself could not run). Says the beer already matches
  * only when the label gave a value and nothing it gave was left unapplied.
  */
 export function planLabelFill(
   label: LabelValues,
   current: Partial<Record<FillPath, unknown>>,
-  style: { id: string; name: string } | null,
+  style: { id: string; name: string } | null | 'lookup-failed',
 ): { changes: FieldChange[]; notes: string[] } {
   const changes: FieldChange[] = []
   const notes = [...label.notes]
@@ -153,13 +154,17 @@ export function planLabelFill(
   plan('abv', 'ABV', label.abv)
 
   if (label.style) {
-    if (style) {
+    if (style && style !== 'lookup-failed') {
       if (current.style !== style.id) {
         changes.push({ path: 'style', label: 'Style', from: '', to: style.name, value: style.id })
       }
     } else {
       skipped = true
-      notes.push(`No style is named "${label.style}", so the style was not changed`)
+      notes.push(
+        style === 'lookup-failed'
+          ? `Couldn't look up the style "${label.style}", so the style was not changed`
+          : `No style is named "${label.style}", so the style was not changed`,
+      )
     }
   }
 

@@ -130,6 +130,14 @@ describe('planLabelFill', () => {
     expect(r.notes).toEqual(['No style is named "Mystery Ale", so the style was not changed'])
   })
 
+  it('says the style lookup failed, not that no style matches, when it could not run', () => {
+    const r = planLabelFill({ style: 'Mystery Ale', notes: [] }, {}, 'lookup-failed')
+    expect(r.notes).toEqual([
+      'Couldn\'t look up the style "Mystery Ale", so the style was not changed',
+    ])
+    expect(r.changes).toEqual([])
+  })
+
   it('notes a missing style match and an unknown UPC, keeping prices and glass', () => {
     const r = planLabelFill({ ...amethyst, upc: '123' }, {}, null)
     expect(r.notes).toEqual([
