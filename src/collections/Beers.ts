@@ -446,6 +446,11 @@ export const Beers: CollectionConfig = {
                   name: 'upc',
                   label: 'UPC',
                   type: 'text',
+                  admin: {
+                    components: {
+                      afterInput: ['@/src/components/admin/UpcTier#UpcTier'],
+                    },
+                  },
                 },
               ],
             },
