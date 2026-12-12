@@ -8,9 +8,10 @@
  * use. It only sets form values, never saves, so the editor reviews and saves.
  * The style is matched by name through the REST API, as the signed-in editor;
  * if that lookup fails the rest still fills and the style is left alone.
+ * Renders nothing for a viewer who cannot save the beer.
  */
 import { useId, useRef, useState, type ChangeEvent } from 'react'
-import { Banner, FieldDescription, FieldLabel, useField } from '@payloadcms/ui'
+import { Banner, FieldDescription, FieldLabel, useDocumentInfo, useField } from '@payloadcms/ui'
 import {
   planLabelFill,
   readLabelFile,
@@ -20,10 +21,14 @@ import {
 
 type Style = { id: string; name: string }
 
-/** The style named `name` (case-insensitive), null when none matches, or 'lookup-failed'. */
+/**
+ * The style named `name` (case-insensitive), null when none matches, or
+ * 'lookup-failed'. `like` matches substrings, so short names can have many
+ * hits; `limit=0` (no limit) keeps the exact match from falling off the page.
+ */
 async function findStyle(name: string): Promise<Style | null | 'lookup-failed'> {
   try {
-    const query = `where[name][like]=${encodeURIComponent(name)}&depth=0&limit=20`
+    const query = `where[name][like]=${encodeURIComponent(name)}&depth=0&limit=0`
     const res = await fetch(`/api/styles?${query}`, { credentials: 'include' })
     if (!res.ok) return 'lookup-failed'
     const { docs } = (await res.json()) as { docs: Style[] }
@@ -35,6 +40,7 @@ async function findStyle(name: string): Promise<Style | null | 'lookup-failed'> 
 
 export function LabelFill() {
   const inputId = useId()
+  const { hasSavePermission } = useDocumentInfo()
   const fields = {
     name: useField<string>({ path: 'name' }),
     abv: useField<number>({ path: 'abv' }),
@@ -78,6 +84,8 @@ export function LabelFill() {
     }
   }
 
+  if (hasSavePermission === false) return null
+
   return (
     <div className="field-type">
       <FieldLabel as="label" htmlFor={inputId} label="Fill from label" />
@@ -91,21 +99,25 @@ export function LabelFill() {
           <Banner type="danger">{error}</Banner>
         </div>
       )}
-      {result && (
-        <Banner type="success">
-          <ul style={{ margin: 0, paddingInlineStart: '1.25em' }}>
-            {result.changes.map((c) => (
-              <li key={c.path}>
-                {c.from ? `${c.label}: ${c.from} → ${c.to}` : `${c.label}: ${c.to}`}
-              </li>
-            ))}
-            {result.notes.map((note) => (
-              <li key={note}>{note}</li>
-            ))}
-          </ul>
-          {result.changes.length > 0 && <p>Not saved yet: review, then Save.</p>}
-        </Banner>
-      )}
+      <div aria-live="polite">
+        {result && (
+          <Banner
+            type={result.changes.length > 0 && result.notes.length === 0 ? 'success' : 'default'}
+          >
+            <ul style={{ margin: 0, paddingInlineStart: '1.25em' }}>
+              {result.changes.map((c) => (
+                <li key={c.path}>
+                  {c.from ? `${c.label}: ${c.from} → ${c.to}` : `${c.label}: ${c.to}`}
+                </li>
+              ))}
+              {result.notes.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
+            </ul>
+            {result.changes.length > 0 && <p>Not saved yet: review, then Save.</p>}
+          </Banner>
+        )}
+      </div>
     </div>
   )
 }

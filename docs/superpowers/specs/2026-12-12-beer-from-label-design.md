@@ -91,9 +91,10 @@ leaves that field as it is; the change list names what the label didn't have.
 - Images come from the `.label` too, rendered on the site with Label Lab's own
   canvas renderer, as a second plan (user: "I want to be able to use existing
   .labels"; "art-files is mine, export drawPlate").
-- Tiers are a fixed list in code, including glassware defaults: tier 3 Pint,
-  tiers 1–2 Stein, tier 3 Pint, tiers 4–8 UHA (user's).
-- Unzip with `fflate` (new, small dependency); nothing installed reads zips.
+- Tiers are a fixed list in code, including glassware defaults: tiers 1–2 Stein,
+  tier 3 Pint, tiers 4–8 UHA (user's).
+- Unzip with `fflate`: it was only a transitive install and is now a direct
+  dependency; nothing else installed reads zips.
 - The beer screen shows the tier read-only next to the UPC, e.g.
   "Tier 7 · Dart frogs & minerals", derived from the list, no stored field.
 

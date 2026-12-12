@@ -21,10 +21,13 @@ const setters = vi.hoisted(() => ({
 }))
 /** What the form currently holds, by field path; a blank beer by default. */
 const formValues = vi.hoisted(() => ({}) as Record<string, unknown>)
+/** What `useDocumentInfo` reports; a viewer who can save by default. */
+const docInfo = vi.hoisted(() => ({ hasSavePermission: true as boolean | undefined }))
 
 vi.mock('@payloadcms/ui', () => ({
-  Banner: ({ children }: { children: ReactNode }) =>
-    createElement('div', { role: 'status' }, children),
+  Banner: ({ children, type }: { children: ReactNode; type?: string }) =>
+    createElement('div', { role: 'status', 'data-type': type }, children),
+  useDocumentInfo: () => docInfo,
   FieldDescription: ({ description }: { description: string }) =>
     createElement('p', null, description),
   FieldLabel: ({ label, htmlFor }: { label: string; htmlFor?: string }) =>
@@ -56,6 +59,18 @@ const labelNamed = (name: string) =>
       ),
     }),
   )
+/** The Amethyst label with its style line replaced. */
+const labelWithStyle = (style: string) =>
+  label(
+    zipSync({
+      'label.json': strToU8(
+        JSON.stringify({
+          ...fixture,
+          values: { ...fixture.values, styleLine: [{ text: style }] },
+        }),
+      ),
+    }),
+  )
 const amethystFile = () => label(zipSync({ 'label.json': strToU8(JSON.stringify(fixture)) }))
 
 /** Picks `file` in an already rendered field. */
@@ -71,6 +86,10 @@ function pick(file: File) {
   return view
 }
 
+/** The `type` of the banner holding the text matching `text`. */
+const bannerType = (text: RegExp) =>
+  screen.getByText(text).closest('[data-type]')?.getAttribute('data-type')
+
 /** `fetch` stub for the styles lookup. */
 const stubStyles = (docs: Array<{ id: string; name: string }>) => {
   const fetchMock = vi.fn(async () => ({ ok: true, json: async () => ({ docs }) }))
@@ -81,6 +100,7 @@ const stubStyles = (docs: Array<{ id: string; name: string }>) => {
 beforeEach(() => {
   for (const key of Object.keys(formValues)) delete formValues[key]
   for (const setter of Object.values(setters)) setter.mockClear()
+  docInfo.hasSavePermission = true
 })
 
 afterEach(() => {
@@ -97,7 +117,11 @@ describe('LabelFill', () => {
     expect(setters.style).toHaveBeenCalledWith('style-uha')
     expect(setters.glass).toHaveBeenCalledWith('uha')
     expect(setters.name).toHaveBeenCalledWith('Amethyst')
+    expect(setters.upc).toHaveBeenCalledWith('860009737655')
+    expect(setters.hops).toHaveBeenCalledWith(expect.stringContaining('Freestyle Riwaka'))
     expect(screen.getByText(/4-pack/).textContent).toContain('$27')
+    expect(bannerType(/Not saved yet/)).toBe('success')
+    expect(document.querySelector('[aria-live="polite"]')?.textContent).toContain('Not saved yet')
     expect(screen.getByText(/Not saved yet/)).toBeTruthy()
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
     expect(url).toContain('/api/styles')
@@ -150,6 +174,25 @@ describe('LabelFill', () => {
 
     await waitFor(() => expect(setters.name).toHaveBeenCalledWith('Amethyst'))
     expect(screen.getByText(/No style is named "Ultra Hopped Ale"/)).toBeTruthy()
+    expect(bannerType(/No style is named/)).toBe('default')
+  })
+
+  it('uses the info banner when the beer already matches the label', async () => {
+    stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }])
+    Object.assign(formValues, {
+      name: 'Amethyst',
+      abv: 9,
+      style: 'style-uha',
+      hops: 'Freestyle Riwaka, Eggers Nelson Sauvin, Freestyle NZ Cascade, Freestyle Southern Cross, Nectaron SubZero Hop Kief, Riwaka Cold-Pressed Hop Juice',
+      upc: '860009737655',
+      draftPrice: 9,
+      fourPack: 27,
+      glass: 'uha',
+    })
+    pick(amethystFile())
+
+    await waitFor(() => expect(screen.getByText(/already matches/)).toBeTruthy())
+    expect(bannerType(/already matches/)).toBe('default')
   })
 
   it('applies only the latest pick when an earlier one finishes last', async () => {
@@ -181,6 +224,25 @@ describe('LabelFill', () => {
     expect(setters.name).not.toHaveBeenCalledWith('Alpha')
     expect(setters.style).toHaveBeenCalledTimes(1)
     expect(screen.getByText(/Name/).textContent).toContain('Bravo')
+  })
+
+  it('finds the exact style even when it is not first in the lookup results and differs in case', async () => {
+    const fetchMock = stubStyles([
+      { id: 'style-hazy', name: 'Hazy IPA' },
+      { id: 'style-west', name: 'West Coast IPA' },
+      { id: 'style-ipa', name: 'ipa' },
+    ])
+    pick(labelWithStyle('IPA'))
+
+    await waitFor(() => expect(setters.style).toHaveBeenCalledWith('style-ipa'))
+    const [url] = fetchMock.mock.calls[0] as unknown as [string]
+    expect(new URL(url, 'http://x').searchParams.get('limit')).toBe('0')
+  })
+
+  it('renders nothing for a viewer who cannot save the beer', () => {
+    docInfo.hasSavePermission = false
+    const view = render(createElement(LabelFill))
+    expect(view.container.innerHTML).toBe('')
   })
 
   it('shows an error and changes nothing for a file that is not a label', async () => {

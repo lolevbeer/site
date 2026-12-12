@@ -8,6 +8,7 @@
 
 import { useField } from '@payloadcms/ui'
 import { tierForUpc, tierLabel } from '@/lib/beers/tiers'
+import { formatPrice } from '@/lib/utils/formatters'
 
 const NOTE = { margin: '4px 0 0' }
 
@@ -19,7 +20,7 @@ export function UpcTier({ path }: { path: string }) {
   return (
     <p role="status" style={NOTE}>
       {tier
-        ? `${tierLabel(tier)} · $${tier.draftPrice} draft · $${tier.fourPack} 4-pack`
+        ? `${tierLabel(tier)} · ${formatPrice(tier.draftPrice)} draft · ${formatPrice(tier.fourPack)} 4-pack`
         : 'No price tier uses this UPC'}
     </p>
   )

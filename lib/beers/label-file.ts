@@ -47,16 +47,21 @@ interface Run {
   header?: unknown
 }
 
+/** Largest `label.json` read, so a crafted zip can't inflate into memory. */
+const MAX_LABEL_JSON_BYTES = 1_000_000
+
 /** `label.json`'s `values` object, or throws the not-a-label error. */
 function readValues(bytes: Uint8Array): Record<string, unknown> {
   try {
-    const files = unzipSync(bytes, { filter: (f) => f.name === 'label.json' })
+    const files = unzipSync(bytes, {
+      filter: (f) => f.name === 'label.json' && f.originalSize < MAX_LABEL_JSON_BYTES,
+    })
     const values = (JSON.parse(strFromU8(files['label.json'])) as { values?: unknown }).values
     if (values && typeof values === 'object' && !Array.isArray(values)) {
       return values as Record<string, unknown>
     }
   } catch {
-    // Not a zip, no label.json, or not JSON: all the same to the editor.
+    // Not a zip, no (or an oversized) label.json, or not JSON: all the same to the editor.
   }
   throw new Error(NOT_A_LABEL)
 }

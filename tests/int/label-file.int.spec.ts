@@ -33,6 +33,14 @@ describe('readLabelFile', () => {
     expect(readLabelFile(zip({ 'label.json': JSON.stringify(fixture) }))).toEqual(amethyst)
   })
 
+  it('refuses a label.json that inflates past 1 MB', () => {
+    // Repetitive text compresses to a few KB, so the zip stays small.
+    const padding = 'a'.repeat(1_100_000)
+    const bytes = zipWith({ padding })
+    expect(bytes.length).toBeLessThan(10_000)
+    expect(() => readLabelFile(bytes)).toThrow("This isn't a Label Lab file")
+  })
+
   it('refuses what is not a label', () => {
     expect(() => readLabelFile(zip({ 'master.json': '{}' }))).toThrow("This isn't a Label Lab file")
     expect(() => readLabelFile(new TextEncoder().encode('%PDF-1.7'))).toThrow(
