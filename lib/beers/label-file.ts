@@ -1,0 +1,179 @@
+/**
+ * Reads a Label Lab `.label` file (a zip holding `label.json`) and plans which
+ * beer form fields filling from it would change. Pure logic: the beer editor
+ * shows the plan and applies the confirmed changes.
+ */
+import { strFromU8, unzipSync } from 'fflate'
+import { formatPrice } from '@/lib/utils/formatters'
+import { tierForUpc, type Glass } from './tiers'
+
+export interface LabelValues {
+  name?: string
+  abv?: number
+  /** The style's name, as the label prints it. */
+  style?: string
+  hops?: string
+  upc?: string
+  /** Things the reader could not use, for the editor to show. */
+  notes: string[]
+}
+
+/** The beer form fields a label fill can set. */
+export type FillPath =
+  'name' | 'abv' | 'style' | 'hops' | 'upc' | 'draftPrice' | 'fourPack' | 'glass'
+
+export interface FieldChange {
+  path: FillPath
+  label: string
+  /** The current value as shown to the editor; empty when blank. */
+  from: string
+  /** The new value as shown to the editor. */
+  to: string
+  /** The value to put in the form field. */
+  value: string | number
+}
+
+const NOT_A_LABEL = "This isn't a Label Lab file"
+
+const GLASS_LABELS: Record<Glass, string> = {
+  pint: 'Pint',
+  stein: 'Stein',
+  teku: 'Teku',
+  uha: 'UHA',
+}
+
+interface Run {
+  text?: unknown
+  header?: unknown
+}
+
+/** `label.json`'s `values` object, or throws the not-a-label error. */
+function readValues(bytes: Uint8Array): Record<string, unknown> {
+  try {
+    const files = unzipSync(bytes, { filter: (f) => f.name === 'label.json' })
+    const values = (JSON.parse(strFromU8(files['label.json'])) as { values?: unknown }).values
+    if (values && typeof values === 'object' && !Array.isArray(values)) {
+      return values as Record<string, unknown>
+    }
+  } catch {
+    // Not a zip, no label.json, or not JSON: all the same to the editor.
+  }
+  throw new Error(NOT_A_LABEL)
+}
+
+/** A text value's first run, or a plain string value, trimmed; undefined when empty. */
+function firstText(value: unknown): string | undefined {
+  const text = typeof value === 'string' ? value : (value as Run[] | undefined)?.[0]?.text
+  const trimmed = typeof text === 'string' ? text.trim() : ''
+  return trimmed || undefined
+}
+
+/** The runs under the "HOPS" heading, up to the next heading, joined with commas. */
+function readHops(description: unknown): string | undefined {
+  if (!Array.isArray(description)) return undefined
+  const runs = description as Run[]
+  const start = runs.findIndex(
+    (r) =>
+      r.header === true && typeof r.text === 'string' && r.text.trim().toUpperCase() === 'HOPS',
+  )
+  if (start < 0) return undefined
+  const hops: string[] = []
+  for (const r of runs.slice(start + 1)) {
+    if (r.header === true) break
+    if (typeof r.text === 'string' && r.text.trim()) hops.push(r.text.trim())
+  }
+  return hops.length ? hops.join(', ') : undefined
+}
+
+/** Reads the values a beer cares about from a `.label` file's bytes. */
+export function readLabelFile(bytes: Uint8Array): LabelValues {
+  const values = readValues(bytes)
+  const notes: string[] = []
+  const result: LabelValues = { notes }
+
+  result.name = firstText(values.name)
+  if (!result.name) notes.push('The label has no name')
+
+  const abvText = firstText(values.abv)
+  if (!abvText) {
+    notes.push('The label has no ABV')
+  } else {
+    const match = abvText.match(/\d+(\.\d+)?/)
+    if (match) result.abv = Number(match[0])
+    else notes.push(`The label's ABV "${abvText}" is not a number`)
+  }
+
+  result.style = firstText(values.styleLine)
+  if (!result.style) notes.push('The label has no style')
+
+  result.upc = firstText(values.barcode)
+  if (!result.upc) notes.push('The label has no UPC')
+
+  result.hops = readHops(values.description)
+  if (!result.hops) notes.push('The label has no hops list')
+
+  return result
+}
+
+/**
+ * The form fields a fill from `label` would change on a beer whose current
+ * values are `current`. Equal values are skipped. `style` is the style the
+ * label's style line names (null when none does).
+ */
+export function planLabelFill(
+  label: LabelValues,
+  current: Partial<Record<FillPath, unknown>>,
+  style: { id: string; name: string } | null,
+): { changes: FieldChange[]; notes: string[] } {
+  const changes: FieldChange[] = []
+  const notes = [...label.notes]
+
+  const plan = (
+    path: FillPath,
+    fieldLabel: string,
+    value: string | number | undefined,
+    show: (v: string | number) => string = String,
+  ) => {
+    if (value === undefined) return
+    const now = current[path]
+    if (now != null && String(now) === String(value)) return
+    changes.push({
+      path,
+      label: fieldLabel,
+      from: now == null || now === '' ? '' : show(now as string | number),
+      to: show(value),
+      value,
+    })
+  }
+
+  plan('name', 'Name', label.name)
+  plan('abv', 'ABV', label.abv)
+
+  if (label.style) {
+    if (style) {
+      if (current.style !== style.id) {
+        changes.push({ path: 'style', label: 'Style', from: '', to: style.name, value: style.id })
+      }
+    } else {
+      notes.push(`No style is named "${label.style}", so the style was not changed`)
+    }
+  }
+
+  plan('hops', 'Hops', label.hops)
+  plan('upc', 'UPC', label.upc)
+
+  if (label.upc) {
+    const tier = tierForUpc(label.upc)
+    if (tier) {
+      const money = (v: string | number) => formatPrice(Number(v))
+      plan('draftPrice', 'Draft price', tier.draftPrice, money)
+      plan('fourPack', '4-pack price', tier.fourPack, money)
+      plan('glass', 'Glass', tier.glass, (v) => GLASS_LABELS[v as Glass] ?? String(v))
+    } else {
+      notes.push(`UPC ${label.upc} matches no price tier, so prices and glassware were not changed`)
+    }
+  }
+
+  if (!changes.length) notes.push('The beer already matches this label')
+  return { changes, notes }
+}

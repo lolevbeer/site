@@ -1,0 +1,104 @@
+{
+  "formatVersion": 3,
+  "masterId": "master-5cacac0b-e04a-46eb-8970-16c3b958358b",
+  "values": {
+    "name": [
+      {
+        "fill": "#F3CD80",
+        "layer": "metallic",
+        "stroke": "#000000",
+        "strokeLayer": "white",
+        "strokeWidth": 15,
+        "uppercase": true,
+        "text": "Amethyst"
+      }
+    ],
+    "barcode": "860009737655",
+    "abv": [
+      {
+        "fill": "#F3CD80",
+        "layer": "metallic",
+        "stroke": "#000000",
+        "strokeLayer": "white",
+        "strokeWidth": 15,
+        "text": "9"
+      }
+    ],
+    "styleLine": [
+      {
+        "fill": "#F3CD80",
+        "layer": "metallic",
+        "stroke": "#000000",
+        "strokeLayer": "white",
+        "strokeWidth": 15,
+        "text": "Ultra Hopped Ale"
+      }
+    ],
+    "description": [
+      {
+        "fill": "#F3CD80",
+        "layer": "metallic",
+        "stroke": "#000000",
+        "strokeLayer": "white",
+        "strokeWidth": 15,
+        "uppercase": false,
+        "text": "HOPS",
+        "header": true
+      },
+      {
+        "fill": "#F3CD80",
+        "layer": "metallic",
+        "stroke": "#000000",
+        "strokeLayer": "white",
+        "strokeWidth": 15,
+        "uppercase": false,
+        "text": "Freestyle Riwaka"
+      },
+      {
+        "fill": "#F3CD80",
+        "layer": "metallic",
+        "stroke": "#000000",
+        "strokeLayer": "white",
+        "strokeWidth": 15,
+        "uppercase": false,
+        "text": "Eggers Nelson Sauvin"
+      },
+      {
+        "fill": "#F3CD80",
+        "layer": "metallic",
+        "stroke": "#000000",
+        "strokeLayer": "white",
+        "strokeWidth": 15,
+        "uppercase": false,
+        "text": "Freestyle NZ Cascade"
+      },
+      {
+        "fill": "#F3CD80",
+        "layer": "metallic",
+        "stroke": "#000000",
+        "strokeLayer": "white",
+        "strokeWidth": 15,
+        "uppercase": false,
+        "text": "Freestyle Southern Cross"
+      },
+      {
+        "fill": "#F3CD80",
+        "layer": "metallic",
+        "stroke": "#000000",
+        "strokeLayer": "white",
+        "strokeWidth": 15,
+        "uppercase": false,
+        "text": "Nectaron SubZero Hop Kief"
+      },
+      {
+        "fill": "#F3CD80",
+        "layer": "metallic",
+        "stroke": "#000000",
+        "strokeLayer": "white",
+        "strokeWidth": 15,
+        "uppercase": false,
+        "text": "Riwaka Cold-Pressed Hop Juice"
+      }
+    ]
+  }
+}

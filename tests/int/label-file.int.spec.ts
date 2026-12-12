@@ -1,0 +1,141 @@
+/**
+ * Reading a Label Lab `.label` file (a zip holding `label.json`) and planning
+ * which beer form fields a fill from it would change.
+ */
+import { strToU8, zipSync } from 'fflate'
+import { describe, expect, it } from 'vitest'
+import fixture from './fixtures/amethyst-label.json'
+import { planLabelFill, readLabelFile, type LabelValues } from '@/lib/beers/label-file'
+
+const zip = (files: Record<string, string>) =>
+  zipSync(Object.fromEntries(Object.entries(files).map(([name, text]) => [name, strToU8(text)])))
+
+/** The Amethyst label with some of its values replaced. */
+const zipWith = (values: Record<string, unknown>) =>
+  zip({
+    'label.json': JSON.stringify({ ...fixture, values: { ...fixture.values, ...values } }),
+  })
+
+const run = (text: string, header = false) => ({ text, ...(header ? { header: true } : {}) })
+
+const amethyst: LabelValues = {
+  name: 'Amethyst',
+  abv: 9,
+  style: 'Ultra Hopped Ale',
+  upc: '860009737655',
+  hops: 'Freestyle Riwaka, Eggers Nelson Sauvin, Freestyle NZ Cascade, Freestyle Southern Cross, Nectaron SubZero Hop Kief, Riwaka Cold-Pressed Hop Juice',
+  notes: [],
+}
+const uha = { id: 'style-uha', name: 'Ultra Hopped Ale' }
+
+describe('readLabelFile', () => {
+  it('reads the Amethyst label', () => {
+    expect(readLabelFile(zip({ 'label.json': JSON.stringify(fixture) }))).toEqual(amethyst)
+  })
+
+  it('refuses what is not a label', () => {
+    expect(() => readLabelFile(zip({ 'master.json': '{}' }))).toThrow("This isn't a Label Lab file")
+    expect(() => readLabelFile(new TextEncoder().encode('%PDF-1.7'))).toThrow(
+      "This isn't a Label Lab file",
+    )
+    expect(() => readLabelFile(zip({ 'label.json': 'not json' }))).toThrow(
+      "This isn't a Label Lab file",
+    )
+    expect(() => readLabelFile(zip({ 'label.json': '{"formatVersion":3}' }))).toThrow(
+      "This isn't a Label Lab file",
+    )
+  })
+
+  it('parses ABV text and notes what it cannot read', () => {
+    expect(readLabelFile(zipWith({ abv: [run('9.0%')] })).abv).toBe(9)
+    expect(readLabelFile(zipWith({ abv: [run('ABV 9')] })).abv).toBe(9)
+    const bad = readLabelFile(zipWith({ abv: [run('tbd')] }))
+    expect(bad.abv).toBeUndefined()
+    expect(bad.notes).toContain('The label\'s ABV "tbd" is not a number')
+  })
+
+  it('notes a value the label does not have', () => {
+    const r = readLabelFile(zipWith({ abv: [run('  ')], barcode: undefined }))
+    expect(r.abv).toBeUndefined()
+    expect(r.upc).toBeUndefined()
+    expect(r.notes).toEqual(['The label has no ABV', 'The label has no UPC'])
+  })
+
+  it('leaves hops out with no HOPS heading, and stops at the next heading', () => {
+    const withHeading = readLabelFile(
+      zipWith({
+        description: [run('HOPS', true), run('A'), run('B'), run('MALT', true), run('C')],
+      }),
+    )
+    expect(withHeading.hops).toBe('A, B')
+
+    const noHeading = readLabelFile(zipWith({ description: [run('A'), run('B')] }))
+    expect(noHeading.hops).toBeUndefined()
+    expect(noHeading.notes).toEqual(['The label has no hops list'])
+  })
+})
+
+describe('planLabelFill', () => {
+  it('plans every field for a blank beer, with tier prices and glass', () => {
+    const { changes } = planLabelFill(amethyst, {}, uha)
+    expect(Object.fromEntries(changes.map((c) => [c.path, c.value]))).toEqual({
+      name: 'Amethyst',
+      abv: 9,
+      style: 'style-uha',
+      hops: amethyst.hops,
+      upc: '860009737655',
+      draftPrice: 9,
+      fourPack: 27,
+      glass: 'uha',
+    })
+    expect(changes.find((c) => c.path === 'style')).toMatchObject({
+      from: '',
+      to: 'Ultra Hopped Ale',
+    })
+    expect(changes.find((c) => c.path === 'glass')).toMatchObject({ from: '', to: 'UHA' })
+    expect(changes.find((c) => c.path === 'fourPack')).toMatchObject({ from: '', to: '$27' })
+  })
+
+  it('overwrites differing values and skips equal ones', () => {
+    const { changes } = planLabelFill(amethyst, { name: 'Amethyst', draftPrice: 8 }, null)
+    expect(changes.find((c) => c.path === 'draftPrice')).toMatchObject({ from: '$8', to: '$9' })
+    expect(changes.some((c) => c.path === 'name')).toBe(false)
+  })
+
+  it('says so when the beer already matches', () => {
+    const all = {
+      name: 'Amethyst',
+      abv: 9,
+      style: 'style-uha',
+      hops: amethyst.hops,
+      upc: '860009737655',
+      draftPrice: 9,
+      fourPack: 27,
+      glass: 'uha',
+    }
+    expect(planLabelFill(amethyst, all, uha)).toEqual({
+      changes: [],
+      notes: ['The beer already matches this label'],
+    })
+  })
+
+  it('notes a missing style match and an unknown UPC, keeping prices and glass', () => {
+    const r = planLabelFill({ ...amethyst, upc: '123' }, {}, null)
+    expect(r.notes).toEqual([
+      'No style is named "Ultra Hopped Ale", so the style was not changed',
+      'UPC 123 matches no price tier, so prices and glassware were not changed',
+    ])
+    expect(r.changes.map((c) => c.path)).not.toContain('draftPrice')
+    expect(r.changes.map((c) => c.path)).not.toContain('glass')
+  })
+
+  it('carries the label reader notes through', () => {
+    const r = planLabelFill(
+      { ...amethyst, abv: undefined, notes: ['The label has no ABV'] },
+      {},
+      uha,
+    )
+    expect(r.notes).toEqual(['The label has no ABV'])
+    expect(r.changes.map((c) => c.path)).not.toContain('abv')
+  })
+})
