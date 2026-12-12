@@ -1,3 +1,4 @@
+import { LabelFill as LabelFill_92e36302b8fb30ca9a8090842ba9d74e } from '@/src/components/admin/LabelFill'
 import { TagCell as TagCell_e3f231507ff3636e02b69e00c6dae7e5 } from '@/src/components/admin/BeerListFillCell'
 import { UpcTier as UpcTier_d04e6e1ac5d2ed07dab468348604a82d } from '@/src/components/admin/UpcTier'
 import { LabelTextureGenerator as LabelTextureGenerator_46efd3ef28e684ff03bb8e5d2dae8b4d } from '@/src/components/admin/LabelTextureGenerator'
@@ -61,6 +62,7 @@ import { VercelBlobClientUploadHandler as VercelBlobClientUploadHandler_16c82c5e
 
 /** @type import('payload').ImportMap */
 export const importMap = {
+  "@/src/components/admin/LabelFill#LabelFill": LabelFill_92e36302b8fb30ca9a8090842ba9d74e,
   "@/src/components/admin/BeerListFillCell#TagCell": TagCell_e3f231507ff3636e02b69e00c6dae7e5,
   "@/src/components/admin/UpcTier#UpcTier": UpcTier_d04e6e1ac5d2ed07dab468348604a82d,
   "@/src/components/admin/LabelTextureGenerator#LabelTextureGenerator": LabelTextureGenerator_46efd3ef28e684ff03bb8e5d2dae8b4d,

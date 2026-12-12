@@ -118,7 +118,8 @@ export function readLabelFile(bytes: Uint8Array): LabelValues {
 /**
  * The form fields a fill from `label` would change on a beer whose current
  * values are `current`. Equal values are skipped. `style` is the style the
- * label's style line names (null when none does).
+ * label's style line names (null when none does). Says the beer already matches
+ * only when the label gave a value and nothing it gave was left unapplied.
  */
 export function planLabelFill(
   label: LabelValues,
@@ -127,6 +128,8 @@ export function planLabelFill(
 ): { changes: FieldChange[]; notes: string[] } {
   const changes: FieldChange[] = []
   const notes = [...label.notes]
+  // Set when a value the label gave could not be applied, which has its own note.
+  let skipped = false
 
   const plan = (
     path: FillPath,
@@ -155,6 +158,7 @@ export function planLabelFill(
         changes.push({ path: 'style', label: 'Style', from: '', to: style.name, value: style.id })
       }
     } else {
+      skipped = true
       notes.push(`No style is named "${label.style}", so the style was not changed`)
     }
   }
@@ -170,10 +174,14 @@ export function planLabelFill(
       plan('fourPack', '4-pack price', tier.fourPack, money)
       plan('glass', 'Glass', tier.glass, (v) => GLASS_LABELS[v as Glass] ?? String(v))
     } else {
+      skipped = true
       notes.push(`UPC ${label.upc} matches no price tier, so prices and glassware were not changed`)
     }
   }
 
-  if (!changes.length) notes.push('The beer already matches this label')
+  const gaveValue = [label.name, label.abv, label.style, label.hops, label.upc].some(
+    (v) => v !== undefined,
+  )
+  if (gaveValue && !skipped && !changes.length) notes.push('The beer already matches this label')
   return { changes, notes }
 }

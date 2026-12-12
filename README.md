@@ -188,7 +188,11 @@ is the system queue, separate from hiring.
   SEO, contacts and notification diagnostics use disclosures. Unnamed layout
   containers preserve stored paths, access rules, validation and save behavior.
   Existing saved list columns are not reset.
-- **Beer and menus:** Beers keeps its four tabs and inline Tag/Untappd fill. Price
+- **Beer and menus:** Beers keeps its four tabs and inline Tag/Untappd fill. **Fill from
+  label** (top of Details) reads a Label Lab `.label` file into the form (name,
+  ABV, style, hops, UPC, and the UPC's tier prices and glass) and lists what it
+  changed; nothing saves until you save the beer, and the UPC field shows its
+  price tier. Price
   labels identify serving size and dollars. Menus use required Menu name as their
   title, with Menu items first and Display settings separate. Each item is one
   line that doesn't collapse (`MenuItemsField`): drag handle, number, picker, a

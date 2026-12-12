@@ -119,6 +119,17 @@ describe('planLabelFill', () => {
     })
   })
 
+  it('does not say the beer matches when the label gave nothing usable', () => {
+    const r = planLabelFill({ notes: ['The label has no name'] }, {}, null)
+    expect(r).toEqual({ changes: [], notes: ['The label has no name'] })
+  })
+
+  it('does not say the beer matches when a field was skipped', () => {
+    const r = planLabelFill({ style: 'Mystery Ale', notes: [] }, {}, null)
+    expect(r.changes).toEqual([])
+    expect(r.notes).toEqual(['No style is named "Mystery Ale", so the style was not changed'])
+  })
+
   it('notes a missing style match and an unknown UPC, keeping prices and glass', () => {
     const r = planLabelFill({ ...amethyst, upc: '123' }, {}, null)
     expect(r.notes).toEqual([

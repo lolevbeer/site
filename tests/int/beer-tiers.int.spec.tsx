@@ -75,9 +75,7 @@ describe('UpcTier', () => {
   it('shows the tier, a miss, or nothing', () => {
     field.value = '860009737655'
     const hit = render(<UpcTier path="upc" />)
-    expect(hit.container.textContent).toBe(
-      'Tier 7 · Dart frogs & minerals · $9 draft · $27 4-pack',
-    )
+    expect(hit.container.textContent).toBe('Tier 7 · Dart frogs & minerals · $9 draft · $27 4-pack')
     hit.unmount()
 
     field.value = '123'

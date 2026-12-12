@@ -279,6 +279,13 @@ export const Beers: CollectionConfig = {
           label: 'Details',
           fields: [
             {
+              name: 'labelFill',
+              type: 'ui',
+              admin: {
+                components: { Field: '@/src/components/admin/LabelFill#LabelFill' },
+              },
+            },
+            {
               type: 'row',
               fields: [
                 {
