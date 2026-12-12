@@ -44,8 +44,8 @@ Fixed list in code. "Glass" in the source sheet is the full-pour draft price.
 
 | Tier | UPC | Series | Draft | 4-pack | Glassware |
 |---|---|---|---|---|---|
-| 1 | 850051366040 | | $7 | $14 | (none set) |
-| 2 | 860009737631 | | $7 | $16 | (none set) |
+| 1 | 850051366040 | | $7 | $14 | Stein |
+| 2 | 860009737631 | | $7 | $16 | Stein |
 | 3 | 860009737617 | | $8 | $18 | Pint |
 | 4 | 850051366156 | | $8 | $22 | UHA |
 | 5 | 850051366170 | | $9 | $23 | UHA |
@@ -53,8 +53,7 @@ Fixed list in code. "Glass" in the source sheet is the full-pour draft price.
 | 7 | 860009737655 | Dart frogs & minerals | $9 | $27 | UHA |
 | 8 | 860009737600 | | $11 | $29 | UHA |
 
-Tiers 1 and 2 have no glassware default yet; the fill leaves glassware as it is
-for them. The existing `beforeChange` hook already derives half pour from draft
+The existing `beforeChange` hook already derives half pour from draft
 price and single can from 4-pack, so those follow on save.
 
 A UPC outside the eight still fills the text fields; prices and glassware are
@@ -95,10 +94,10 @@ leaves that field as it is; the change list names what the label didn't have.
 ## Decided
 
 - Fill the open form; overwrite fields that already have values, and show the
-  change list before save. (My call; the user can switch to fill-blanks-only.)
+  change list before save (user confirmed overwrite).
 - Images stay on the PDF route. (My call, from the two options offered.)
 - Tiers are a fixed list in code, including glassware defaults: tier 3 Pint,
-  tiers 4–8 UHA (user's).
+  tiers 1–2 Stein, tier 3 Pint, tiers 4–8 UHA (user's).
 - Unzip with `fflate` (new, small dependency); nothing installed reads zips.
 - The beer screen shows the tier read-only next to the UPC, e.g.
   "Tier 7 · Dart frogs & minerals", derived from the list, no stored field.
