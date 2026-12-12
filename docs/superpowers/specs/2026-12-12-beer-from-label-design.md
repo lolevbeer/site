@@ -22,12 +22,6 @@ prices and glassware from the tier, so a beer starts out priced correctly.
 ## Non-goals
 
 - Creating beers. The fill works on whatever beer is open.
-- Images from the `.label`. The file holds only the background texture and the
-  metallic mask; Label Lab draws the name, text, logo and barcode on top when it
-  renders. The 3D can tool (`LabelTextureGenerator`) needs the finished label,
-  so images keep coming from Label Lab's art and mask PDF export, dropped into
-  that tool on the same screen as today. Rendering labels on the site was
-  considered and rejected (see Approaches).
 - Repricing beers in bulk. Only the beer being edited changes, and only when
   someone fills it from a label.
 - The customer-facing description (not on the label).
@@ -83,10 +77,9 @@ leaves that field as it is; the change list names what the label didn't have.
    form's fields. Matches how `LabelTextureGenerator` already fills fields in the
    admin browser. No server code, and saving goes through the normal beer save,
    so collection access and hooks apply unchanged.
-2. **Render labels on the site from the `.label`.** One file would give text and
-   images, but it brings Label Lab's renderer (text layout, fonts, metallic
-   layer) into the site and couples every Label Lab change to the beer screen.
-   Rejected: large, and fragile.
+2. **Render labels on the site from the `.label`.** First rejected as large
+   and fragile; now wanted (see "Images from the label" below), so it ships as
+   a second plan after the fill.
 3. **Server endpoint or CLI.** Adds upload limits (the Amethyst file is 4.2 MB,
    near Vercel's 4.5 MB body limit) or works only for whoever has the repo.
    Rejected.
@@ -95,12 +88,39 @@ leaves that field as it is; the change list names what the label didn't have.
 
 - Fill the open form; overwrite fields that already have values, and show the
   change list before save (user confirmed overwrite).
-- Images stay on the PDF route. (My call, from the two options offered.)
+- Images come from the `.label` too, rendered on the site with Label Lab's own
+  canvas renderer, as a second plan (user: "I want to be able to use existing
+  .labels"; "art-files is mine, export drawPlate").
 - Tiers are a fixed list in code, including glassware defaults: tier 3 Pint,
   tiers 1–2 Stein, tier 3 Pint, tiers 4–8 UHA (user's).
 - Unzip with `fflate` (new, small dependency); nothing installed reads zips.
 - The beer screen shows the tier read-only next to the UPC, e.g.
   "Tier 7 · Dart frogs & minerals", derived from the list, no stored field.
+
+## Images from the label (plan 2)
+
+Existing `.label` files must work unchanged, so the site renders them itself.
+
+- **Renderer.** Label Lab (`energee/art-files`, the user's) exports one
+  function: label bytes + master bytes + font bytes → the art plate and the
+  white-ink mask plate, drawn with `drawPlate`, the code behind Label Lab's
+  live preview. No PDF is built or parsed; `pdfjs-dist` is not loaded on this
+  route.
+- **Pipeline.** The two canvases go into the steps the PDF route already runs
+  after rasterizing: the metalness threshold, then the can texture, beer image
+  and menu sprite uploads. Same page extent (bleed included), same pixel
+  budget (300 DPI, capped at 4 MP).
+- **Masters.** Only two master files exist (`lolev.master`, the anniversary
+  master), but the Drive labels name eight master ids, most from older saves of
+  `lolev.master`; the stored relative paths don't help on the web. Masters are
+  uploaded once in the admin. A label uses the master with its id, else the
+  most recently uploaded master, and the change list says which one it used.
+- **Legacy labels.** 15 of the 64 Drive labels are pre-v3 (`config.json`).
+  They render only if Label Lab's own converter is in the export; otherwise the
+  picker says the file must be opened and saved in Label Lab first.
+- **The PDF drop stays** until the new route has been used on real beers.
+- **Check before relying on it:** Label Lab's preview and its PDF export are
+  separate paths. Amethyst is rendered both ways and compared.
 
 ## Left to the builder
 
