@@ -112,9 +112,12 @@ Existing `.label` files must work unchanged, so the site renders them itself.
   budget (300 DPI, capped at 4 MP).
 - **Masters.** Only two master files exist (`lolev.master`, the anniversary
   master), but the Drive labels name eight master ids, most from older saves of
-  `lolev.master`; the stored relative paths don't help on the web. Masters are
-  uploaded once in the admin. A label uses the master with its id, else the
-  most recently uploaded master, and the change list says which one it used.
+  `lolev.master`; the stored relative paths don't help on the web. Any number
+  of masters are uploaded once in the admin. Next to the label picker sits a
+  master dropdown (user: "can we store multiple masters? make them
+  selectable?"): it preselects the master whose id the label names, else the
+  newest upload, and the editor can pick another before rendering. Changing it
+  re-renders. The choice is not stored on the beer.
 - **Legacy labels.** 15 of the 64 Drive labels are pre-v3 (`config.json`).
   They render only if Label Lab's own converter is in the export; otherwise the
   picker says the file must be opened and saved in Label Lab first.

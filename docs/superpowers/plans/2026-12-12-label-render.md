@@ -25,7 +25,7 @@
 
 ## Review Focus
 
-1. A label whose `masterId` matches no uploaded master: renders with the newest master, and the change list names it.
+1. A label whose `masterId` matches no uploaded master: the dropdown preselects the newest master and says "No master matches this label"; picking another re-renders.
 2. A pre-v3 label (`config.json`, 15 of 64 in Drive): either renders through Label Lab's converter, or says "Open and save this label in Label Lab first". Never a blank plate.
 3. A label with no mask: the metalness map is all black (matte), as with no mask PDF today.
 4. A label using Barlow Condensed for some layer: that family's faces load before drawing (missing faces measure wrong silently).
@@ -57,15 +57,15 @@
   export type FontBytes = Record<FontFamilyId, { regular: Uint8Array; semibold: Uint8Array; bold: Uint8Array }>;
   export async function renderLabelPlates(input: {
     label: Uint8Array;            // .label bytes
-    masters: Uint8Array[];        // .master bytes, newest first
+    master: Uint8Array;           // the chosen .master
     fonts: FontBytes;
     maxArea: number;              // pixel budget for each plate
-  }): Promise<{ art: OffscreenCanvas; mask: OffscreenCanvas | null; masterName: string; masterMatched: boolean }>;
+  }): Promise<{ art: OffscreenCanvas; mask: OffscreenCanvas | null }>;
   export function labelMasterId(label: Uint8Array): string | undefined;
   ```
 
-- [ ] Write failing tests with happy-dom fakes (as `draw.test.ts` does): a fixture label + `masters/lolev.master` → `masterMatched` true and two plates whose width/height ratio equals `PAGE.w / PAGE.h`; an unknown `masterId` → first master used, `masterMatched` false; no mask asset → `mask` null; a `config.json` label → throws `"Open and save this label in Label Lab first"` unless the legacy step below finds the converter is cheap to include.
-- [ ] Implement by following `scripts/generate-lib.ts` `buildLabel` (lines ~476–590): `unpackLabel` + `unpackMaster`, pick the master by id, `setBleed(master.physical.bleedIn)`, page-art overrides as `buildLabel` sets them, `resolveLayers`, register faces with `FontFace` from `fonts` under `labelFontCss`, measure with an unkerned canvas (as `fonts.ts` `loadLabelFaces`), `planLayers(..., { output: true })`, decode assets with `createImageBitmap`, then `drawPlate(ctx, plan, assets, "art" | "mask", labelFontCss(family))`. Size: `scale = min(300/72, sqrt(maxArea / (PAGE.w*PAGE.h)))`.
+- [ ] Write failing tests with happy-dom fakes (as `draw.test.ts` does): a fixture label + `masters/lolev.master` → two plates whose width/height ratio equals `PAGE.w / PAGE.h`; a label rendered against a master with a different id still renders (the site chooses, the renderer doesn't check); no mask asset → `mask` null; a `config.json` label → throws `"Open and save this label in Label Lab first"` unless the legacy step below finds the converter is cheap to include.
+- [ ] Implement by following `scripts/generate-lib.ts` `buildLabel` (lines ~476–590): `unpackLabel` + `unpackMaster`, `setBleed(master.physical.bleedIn)`, page-art overrides as `buildLabel` sets them, `resolveLayers`, register faces with `FontFace` from `fonts` under `labelFontCss`, measure with an unkerned canvas (as `fonts.ts` `loadLabelFaces`), `planLayers(..., { output: true })`, decode assets with `createImageBitmap`, then `drawPlate(ctx, plan, assets, "art" | "mask", labelFontCss(family))`. Size: `scale = min(300/72, sqrt(maxArea / (PAGE.w*PAGE.h)))`.
 - [ ] Legacy: if `convertConfigV1` pulls in nothing beyond `src/model`, support it; otherwise keep the throw.
 - [ ] Tests, lint pass. Commit: `feat: renderLabelPlates, a browser entry point that draws both plates from a .label`
 
@@ -110,13 +110,14 @@
 
 - [ ] Failing test: `metalnessFrom` on a 2×1 mask (one white, one `#009CD7` pixel) gives 255 then 0; with `mask` null, all black.
 - [ ] Split the function; `processLabelPdfs` behaviour unchanged (existing `label-texture-generator` test still passes).
-- [ ] In the picker: fetch masters (`GET /api/label-masters?sort=-createdAt`, credentials include), fetch fonts from `/label-fonts/`, dynamic-import the bundle, call `renderLabelPlates`, convert the OffscreenCanvases, run `metalnessFrom`, then the existing upload path (base, metalness, still, sprite). Add "Images rendered with master *Lolev*" (or "…no master matched this label, used *Lolev*") to the change list.
+- [ ] Failing test for `defaultMaster(masters, labelMasterId)`: returns the id match, else the first (newest); empty list → null and the picker says "Upload a master first".
+- [ ] In the picker: fetch masters (`GET /api/label-masters?sort=-createdAt&depth=0`, credentials include) into a `SelectInput` from `@payloadcms/ui`, preselected with `defaultMaster` (label shows "Matches this label" or "No master matches this label"); changing it re-renders. Fetch fonts from `/label-fonts/`, dynamic-import the bundle, call `renderLabelPlates`, convert the OffscreenCanvases, run `metalnessFrom`, then the existing upload path (base, metalness, still, sprite). Add "Images rendered with master *Lolev*" to the change list.
 - [ ] Tests, `tsc --noEmit`, lint pass. Commit.
 
 ### Task 7: Parity check and preview test
 
 - [ ] Run Amethyst through both routes: `npm run generate -- --two-file` → existing PDF route, and the new picker. Diff the base and metalness PNGs (pixel difference image + percentage). Under ~1% differing pixels, concentrated on glyph edges, is a pass; anything structural (missing text, shifted layout, wrong mask) blocks merge.
-- [ ] On the Vercel preview: upload both masters, fill one Lolev beer and one anniversary beer, check the can and menu images.
+- [ ] On the Vercel preview: upload both masters, fill one Lolev beer and one anniversary beer (anniversary preselects itself), switch one to the other master and see it re-render, check the can and menu images.
 - [ ] Report results to the user before merging either PR.
 
 ## Parallelism
