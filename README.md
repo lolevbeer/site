@@ -192,7 +192,9 @@ is the system queue, separate from hiring.
   label** (top of Details) reads a Label Lab `.label` file into the form (name,
   ABV, style, hops, UPC, and the UPC's tier prices and glass) and lists what it
   changed; nothing saves until you save the beer, and the UPC field shows its
-  price tier. Price
+  price tier. Label Lab's render bundle and fonts are vendored in
+  `vendor/label-render/` and `public/label-fonts/`; refresh them with
+  `scripts/vendor-label-render.sh <art-files checkout>`. Price
   labels identify serving size and dollars. Menus use required Menu name as their
   title, with Menu items first and Display settings separate. Each item is one
   line that doesn't collapse (`MenuItemsField`): drag handle, number, picker, a
