@@ -56,6 +56,22 @@ describe('label master upload', () => {
     await expect(upload(bytes)).rejects.toThrow(NOT_A_MASTER)
   })
 
+  it('reads a master saved as plain JSON, as old Label Lab wrote them', async () => {
+    const json = JSON.stringify({ id: 'master-old', name: 'Old Lolev' })
+    expect(await upload(strToU8(json))).toMatchObject({ masterId: 'master-old', name: 'Old Lolev' })
+    // An editor may have added a byte-order mark and leading whitespace on save.
+    const withBom = new Uint8Array([0xef, 0xbb, 0xbf, ...strToU8(`\n  ${json}`)])
+    expect(await upload(withBom)).toMatchObject({ masterId: 'master-old', name: 'Old Lolev' })
+  })
+
+  it.each([
+    ['plain JSON with no id', strToU8(JSON.stringify({ name: 'Lolev' }))],
+    ['plain JSON that does not parse', strToU8('{ nope')],
+    ['a JSON array', strToU8('[{"id":"a","name":"b"}]')],
+  ])('rejects %s', async (_label, bytes) => {
+    await expect(upload(bytes)).rejects.toThrow(NOT_A_MASTER)
+  })
+
   it('rejects with a client error, not a server error', async () => {
     await expect(upload(new Uint8Array([1]))).rejects.toMatchObject({ status: 400 })
   })

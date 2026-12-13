@@ -1,7 +1,9 @@
 /**
- * Label Lab masters: the `.master` files (zips holding `master.json`) that beer
- * labels are drawn on. Beer managers upload each once; the beer editor lists
- * them and renders a beer's images with the chosen one. Payload reads are
+ * Label Lab masters: the `.master` files (zips holding `master.json`, or an old
+ * one that is the JSON itself) that beer labels are drawn on. Beer managers
+ * upload each once; the beer editor lists them and renders a beer's images
+ * with the chosen one. A master over Vercel's request limit can't be uploaded
+ * (see `admin.description`). Payload reads are
  * limited to beer managers and admins, and the API hands out Payload's own file
  * URL (access-checked), not the Blob URL (payload.config leaves
  * disablePayloadAccessControl off). The Blob adapter only stores public blobs,
@@ -34,10 +36,15 @@ export const LabelMasters: CollectionConfig = {
     useAsTitle: 'name',
     defaultColumns: ['name', 'masterId', 'createdAt'],
     group: 'Beer Catalog',
-    description: 'Label Lab .master files that beer label images are rendered on.',
+    // Uploads go through Payload's route, so Vercel refuses a request over
+    // 4.5 MB. Turning on the Blob adapter's client uploads would lift that, but
+    // it hands the hook below no file bytes for a non-image, so it would need
+    // its own way to read master.json.
+    description:
+      'Label Lab .master files that beer label images are rendered on. A master over about 4 MB is too big to upload here.',
   },
   // Browsers label a .master as application/zip, application/octet-stream or
-  // nothing, so the type is not checked; the beforeChange hook reads master.json.
+  // nothing, so the type is not checked; the beforeChange hook reads its JSON.
   // Outside public/: without a Blob token (local dev) files land here, and
   // Next would serve anything under public/ past the read access above.
   upload: { staticDir: 'uploads/label-masters' },
