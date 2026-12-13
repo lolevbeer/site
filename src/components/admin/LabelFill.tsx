@@ -234,20 +234,19 @@ export function LabelFill() {
 
   const onRender = () => {
     const master = masters?.find((m) => m.id === chosen)
-    if (master && labelBytes.current) void renderImages(++latestPick.current, labelBytes.current, master)
+    if (master && labelBytes.current)
+      void renderImages(++latestPick.current, labelBytes.current, master)
   }
 
   if (hasSavePermission === false) return null
 
   const chosenMaster = masters?.find((m) => m.id === chosen)
   // No hint for a label that names no master (v1/v2, which can't render anyway).
-  const hint = !labelMasterId
-    ? undefined
-    : chosenMaster?.masterId === labelMasterId
-      ? 'Matches this label'
-      : !masters?.some((m) => m.masterId === labelMasterId)
-        ? 'No master matches this label'
-        : undefined
+  let hint: string | undefined
+  if (labelMasterId && chosenMaster?.masterId === labelMasterId) hint = 'Matches this label'
+  else if (labelMasterId && !masters?.some((m) => m.masterId === labelMasterId)) {
+    hint = 'No master matches this label'
+  }
   const changed = (result?.changes.length ?? 0) > 0 || renderedWith !== null
 
   return (

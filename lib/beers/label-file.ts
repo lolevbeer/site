@@ -79,10 +79,10 @@ function readZipJson(bytes: Uint8Array, entry: string): Record<string, unknown> 
  */
 function readValues(bytes: Uint8Array): Record<string, unknown> {
   const label = readZipJson(bytes, 'label.json')
-  const version = label?.formatVersion
-  if (label ? version === undefined || version === 1 || version === 2 : readZipJson(bytes, 'config.json')) {
-    throw new Error(RESAVE_LABEL)
-  }
+  const preV3 = label
+    ? [undefined, 1, 2].includes(label.formatVersion as number | undefined)
+    : readZipJson(bytes, 'config.json') !== undefined
+  if (preV3) throw new Error(RESAVE_LABEL)
   const values = label?.values
   if (values && typeof values === 'object' && !Array.isArray(values)) {
     return values as Record<string, unknown>
