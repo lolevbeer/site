@@ -1,12 +1,15 @@
 /**
  * The pure pieces of rendering a beer's label images: `metalnessFrom` turns a
- * mask plate into the black/white metalness map.
+ * mask plate into the black/white metalness map (both the PDF route and the
+ * `.label` route use it), and `defaultMaster` picks which uploaded master the
+ * beer editor preselects for a label.
  *
  * jsdom has no canvas backend, so the canvases here are small fakes that hold
  * pixels in arrays; the threshold itself is what is under test.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { metalnessFrom } from '@/src/components/admin/pdf-label-textures'
+import { defaultMaster } from '@/lib/beers/label-file'
 
 /** A fake 2D context holding `width`×`height` RGBA pixels. */
 function fakeContext(width: number, height: number, pixels?: number[]) {
@@ -79,5 +82,26 @@ describe('metalnessFrom', () => {
     expect(() => metalnessFrom(fakeCanvas(2, 2), fakeCanvas(4, 2))).toThrow(
       "Mask dimensions (4x2) don't match art dimensions (2x2)",
     )
+  })
+})
+
+describe('defaultMaster', () => {
+  // Newest first, as the masters list is fetched.
+  const masters = [
+    { id: 'm-new', name: 'Anniversary', masterId: 'anniversary' },
+    { id: 'm-old', name: 'Lolev', masterId: 'lolev' },
+  ]
+
+  it('picks the master the label names', () => {
+    expect(defaultMaster(masters, 'lolev')?.id).toBe('m-old')
+  })
+
+  it('falls back to the newest when none matches or the label names none', () => {
+    expect(defaultMaster(masters, 'other')?.id).toBe('m-new')
+    expect(defaultMaster(masters, undefined)?.id).toBe('m-new')
+  })
+
+  it('is null when there are no masters', () => {
+    expect(defaultMaster([], 'lolev')).toBeNull()
   })
 })

@@ -144,7 +144,7 @@ file in that directory except `index.ts`; keep the recovery manifest in
 
 ## Collections
 
-- **Beers** — Beer catalog with styles, ABV, pricing, Untappd ratings, and 3D can label textures (generated in the admin from label art + metallic-mask PDFs; rendered by `components/beer/beer-can-3d.tsx`). In the Beers list, anyone who can update beers can fill an empty Tag or Untappd URL from the table with Payload's select (the Untappd one searches by the beer's name on open, or by typed text, and lists the exact name match first, marked ★); a beer with a pending draft saves the value as a draft
+- **Beers** — Beer catalog with styles, ABV, pricing, Untappd ratings, and 3D can label textures (generated in the admin from label art + metallic-mask PDFs, or from a Label Lab `.label` by Fill from label; rendered by `components/beer/beer-can-3d.tsx`). In the Beers list, anyone who can update beers can fill an empty Tag or Untappd URL from the table with Payload's select (the Untappd one searches by the beer's name on open, or by typed text, and lists the exact name match first, marked ★); a beer with a pending draft saves the value as a draft
 - **Beer Reviews** — Approved customer reviews attached to beers
 - **Styles** — Beer style definitions
 - **Tags** — Reusable single-value labels for beers
@@ -191,7 +191,11 @@ is the system queue, separate from hiring.
 - **Beer and menus:** Beers keeps its four tabs and inline Tag/Untappd fill. **Fill from
   label** (top of Details) reads a Label Lab `.label` file into the form (name,
   ABV, style, hops, UPC, and the UPC's tier prices and glass) and lists what it
-  changed; nothing saves until you save the beer, and the UPC field shows its
+  changed, then renders the beer's label images (texture, metallic map, beer
+  image, menu sprite) from the same file on a Label Master: the one the label
+  names is preselected (else the newest), and choosing another renders again.
+  The images upload to Media right away, but nothing saves until you save the
+  beer; with no masters uploaded the text still fills. The UPC field shows its
   price tier. Label Lab's render bundle and fonts are vendored in
   `vendor/label-render/` and `public/label-fonts/`; refresh them with
   `scripts/vendor-label-render.sh <art-files checkout>`. **Label Masters**

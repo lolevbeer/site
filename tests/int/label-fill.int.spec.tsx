@@ -1,7 +1,10 @@
 /**
  * LabelFill, the beer editor's "Fill from label" field: picking a Label Lab
  * `.label` file sets the form's fields (never saves), lists what changed, and
- * reports a file that is not a label without touching the form.
+ * reports a file that is not a label without touching the form. Then it renders
+ * the label's images on an uploaded master: the master list, its preselection
+ * and the stale-run guards are tested here with the render and the upload step
+ * mocked (the pixels are checked by hand in the browser).
  */
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { strToU8, zipSync } from 'fflate'
@@ -23,6 +26,12 @@ const setters = vi.hoisted(() => ({
 const formValues = vi.hoisted(() => ({}) as Record<string, unknown>)
 /** What `useDocumentInfo` reports; a viewer who can save by default. */
 const docInfo = vi.hoisted(() => ({ hasSavePermission: true as boolean | undefined }))
+/** The image step's collaborators: the bundle-backed render and the shared upload step. */
+const images = vi.hoisted(() => ({
+  labelMasterIdOf: vi.fn(),
+  renderLabelTextures: vi.fn(),
+  generateLabelFiles: vi.fn(),
+}))
 
 vi.mock('@payloadcms/ui', () => ({
   Banner: ({ children, type }: { children: ReactNode; type?: string }) =>
@@ -32,13 +41,53 @@ vi.mock('@payloadcms/ui', () => ({
     createElement('p', null, description),
   FieldLabel: ({ label, htmlFor }: { label: string; htmlFor?: string }) =>
     createElement('label', { htmlFor }, label),
+  SelectInput: ({
+    options,
+    value,
+    onChange,
+    description,
+  }: {
+    options: Array<{ label: string; value: string }>
+    value?: string
+    onChange: (option: { label: string; value: string }) => void
+    description?: string
+  }) =>
+    createElement(
+      'div',
+      null,
+      createElement(
+        'select',
+        {
+          'aria-label': 'Label master',
+          value: value ?? '',
+          onChange: (e: { target: { value: string } }) =>
+            onChange(options.find((o) => o.value === e.target.value)!),
+        },
+        options.map((o) => createElement('option', { key: o.value, value: o.value }, o.label)),
+      ),
+      description && createElement('p', null, description),
+    ),
   useField: ({ path }: { path: string }) => ({
     value: formValues[path],
     setValue: setters[path as keyof typeof setters],
   }),
 }))
 
+vi.mock('@/src/components/admin/label-plate-textures', () => ({
+  labelMasterIdOf: images.labelMasterIdOf,
+  renderLabelTextures: images.renderLabelTextures,
+}))
+vi.mock('@/src/components/admin/generate-label-files', () => ({
+  useGenerateLabelFiles: () => images.generateLabelFiles,
+}))
+
 import { LabelFill } from '@/src/components/admin/LabelFill'
+
+/** Newest first, as the masters list is fetched. */
+const MASTERS = [
+  { id: 'm-anniv', name: 'Anniversary', masterId: 'anniversary', url: '/files/anniv.master' },
+  { id: 'm-lolev', name: 'Lolev', masterId: 'lolev', url: '/files/lolev.master' },
+]
 
 const label = (bytes: Uint8Array) => {
   const file = new File([bytes as BlobPart], 'amethyst.label')
@@ -90,9 +139,14 @@ function pick(file: File) {
 const bannerType = (text: RegExp) =>
   screen.getByText(text).closest('[data-type]')?.getAttribute('data-type')
 
-/** `fetch` stub for the styles lookup. */
-const stubStyles = (docs: Array<{ id: string; name: string }>) => {
-  const fetchMock = vi.fn(async () => ({ ok: true, json: async () => ({ docs }) }))
+/** `fetch` stub answering the styles lookup with `docs`, the masters list
+ *  with `masters` (none by default) and any master file with a few bytes. */
+const stubStyles = (docs: Array<{ id: string; name: string }>, masters: typeof MASTERS = []) => {
+  const fetchMock = vi.fn(async (url: string) => ({
+    ok: true,
+    json: async () => ({ docs: url.startsWith('/api/label-masters') ? masters : docs }),
+    arrayBuffer: async () => new ArrayBuffer(2),
+  }))
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
 }
@@ -101,6 +155,13 @@ beforeEach(() => {
   for (const key of Object.keys(formValues)) delete formValues[key]
   for (const setter of Object.values(setters)) setter.mockClear()
   docInfo.hasSavePermission = true
+  images.labelMasterIdOf.mockReset().mockResolvedValue('lolev')
+  images.renderLabelTextures.mockReset().mockResolvedValue({ baseCanvas: {}, metalnessCanvas: {} })
+  // The upload step makes the textures and reports them applied.
+  images.generateLabelFiles.mockReset().mockImplementation(async (make: () => Promise<unknown>) => {
+    await make()
+    return true
+  })
 })
 
 afterEach(() => {
@@ -204,7 +265,9 @@ describe('LabelFill', () => {
     let calls = 0
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => {
+      vi.fn(async (url: string) => {
+        if (url.startsWith('/api/label-masters'))
+          return { ok: true, json: async () => ({ docs: [] }) }
         // The first pick's styles lookup stays pending until released; the second answers at once.
         if (++calls === 1) await new Promise<void>((resolve) => (finishA = resolve))
         return styles
@@ -254,5 +317,109 @@ describe('LabelFill', () => {
     )
     Object.values(setters).forEach((s) => expect(s).not.toHaveBeenCalled())
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  describe('label images', () => {
+    it('says to upload a master first when there are none, and still fills the text', async () => {
+      stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }], [])
+      pick(amethystFile())
+
+      await waitFor(() => expect(screen.getByText('Upload a master first')).toBeTruthy())
+      expect(setters.name).toHaveBeenCalledWith('Amethyst')
+      expect(images.generateLabelFiles).not.toHaveBeenCalled()
+      expect(screen.queryByLabelText('Label master')).toBeNull()
+    })
+
+    it('preselects the master the label names and renders on it', async () => {
+      const fetchMock = stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }], MASTERS)
+      pick(amethystFile())
+
+      await waitFor(() =>
+        expect(screen.getByText(/Images rendered with master Lolev/)).toBeTruthy(),
+      )
+      expect((screen.getByLabelText('Label master') as HTMLSelectElement).value).toBe('m-lolev')
+      expect(screen.getByText('Matches this label')).toBeTruthy()
+      expect(screen.getAllByText(/Not saved yet/)).toHaveLength(1)
+      const urls = fetchMock.mock.calls.map(([url]) => url as string)
+      expect(urls).toContain('/api/label-masters?sort=-createdAt&depth=0')
+      expect(urls).toContain('/files/lolev.master')
+      expect(images.renderLabelTextures).toHaveBeenCalledTimes(1)
+    })
+
+    it('falls back to the newest master when none matches, and says so', async () => {
+      images.labelMasterIdOf.mockResolvedValue('someone-else')
+      stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }], MASTERS)
+      pick(amethystFile())
+
+      await waitFor(() =>
+        expect(screen.getByText(/Images rendered with master Anniversary/)).toBeTruthy(),
+      )
+      expect(screen.getByText('No master matches this label')).toBeTruthy()
+    })
+
+    it('renders again when another master is chosen', async () => {
+      stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }], MASTERS)
+      pick(amethystFile())
+      await waitFor(() => expect(screen.getByText(/rendered with master Lolev/)).toBeTruthy())
+
+      fireEvent.change(screen.getByLabelText('Label master'), { target: { value: 'm-anniv' } })
+
+      await waitFor(() => expect(screen.getByText(/rendered with master Anniversary/)).toBeTruthy())
+      expect(images.generateLabelFiles).toHaveBeenCalledTimes(2)
+      expect(screen.queryByText(/rendered with master Lolev/)).toBeNull()
+    })
+
+    it('keeps the filled text when the render fails', async () => {
+      images.renderLabelTextures.mockRejectedValue(
+        new Error('Open and save this label in Label Lab first'),
+      )
+      images.generateLabelFiles.mockImplementation(async (make: () => Promise<unknown>) => {
+        await make()
+        return true
+      })
+      stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }], MASTERS)
+      pick(amethystFile())
+
+      await waitFor(() =>
+        expect(screen.getByRole('alert').textContent).toBe(
+          'Open and save this label in Label Lab first',
+        ),
+      )
+      expect(setters.name).toHaveBeenCalledWith('Amethyst')
+      expect(screen.getByText(/Name/).textContent).toContain('Amethyst')
+      expect(screen.queryByText(/Images rendered/)).toBeNull()
+    })
+
+    it("applies nothing from an earlier pick's render once a newer pick started", async () => {
+      // The first render waits to be released; by then a second pick has
+      // started, so the first run is superseded and must not report.
+      let releaseFirst!: () => void
+      const superseded: boolean[] = []
+      images.generateLabelFiles.mockImplementation(
+        async (make: () => Promise<unknown>, opts: { superseded: () => boolean }) => {
+          await make()
+          if (images.generateLabelFiles.mock.calls.length === 1) {
+            await new Promise<void>((resolve) => (releaseFirst = resolve))
+          }
+          superseded.push(opts.superseded())
+          return !opts.superseded()
+        },
+      )
+      images.labelMasterIdOf.mockResolvedValueOnce('lolev').mockResolvedValue('anniversary')
+      stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }], MASTERS)
+      const view = pick(labelNamed('Alpha'))
+      await waitFor(() => expect(releaseFirst).toBeTypeOf('function'))
+      choose(view, labelNamed('Bravo'))
+      await waitFor(() => expect(screen.getByText(/rendered with master Anniversary/)).toBeTruthy())
+
+      await act(async () => {
+        releaseFirst()
+        await new Promise((resolve) => setTimeout(resolve, 0))
+      })
+
+      expect(superseded).toEqual([false, true])
+      expect(screen.queryByText(/rendered with master Lolev/)).toBeNull()
+      expect(screen.getByText(/rendered with master Anniversary/)).toBeTruthy()
+    })
   })
 })

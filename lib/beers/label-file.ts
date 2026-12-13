@@ -1,8 +1,9 @@
 /**
  * Reads Label Lab files: a `.label` (a zip holding `label.json`) planning which
  * beer form fields filling from it would change, and a `.master` (a zip holding
- * `master.json`) naming the master a label is drawn on. Pure logic: the beer editor
- * shows the plan and applies the confirmed changes.
+ * `master.json`) naming the master a label is drawn on, and picks which uploaded
+ * master to render a label on. Pure logic: the beer editor shows the plan and
+ * applies the confirmed changes.
  */
 import { strFromU8, unzipSync } from 'fflate'
 import { formatPrice } from '@/lib/utils/formatters'
@@ -86,6 +87,17 @@ export function readMasterFile(bytes: Uint8Array): { id: string; name: string } 
   const { id, name } = master ?? {}
   if (typeof id === 'string' && id && typeof name === 'string' && name) return { id, name }
   throw new Error(NOT_A_MASTER)
+}
+
+/**
+ * The master to render a label on: the one whose `masterId` the label names,
+ * else the first (the list comes newest first), or null when there is none.
+ */
+export function defaultMaster<M extends { masterId?: string | null }>(
+  masters: M[],
+  labelMasterId: string | undefined,
+): M | null {
+  return masters.find((m) => labelMasterId && m.masterId === labelMasterId) ?? masters[0] ?? null
 }
 
 /** A text value's first run, or a plain string value, trimmed; undefined when empty. */

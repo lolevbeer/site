@@ -54,8 +54,9 @@ async function revalidateMenusForBeer(req: PayloadRequest, beerId: string | numb
 
 /**
  * Upload field owned by the 3D label generator (labelBase/labelMetalness/
- * labelVideo). admin.readOnly is UI-only — LabelTextureGenerator still
- * populates the value programmatically via useField().setValue. Do NOT
+ * labelVideo). admin.readOnly is UI-only — LabelTextureGenerator and
+ * LabelFill (through generate-label-files) still populate the value
+ * programmatically via useField().setValue. Do NOT
  * tighten these to field-level access.update: that would make generation
  * silently stop persisting on save.
  */
