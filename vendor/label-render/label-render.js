@@ -4972,13 +4972,13 @@ async function yi(e) {
 			let t = kn(u.layers, r, {
 				guides: Vn(n),
 				custom: _
-			}, { output: !0 }), o = Math.min(_i, Math.sqrt(e.maxArea / (v.w * v.h))), s = (e) => {
-				let n = new OffscreenCanvas(Math.floor(v.w * o), Math.floor(v.h * o));
+			}, { output: !0 }), a = Math.min(_i, Math.sqrt(e.maxArea / (v.w * v.h))), o = (e) => {
+				let n = new OffscreenCanvas(Math.floor(v.w * a), Math.floor(v.h * a));
 				return Rn(n.getContext("2d"), t, i, e, Oe(f)), n;
 			};
 			return {
-				art: s("art"),
-				mask: a ? s("mask") : null
+				art: o("art"),
+				mask: o("mask")
 			};
 		});
 	} finally {

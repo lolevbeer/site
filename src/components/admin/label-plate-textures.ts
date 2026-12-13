@@ -61,6 +61,8 @@ export async function renderLabelTextures(
     fonts: fontBytes,
     maxArea: MAX_AREA,
   })
+  // The bundle always draws the mask plate: with no mask art it is a white-ink
+  // flood with the metallic elements knocked out, as Label Lab prints it.
   // The upload step encodes with toBlob and the can renderer takes
   // HTMLCanvasElements, so the art plate is copied into one.
   const baseCanvas = document.createElement('canvas')
