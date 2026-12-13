@@ -7,9 +7,19 @@
  * still uploads and applies); and if the editor comes back and starts another
  * run while the first is still uploading, only the newer run applies. They
  * also pin the upload order: the sprite sheet, the likeliest to fail, goes
- * first and alone, so its failure leaves no orphaned media.
+ * first and alone, so its failure leaves no orphaned media. The upload step
+ * is shared with LabelFill (generate-label-files), whose own "superseded"
+ * guard is pinned at the end.
  */
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react'
 import { createElement, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -52,6 +62,7 @@ const generateCanRenders = vi.hoisted(() => vi.fn())
 vi.mock('@/src/components/admin/record-can-video', () => ({ generateCanRenders }))
 
 import { LabelTextureGenerator } from '@/src/components/admin/LabelTextureGenerator'
+import { useGenerateLabelFiles } from '@/src/components/admin/generate-label-files'
 
 /** Media upload stub: every upload succeeds unless its filename matches `failOn`. */
 function stubUploads(failOn?: string) {
@@ -205,4 +216,60 @@ describe('LabelTextureGenerator', () => {
       expect(setters.labelVideo).toHaveBeenCalledWith('media-2') // run B's sprite sheet
     },
   )
+})
+
+describe('useGenerateLabelFiles, superseded by a newer LabelFill run', () => {
+  const textures = async () => ({
+    baseCanvas: {} as HTMLCanvasElement,
+    metalnessCanvas: {} as HTMLCanvasElement,
+  })
+  const generate = () => renderHook(() => useGenerateLabelFiles()).result.current
+
+  it('applies nothing when superseded while uploading', async () => {
+    let releaseSprite!: () => void
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init: RequestInit) => {
+        const file = (init.body as FormData).get('file') as File
+        if (file.name.includes('-can-sprite')) {
+          await new Promise<void>((resolve) => (releaseSprite = resolve))
+        }
+        return { ok: true, json: async () => ({ doc: { id: 'media' } }) }
+      }),
+    )
+    let newer = false
+    const run = generate()(textures, {
+      onProgress: () => {},
+      tabLeft: () => false,
+      superseded: () => newer,
+    })
+    await waitFor(() => expect(releaseSprite).toBeTypeOf('function'))
+    newer = true
+    releaseSprite()
+
+    await expect(run).resolves.toBe(false)
+    for (const setter of allSetters()) expect(setter).not.toHaveBeenCalled()
+  })
+
+  it('stops before rendering or uploading when superseded while the textures are made', async () => {
+    const fetchMock = stubUploads()
+    generateCanRenders.mockImplementation(
+      async (_b: unknown, _m: unknown, onProgress?: (done: number, total: number) => void) => {
+        onProgress?.(1, 72)
+        return { still: new Blob(['still']), sprite: new Blob(['sprite']) }
+      },
+    )
+    let newer = false
+    const run = generate()(
+      async () => {
+        newer = true // a newer pick arrives while the textures are made
+        return textures()
+      },
+      { onProgress: () => {}, tabLeft: () => false, superseded: () => newer },
+    )
+
+    await expect(run).rejects.toThrow('a newer one started')
+    expect(fetchMock).not.toHaveBeenCalled()
+    for (const setter of allSetters()) expect(setter).not.toHaveBeenCalled()
+  })
 })
