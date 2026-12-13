@@ -341,7 +341,7 @@ describe('LabelFill', () => {
       expect(screen.getByText('Matches this label')).toBeTruthy()
       expect(screen.getAllByText(/Not saved yet/)).toHaveLength(1)
       const urls = fetchMock.mock.calls.map(([url]) => url as string)
-      expect(urls).toContain('/api/label-masters?sort=-createdAt&depth=0')
+      expect(urls).toContain('/api/label-masters?sort=-createdAt&depth=0&limit=0')
       expect(urls).toContain('/files/lolev.master')
       expect(images.renderLabelTextures).toHaveBeenCalledTimes(1)
     })
@@ -388,6 +388,41 @@ describe('LabelFill', () => {
       expect(setters.name).toHaveBeenCalledWith('Amethyst')
       expect(screen.getByText(/Name/).textContent).toContain('Amethyst')
       expect(screen.queryByText(/Images rendered/)).toBeNull()
+    })
+
+    it('retries the same master after a failed render', async () => {
+      images.renderLabelTextures
+        .mockRejectedValueOnce(new Error('Media upload failed (413)'))
+        .mockResolvedValue({ baseCanvas: {}, metalnessCanvas: {} })
+      stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }], MASTERS)
+      pick(amethystFile())
+      await waitFor(() => expect(screen.getByText('Media upload failed (413)')).toBeTruthy())
+
+      fireEvent.change(screen.getByLabelText('Label master'), { target: { value: 'm-lolev' } })
+
+      await waitFor(() => expect(screen.getByText(/rendered with master Lolev/)).toBeTruthy())
+      expect(images.generateLabelFiles).toHaveBeenCalledTimes(2)
+      expect(screen.queryByText('Media upload failed (413)')).toBeNull()
+    })
+
+    it('shows progress while the masters and the renderer load', async () => {
+      let answerMasters!: () => void
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => {
+          if (url.startsWith('/api/label-masters')) {
+            await new Promise<void>((resolve) => (answerMasters = resolve))
+          }
+          return { ok: true, json: async () => ({ docs: [] }) }
+        }),
+      )
+      pick(amethystFile())
+
+      await waitFor(() => expect(answerMasters).toBeTypeOf('function'))
+      expect(screen.getByText('Loading label masters…')).toBeTruthy()
+      await act(async () => answerMasters())
+      await waitFor(() => expect(screen.getByText('Upload a master first')).toBeTruthy())
+      expect(screen.queryByText('Loading label masters…')).toBeNull()
     })
 
     it("applies nothing from an earlier pick's render once a newer pick started", async () => {

@@ -13,9 +13,10 @@
  * (else the newest), draws the label on it (./label-plate-textures), and runs
  * the PDF tool's upload step (./generate-label-files), which uploads the
  * texture, metallic map, beer image and menu sprite sheet to Media right away
- * and sets the beer's image fields. Picking another master renders again. With
- * no masters the text still fills and the field says to upload one; a failed
- * render or upload shows its error and leaves the filled text in place.
+ * and sets the beer's image fields. Picking another master renders again, and
+ * picking the same one retries a failed render. With no masters the text still
+ * fills and the field says to upload one; a failed render or upload shows its
+ * error and leaves the filled text in place.
  *
  * Nothing is saved: the editor reviews and saves the beer. A newer pick or
  * master choice supersedes an older one, which then applies nothing. Leaving
@@ -62,9 +63,12 @@ async function findStyle(name: string): Promise<Style | null | 'lookup-failed'> 
   }
 }
 
-/** Every uploaded master, newest first, as the signed-in editor. */
+/** Every uploaded master, newest first, as the signed-in editor (`limit=0`:
+ *  all of them, so the one a label names is never off the first page). */
 async function fetchMasters(): Promise<Master[]> {
-  const res = await fetch('/api/label-masters?sort=-createdAt&depth=0', { credentials: 'include' })
+  const res = await fetch('/api/label-masters?sort=-createdAt&depth=0&limit=0', {
+    credentials: 'include',
+  })
   if (!res.ok) throw new Error(`Couldn't load the label masters (${res.status})`)
   return ((await res.json()) as { docs: Master[] }).docs
 }
@@ -142,6 +146,7 @@ export function LabelFill() {
 
   /** Loads the masters for a freshly filled label and renders it on the default one. */
   const renderFromLabel = async (pick: number, bytes: Uint8Array) => {
+    setProgress({ pct: 0, label: 'Loading label masters…' })
     try {
       const list = await fetchMasters()
       const named = list.length > 0 ? await labelMasterIdOf(bytes) : undefined
@@ -149,12 +154,16 @@ export function LabelFill() {
       setMasters(list)
       setLabelMasterId(named)
       const master = defaultMaster(list, named)
-      if (!master) return
+      if (!master) {
+        setProgress(null)
+        return
+      }
       setChosen(master.id)
       await renderImages(pick, bytes, master)
     } catch (err) {
       if (pick === latestPick.current) {
         setImageError(err instanceof Error ? err.message : String(err))
+        setProgress(null)
       }
     }
   }
@@ -197,7 +206,8 @@ export function LabelFill() {
   const onChooseMaster = (option: unknown) => {
     const value = (Array.isArray(option) ? option[0] : option) as { value?: unknown } | null
     const master = masters?.find((m) => m.id === value?.value)
-    if (!master || !labelBytes.current || master.id === chosen) return
+    // The chosen master again only retries a render that failed.
+    if (!master || !labelBytes.current || (master.id === chosen && !imageError)) return
     setChosen(master.id)
     void renderImages(++latestPick.current, labelBytes.current, master)
   }
