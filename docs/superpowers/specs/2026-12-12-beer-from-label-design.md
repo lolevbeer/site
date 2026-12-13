@@ -106,22 +106,29 @@ Existing `.label` files must work unchanged, so the site renders them itself.
   function: label bytes + master bytes + font bytes → the art plate and the
   white-ink mask plate, drawn with `drawPlate`, the code behind Label Lab's
   live preview. No PDF is built or parsed; `pdfjs-dist` is not loaded on this
-  route.
+  route. The mask plate is always drawn: with no mask art it floods white ink
+  and knocks the metallic elements back out, as Label Lab prints it.
 - **Pipeline.** The two canvases go into the steps the PDF route already runs
   after rasterizing: the metalness threshold, then the can texture, beer image
   and menu sprite uploads. Same page extent (bleed included), same pixel
-  budget (300 DPI, capped at 4 MP).
+  budget (300 DPI, capped at 4 MP). The four files upload to Media when the
+  render runs (not on save); the beer's fields point at them and save with the
+  beer. A run goes on, and still applies, if the editor leaves the tab.
 - **Masters.** Only two master files exist (`lolev.master`, the anniversary
   master), but the Drive labels name eight master ids, most from older saves of
   `lolev.master`; the stored relative paths don't help on the web. Any number
-  of masters are uploaded once in the admin. Next to the label picker sits a
-  master dropdown (user: "can we store multiple masters? make them
-  selectable?"): it preselects the master whose id the label names, else the
-  newest upload, and the editor can pick another before rendering. Changing it
-  re-renders. The choice is not stored on the beer.
+  of masters are uploaded once in the admin. Once a label is picked, a master
+  dropdown appears under the picker (user: "can we store multiple masters?
+  make them selectable?"). When a master's id matches the one the label names,
+  it is preselected and the render starts at once. Otherwise the newest upload
+  is preselected, the field says no master matches, and nothing renders until
+  the editor clicks "Render images" (choosing a master first only selects it).
+  After a render, changing the master re-renders. The choice is not stored on
+  the beer.
 - **Legacy labels.** 15 of the 64 Drive labels are pre-v3 (`config.json`).
-  They render only if Label Lab's own converter is in the export; otherwise the
-  picker says the file must be opened and saved in Label Lab first.
+  Label Lab's converter is not in the export, so for a pre-v3 label (and a v3
+  label still carrying the legacy collab folders) the picker says "Open and
+  save this label in Label Lab first", and fills nothing.
 - **The PDF drop stays** until the new route has been used on real beers.
 - **Check before relying on it:** Label Lab's preview and its PDF export are
   separate paths. Amethyst is rendered both ways and compared.
