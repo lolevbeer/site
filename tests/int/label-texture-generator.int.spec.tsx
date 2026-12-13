@@ -274,6 +274,24 @@ describe('useGenerateLabelFiles, superseded by a newer LabelFill run', () => {
     )
   })
 
+  it('names the files after a name filled since the run function was made', async () => {
+    // LabelFill fills the name, then starts the run from an earlier render's closure.
+    fieldValues.slug = undefined
+    fieldValues.name = undefined
+    const hook = renderHook(() => useGenerateLabelFiles())
+    const earlier = hook.result.current
+    fieldValues.name = 'Amethyst'
+    hook.rerender()
+    const fetchMock = stubUploads()
+
+    await earlier(textures, { onProgress: () => {}, tabLeft: () => false })
+
+    const names = fetchMock.mock.calls.map(
+      ([, init]) => ((init.body as FormData).get('file') as File).name,
+    )
+    expect(names).toContain('amethyst-can-sprite.webp')
+  })
+
   it('stops before rendering or uploading when superseded while the textures are made', async () => {
     const fetchMock = stubUploads()
     generateCanRenders.mockImplementation(
