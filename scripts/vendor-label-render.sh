@@ -32,13 +32,23 @@ fi
 
 mkdir -p "$site/vendor/label-render" "$site/public/label-fonts"
 cp "$art/dist-render/label-render.js" "$art/dist-render/label-render.d.ts" "$site/vendor/label-render/"
-git -C "$art" rev-parse HEAD > "$site/vendor/label-render/SOURCE"
+
+# Drop faces and notices from earlier runs so a face that left the catalog does not linger.
+rm -f "$site"/public/label-fonts/*.ttf "$site"/public/label-fonts/*-OFL.txt
 
 # Only the six faces the catalog uses (not Poppins-Medium).
 for face in Poppins-Regular Poppins-SemiBold Poppins-Bold \
   BarlowCondensed-Regular BarlowCondensed-SemiBold BarlowCondensed-Bold; do
   cp "$art/src/assets/fonts/$face.ttf" "$site/public/label-fonts/"
 done
-cp "$art"/public/licenses/*-OFL.txt "$site/public/label-fonts/" 2>/dev/null || true
+
+# art-files ships a notice for some families only; copy whatever it has, but let a failed copy fail.
+licenses=("$art"/public/licenses/*-OFL.txt)
+if [ -e "${licenses[0]}" ]; then
+  cp "${licenses[@]}" "$site/public/label-fonts/"
+fi
+
+# Last, so a run that fails above leaves SOURCE naming the bundle it was copied with.
+git -C "$art" rev-parse HEAD > "$site/vendor/label-render/SOURCE"
 
 echo "vendored $(cat "$site/vendor/label-render/SOURCE") from $art"
