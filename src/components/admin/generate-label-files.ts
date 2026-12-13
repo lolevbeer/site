@@ -13,7 +13,8 @@
  * tool's run stops mid-render once its field is gone (a render that already
  * finished still uploads); LabelFill's never stops. A run applies the four
  * files together, so a failed or abandoned run never leaves a half-updated set.
- * Only the latest run for a beer applies its files, whichever tool started it.
+ * Only the latest run for a beer applies its files, whichever tool started it;
+ * an older one still rendering stops there, before it uploads anything.
  * Files are named after the beer's slug, else its name, else "beer".
  */
 import { useEffect, useRef } from 'react'
@@ -49,9 +50,9 @@ export interface GenerateOptions {
   /** True when the run should stop mid-render because its field unmounted
    *  (the PDF tool); LabelFill passes a constant false. */
   tabLeft: () => boolean
-  /** True once the caller has started something newer: the run stops
-   *  mid-render (throwing an error the caller can ignore), or applies nothing
-   *  if its render had already finished. */
+  /** True once the caller has started something newer (a newer run for the
+   *  beer counts without it): the run stops mid-render (throwing an error the
+   *  caller can ignore), or applies nothing if its render had already finished. */
   superseded?: () => boolean
 }
 
@@ -82,15 +83,17 @@ export function useGenerateLabelFiles() {
     makeTextures: () => Promise<LabelTextures>,
     { onProgress, tabLeft, superseded = () => false }: GenerateOptions,
   ): Promise<boolean> {
-    /** Abandon a run whose tab was left, or that was superseded, while it is still rendering. */
-    const stopIfAbandoned = () => {
-      if (tabLeft()) throw new Error('Label generation stopped: its tab was left.')
-      if (superseded()) throw new Error('Label generation stopped: a newer one started.')
-    }
     // Claimed before the textures are made, so the run started last wins.
     const runKey = id ?? 'unsaved'
     const run = (latestRun.get(runKey) ?? 0) + 1
     latestRun.set(runKey, run)
+    /** True once the caller, or either tool, has started a newer run for this beer. */
+    const outrun = () => latestRun.get(runKey) !== run || superseded()
+    /** Abandon a run whose tab was left, or that was superseded, while it is still rendering. */
+    const stopIfAbandoned = () => {
+      if (tabLeft()) throw new Error('Label generation stopped: its tab was left.')
+      if (outrun()) throw new Error('Label generation stopped: a newer one started.')
+    }
     const name = naming.current.slug || slugify(naming.current.beerName ?? '') || 'beer'
     const { baseCanvas, metalnessCanvas } = await makeTextures()
     stopIfAbandoned()
@@ -124,7 +127,7 @@ export function useGenerateLabelFiles() {
     // All four together, even if the tab was left once the render finished
     // (the form outlives the tab), unless a newer run for this beer started
     // since: its files win, and this run's uploads are left orphaned.
-    if (latestRun.get(runKey) !== run || superseded()) return false
+    if (outrun()) return false
     setBase(baseId)
     setMetalness(metalnessId)
     setImage(imageId)

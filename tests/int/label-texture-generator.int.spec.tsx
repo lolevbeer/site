@@ -255,6 +255,23 @@ describe('useGenerateLabelFiles, superseded by a newer LabelFill run', () => {
     for (const setter of allSetters()) expect(setter).not.toHaveBeenCalled()
   })
 
+  it('stops a run still rendering once another run for the beer has started', async () => {
+    // Either tool can start the newer run (the PDF tool here has no say in
+    // LabelFill's `superseded`), so the shared latest-run claim stops the older one.
+    const fetchMock = stubUploads()
+    const run = generate()(
+      async () => {
+        void generate()(textures, { onProgress: () => {}, tabLeft: () => false })
+        return textures()
+      },
+      { onProgress: () => {}, tabLeft: () => false },
+    )
+
+    await expect(run).rejects.toThrow('a newer one started')
+    await waitFor(() => expect(setters.labelVideo).toHaveBeenCalledTimes(1))
+    expect(fetchMock).toHaveBeenCalledTimes(4) // the newer run's four files only
+  })
+
   it("names the files after the beer's slug, else its name", async () => {
     const names = (fetchMock: ReturnType<typeof stubUploads>) =>
       fetchMock.mock.calls.map(([, init]) => ((init.body as FormData).get('file') as File).name)

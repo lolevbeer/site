@@ -198,8 +198,12 @@ is the system queue, separate from hiring.
   preselected, the field says no master matches, and nothing renders until you
   click **Render images**. After a render, choosing another master renders
   again. The images upload to Media as they render and the render goes on if
-  you leave the tab, but nothing saves until you save the beer; with no masters
-  uploaded the text still fills. Labels older than Label Lab's v3 format, and
+  you leave the tab, but nothing saves until you save the beer: while the images
+  render the field says to wait before saving, it shows the same status when you
+  come back to the tab, and a toast reports a render that ends while you are on
+  another tab. With no masters uploaded the text still fills. A label that keeps
+  its master's barcode stores none of its own, so its UPC (and the prices and
+  glass) come from that master when it is uploaded. Labels older than Label Lab's v3 format, and
   v3 labels that still carry the legacy collab folders, must be opened and
   saved in Label Lab first; the field says so. The UPC field shows its
   price tier. Label Lab's render bundle and fonts are vendored in
@@ -211,7 +215,8 @@ is the system queue, separate from hiring.
   replacing a master's file takes on the new file's ID. Upload one master for
   each master ID your labels name (Label Lab's own copies, whose IDs labels
   were saved against); to update a master, replace its file rather than
-  uploading a second copy. Price
+  uploading a second copy. A master goes through the site's upload route, so
+  one over about 4 MB is refused (Vercel's request limit). Price
   labels identify serving size and dollars. Menus use required Menu name as their
   title, with Menu items first and Display settings separate. Each item is one
   line that doesn't collapse (`MenuItemsField`): drag handle, number, picker, a

@@ -4,9 +4,10 @@
  * reports a file that is not a label without touching the form. Then it renders
  * the label's images on an uploaded master: the master list, its preselection,
  * when the render starts (at once for a matching master, on "Render images"
- * otherwise), its error copy, the stale-run guards, and that a run outlives
- * the tab, are tested here with the render and the upload step mocked (the
- * pixels are checked by hand in the browser).
+ * otherwise), its error copy, the stale-run guards, and that a run and the
+ * field's status outlive the tab (but not the form), are tested here with the
+ * render and the upload step mocked (the pixels are checked by hand in the
+ * browser).
  */
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { strToU8, zipSync } from 'fflate'
@@ -28,6 +29,10 @@ const setters = vi.hoisted(() => ({
 const formValues = vi.hoisted(() => ({}) as Record<string, unknown>)
 /** What `useDocumentInfo` reports; a viewer who can save by default. */
 const docInfo = vi.hoisted(() => ({ hasSavePermission: true as boolean | undefined }))
+/** The form the field sits in: Payload keeps one dispatch function per form. */
+const form = vi.hoisted(() => ({ dispatch: () => {} }))
+/** Payload's toasts, which report a run that ends while the field is unmounted. */
+const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }))
 /** The image step's collaborators: the bundle-backed render and the shared upload step. */
 const images = vi.hoisted(() => ({
   labelMasterIdOf: vi.fn(),
@@ -41,6 +46,9 @@ vi.mock('@payloadcms/ui', () => ({
   Button: ({ children, onClick }: { children: ReactNode; onClick?: () => void }) =>
     createElement('button', { onClick, type: 'button' }, children),
   useDocumentInfo: () => docInfo,
+  useFormFields: (select: (context: [unknown, () => void]) => unknown) =>
+    select([{}, form.dispatch]),
+  toast,
   FieldDescription: ({ description }: { description: string }) =>
     createElement('p', null, description),
   FieldLabel: ({ label, htmlFor }: { label: string; htmlFor?: string }) =>
@@ -124,6 +132,25 @@ const labelWithStyle = (style: string) =>
       ),
     }),
   )
+/** The Amethyst label as Label Lab saves one whose barcode was never edited. */
+const labelWithoutBarcode = () =>
+  label(
+    zipSync({
+      'label.json': strToU8(
+        JSON.stringify({ ...fixture, values: { ...fixture.values, barcode: undefined } }),
+      ),
+    }),
+  )
+/** A master file whose barcode layer defaults to Tier 6's UPC. */
+const MASTER_FILE = zipSync({
+  'master.json': strToU8(
+    JSON.stringify({
+      id: 'lolev',
+      name: 'Lolev',
+      layers: [{ id: 'barcode', kind: 'barcode', value: '850051366224' }],
+    }),
+  ),
+})
 const amethystFile = () => label(zipSync({ 'label.json': strToU8(JSON.stringify(fixture)) }))
 
 /** Picks `file` in an already rendered field. */
@@ -144,12 +171,16 @@ const bannerType = (text: RegExp) =>
   screen.getByText(text).closest('[data-type]')?.getAttribute('data-type')
 
 /** `fetch` stub answering the styles lookup with `docs`, the masters list
- *  with `masters` (none by default) and any master file with a few bytes. */
+ *  with `masters` (none by default) and any master file with MASTER_FILE. */
 const stubStyles = (docs: Array<{ id: string; name: string }>, masters: typeof MASTERS = []) => {
   const fetchMock = vi.fn(async (url: string) => ({
     ok: true,
     json: async () => ({ docs: url.startsWith('/api/label-masters') ? masters : docs }),
-    arrayBuffer: async () => new ArrayBuffer(2),
+    arrayBuffer: async () =>
+      MASTER_FILE.buffer.slice(
+        MASTER_FILE.byteOffset,
+        MASTER_FILE.byteOffset + MASTER_FILE.byteLength,
+      ),
   }))
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
@@ -159,6 +190,9 @@ beforeEach(() => {
   for (const key of Object.keys(formValues)) delete formValues[key]
   for (const setter of Object.values(setters)) setter.mockClear()
   docInfo.hasSavePermission = true
+  form.dispatch = () => {} // a new form per test
+  toast.error.mockClear()
+  toast.success.mockClear()
   images.labelMasterIdOf.mockReset().mockResolvedValue('lolev')
   images.renderLabelTextures.mockReset().mockResolvedValue({ baseCanvas: {}, metalnessCanvas: {} })
   // The upload step makes the textures and reports them applied.
@@ -505,6 +539,181 @@ describe('LabelFill', () => {
       await act(async () => answerMasters())
       await waitFor(() => expect(screen.getByText('Upload a master first')).toBeTruthy())
       expect(screen.queryByText('Loading label masters…')).toBeNull()
+    })
+
+    it('names the label it filled from', async () => {
+      stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }])
+      pick(amethystFile())
+
+      await waitFor(() => expect(screen.getByText('Filled from amethyst.label')).toBeTruthy())
+    })
+
+    it("fills the UPC, prices and glass from the label's master when the label stores no barcode", async () => {
+      stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }], MASTERS)
+      pick(labelWithoutBarcode())
+
+      await waitFor(() => expect(setters.upc).toHaveBeenCalledWith('850051366224'))
+      expect(setters.fourPack).toHaveBeenCalledWith(24)
+      expect(setters.glass).toHaveBeenCalledWith('uha')
+      expect(screen.queryByText('The label has no UPC')).toBeNull()
+    })
+
+    it("notes the missing UPC when the label's master is not uploaded", async () => {
+      images.labelMasterIdOf.mockResolvedValue('someone-else')
+      stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }], MASTERS)
+      pick(labelWithoutBarcode())
+
+      await waitFor(() => expect(screen.getByText('The label has no UPC')).toBeTruthy())
+      expect(setters.name).toHaveBeenCalledWith('Amethyst')
+      expect(setters.upc).not.toHaveBeenCalled()
+      expect(setters.fourPack).not.toHaveBeenCalled()
+    })
+
+    it('still fills the text when the master lookup for a missing UPC fails', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => {
+          if (url.startsWith('/api/label-masters')) return { ok: false, status: 500 }
+          return { ok: true, json: async () => ({ docs: [] }) }
+        }),
+      )
+      pick(labelWithoutBarcode())
+
+      await waitFor(() => expect(setters.name).toHaveBeenCalledWith('Amethyst'))
+      expect(screen.getByText('The label has no UPC')).toBeTruthy()
+    })
+
+    it('says to wait while the images render, and to save once they have', async () => {
+      let release!: () => void
+      images.generateLabelFiles.mockImplementation(async (make: () => Promise<unknown>) => {
+        await make()
+        await new Promise<void>((resolve) => (release = resolve))
+        return true
+      })
+      stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }], MASTERS)
+      pick(amethystFile())
+
+      await waitFor(() => expect(release).toBeTypeOf('function'))
+      expect(
+        screen.getByText('The images are still rendering. Wait for them before you save.'),
+      ).toBeTruthy()
+      expect(screen.queryByText(/Not saved yet/)).toBeNull()
+
+      await act(async () => release())
+      await waitFor(() => expect(screen.getByText(/Not saved yet/)).toBeTruthy())
+      expect(screen.queryByText(/still rendering/)).toBeNull()
+    })
+
+    it('shows the same status when the editor comes back to the tab', async () => {
+      stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }], MASTERS)
+      const view = pick(amethystFile())
+      await waitFor(() => expect(screen.getByText(/rendered with master Lolev/)).toBeTruthy())
+
+      view.unmount() // Payload unmounts the Details tab when the editor leaves it
+      render(createElement(LabelFill))
+
+      expect(screen.getByText(/rendered with master Lolev/)).toBeTruthy()
+      expect(screen.getByText(/4-pack/).textContent).toContain('$27')
+      expect(screen.getByText('Filled from amethyst.label')).toBeTruthy()
+      expect((screen.getByLabelText('Label master') as HTMLSelectElement).value).toBe('m-lolev')
+      // The label is still held, so another master renders it again.
+      fireEvent.change(screen.getByLabelText('Label master'), { target: { value: 'm-anniv' } })
+      await waitFor(() => expect(screen.getByText(/rendered with master Anniversary/)).toBeTruthy())
+    })
+
+    it('shows progress, then the outcome, of a run that ends while the tab is left', async () => {
+      let release!: () => void
+      images.generateLabelFiles.mockImplementation(async (make: () => Promise<unknown>) => {
+        await make()
+        await new Promise<void>((resolve) => (release = resolve))
+        return true
+      })
+      stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }], MASTERS)
+      const view = pick(amethystFile())
+      await waitFor(() => expect(release).toBeTypeOf('function'))
+
+      view.unmount()
+      await act(async () => {
+        release()
+        await new Promise((resolve) => setTimeout(resolve, 0))
+      })
+
+      expect(toast.success).toHaveBeenCalledWith('Label images rendered. Not saved yet.')
+      render(createElement(LabelFill))
+      expect(screen.getByText(/rendered with master Lolev/)).toBeTruthy()
+      expect(screen.queryByText(/still rendering/)).toBeNull()
+    })
+
+    it('reports a run that fails while the tab is left, there and back on the tab', async () => {
+      let fail!: (err: Error) => void
+      images.generateLabelFiles.mockImplementation(
+        () => new Promise((_resolve, reject) => (fail = reject)),
+      )
+      stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }], MASTERS)
+      const view = pick(amethystFile())
+      await waitFor(() => expect(fail).toBeTypeOf('function'))
+
+      view.unmount()
+      await act(async () => {
+        fail(new Error('Media upload failed (413)'))
+        await new Promise((resolve) => setTimeout(resolve, 0))
+      })
+
+      expect(toast.error).toHaveBeenCalledWith(
+        "The label images weren't rendered: Media upload failed (413)",
+      )
+      render(createElement(LabelFill))
+      expect(screen.getByRole('alert').textContent).toBe('Media upload failed (413)')
+      expect(screen.queryByText(/rendered with master/)).toBeNull()
+    })
+
+    it('does not toast while the field is on screen', async () => {
+      stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }], MASTERS)
+      pick(amethystFile())
+
+      await waitFor(() => expect(screen.getByText(/rendered with master Lolev/)).toBeTruthy())
+      expect(toast.success).not.toHaveBeenCalled()
+      expect(toast.error).not.toHaveBeenCalled()
+    })
+
+    it('supersedes a run from before the tab was left when another label is picked', async () => {
+      // Run A waits; the editor leaves, comes back and picks a label whose
+      // master is not uploaded, so nothing renders for it. Run A must still
+      // count as superseded, or its images would land on label B's beer.
+      let supersededA!: () => boolean
+      images.generateLabelFiles.mockImplementation(
+        (_make: unknown, opts: { superseded: () => boolean }) => {
+          supersededA = opts.superseded
+          return new Promise(() => {})
+        },
+      )
+      stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }], MASTERS)
+      const first = pick(labelNamed('Alpha'))
+      await waitFor(() => expect(supersededA).toBeTypeOf('function'))
+      expect(supersededA()).toBe(false)
+
+      first.unmount()
+      images.labelMasterIdOf.mockResolvedValue('someone-else')
+      pick(labelNamed('Bravo'))
+
+      await screen.findByRole('button', { name: 'Render images' })
+      expect(supersededA()).toBe(true)
+      expect(screen.getByText(/Name/).textContent).toContain('Bravo')
+      expect(screen.queryByText(/Rendering/)).toBeNull()
+    })
+
+    it("starts clean in another beer's form", async () => {
+      stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }], MASTERS)
+      const view = pick(amethystFile())
+      await waitFor(() => expect(screen.getByText(/rendered with master Lolev/)).toBeTruthy())
+
+      view.unmount()
+      form.dispatch = () => {} // the editor opened another beer (or a new one)
+      render(createElement(LabelFill))
+
+      expect(screen.queryByText(/rendered with master/)).toBeNull()
+      expect(screen.queryByText(/Filled from/)).toBeNull()
+      expect(screen.queryByLabelText('Label master')).toBeNull()
     })
 
     it("applies nothing from an earlier pick's render once a newer pick started", async () => {
