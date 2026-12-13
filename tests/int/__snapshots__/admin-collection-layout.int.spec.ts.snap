@@ -948,6 +948,20 @@ exports[`persistent field contracts > jobs retains its stored paths and validati
 }
 `;
 
+exports[`persistent field contracts > label-masters retains its stored paths and validation shape > label-masters 1`] = `
+{
+  "masterId": {
+    "index": true,
+    "required": true,
+    "type": "text",
+  },
+  "name": {
+    "required": true,
+    "type": "text",
+  },
+}
+`;
+
 exports[`persistent field contracts > locations retains its stored paths and validation shape > locations 1`] = `
 {
   "active": {

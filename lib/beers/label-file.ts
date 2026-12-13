@@ -1,6 +1,7 @@
 /**
- * Reads a Label Lab `.label` file (a zip holding `label.json`) and plans which
- * beer form fields filling from it would change. Pure logic: the beer editor
+ * Reads Label Lab files: a `.label` (a zip holding `label.json`) planning which
+ * beer form fields filling from it would change, and a `.master` (a zip holding
+ * `master.json`) naming the master a label is drawn on. Pure logic: the beer editor
  * shows the plan and applies the confirmed changes.
  */
 import { strFromU8, unzipSync } from 'fflate'
@@ -34,6 +35,7 @@ export interface FieldChange {
 }
 
 const NOT_A_LABEL = "This isn't a Label Lab file"
+export const NOT_A_MASTER = "This isn't a Label Lab master"
 
 const GLASS_LABELS: Record<Glass, string> = {
   pint: 'Pint',
@@ -47,23 +49,43 @@ interface Run {
   header?: unknown
 }
 
-/** Largest `label.json` read, so a crafted zip can't inflate into memory. */
-const MAX_LABEL_JSON_BYTES = 1_000_000
+/** Largest JSON entry read from a Label Lab zip, so a crafted zip can't inflate into memory. */
+const MAX_JSON_BYTES = 1_000_000
+
+/** The parsed JSON object at `entry` in a zip, or undefined when it is not a zip, lacks the entry, or isn't an object. */
+function readZipJson(bytes: Uint8Array, entry: string): Record<string, unknown> | undefined {
+  try {
+    const files = unzipSync(bytes, {
+      filter: (f) => f.name === entry && f.originalSize < MAX_JSON_BYTES,
+    })
+    const json: unknown = JSON.parse(strFromU8(files[entry]))
+    if (json && typeof json === 'object' && !Array.isArray(json)) {
+      return json as Record<string, unknown>
+    }
+  } catch {
+    // Not a zip, no (or an oversized) entry, or not JSON: all the same to the caller.
+  }
+  return undefined
+}
 
 /** `label.json`'s `values` object, or throws the not-a-label error. */
 function readValues(bytes: Uint8Array): Record<string, unknown> {
-  try {
-    const files = unzipSync(bytes, {
-      filter: (f) => f.name === 'label.json' && f.originalSize < MAX_LABEL_JSON_BYTES,
-    })
-    const values = (JSON.parse(strFromU8(files['label.json'])) as { values?: unknown }).values
-    if (values && typeof values === 'object' && !Array.isArray(values)) {
-      return values as Record<string, unknown>
-    }
-  } catch {
-    // Not a zip, no (or an oversized) label.json, or not JSON: all the same to the editor.
+  const values = readZipJson(bytes, 'label.json')?.values
+  if (values && typeof values === 'object' && !Array.isArray(values)) {
+    return values as Record<string, unknown>
   }
   throw new Error(NOT_A_LABEL)
+}
+
+/**
+ * The id and name in a Label Lab `.master` file (a zip holding `master.json`),
+ * or throws the not-a-master error. Labels name their master by this id.
+ */
+export function readMasterFile(bytes: Uint8Array): { id: string; name: string } {
+  const master = readZipJson(bytes, 'master.json')
+  const { id, name } = master ?? {}
+  if (typeof id === 'string' && id && typeof name === 'string' && name) return { id, name }
+  throw new Error(NOT_A_MASTER)
 }
 
 /** A text value's first run, or a plain string value, trimmed; undefined when empty. */

@@ -30,6 +30,7 @@ import { Locations } from './collections/Locations'
 import { HolidayHours } from './collections/HolidayHours'
 import { Menus } from './collections/Menus'
 import { Distributors } from './collections/Distributors'
+import { LabelMasters } from './collections/LabelMasters'
 import { Products } from './collections/Products'
 import { FAQs } from './collections/FAQs'
 import { ComingSoon } from './globals/ComingSoon'
@@ -353,6 +354,7 @@ export default buildConfig({
     BeerReviews,
     Styles,
     Tags,
+    LabelMasters,
     // Taproom Operations
     Menus,
     Products,
@@ -467,6 +469,8 @@ export default buildConfig({
         media: {
           disablePayloadAccessControl: true,
         },
+        // Not public: reads stay behind Payload access (no disablePayloadAccessControl).
+        'label-masters': true,
       },
       token: serverEnv.blobReadWriteToken,
     }),
