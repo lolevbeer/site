@@ -23,20 +23,21 @@
  * the text still fills and the field says to upload one; a failed render or
  * upload shows its error and leaves the filled text in place.
  *
- * Nothing is saved: the editor reviews and saves the beer, and while the
- * images render the field says to wait before saving (a new beer saved early
- * opens in a fresh form, which the run can no longer reach). A newer pick or
- * master choice supersedes an older one, which then applies nothing.
+ * Nothing is saved: the editor reviews and saves the beer (the field says so
+ * until they do), and while the images render it says to wait before saving
+ * (a new beer saved early opens in a fresh form, which the run can no longer
+ * reach). A newer pick or master choice supersedes an older one, which then
+ * applies nothing.
  *
  * Payload unmounts the tab when the editor leaves it (the prices and images
  * the fill sets are on other tabs), so the field's status lives outside the
  * component, one per form: a run goes on, still sets the image fields (the
  * form outlives the tab), and the field shows the same status on return. A run
- * that ends while the field is away also says so in a toast. Another beer's
- * form, or a new one, starts clean. Renders nothing for a viewer who cannot
+ * that ends while its form's field is off screen also says so in a toast.
+ * Another beer's form, or a new one, starts clean. Renders nothing for a viewer who cannot
  * save the beer.
  */
-import { useId, useSyncExternalStore, type ChangeEvent } from 'react'
+import { useCallback, useId, useSyncExternalStore, type ChangeEvent } from 'react'
 import {
   Banner,
   Button,
@@ -47,6 +48,7 @@ import {
   useDocumentInfo,
   useField,
   useFormFields,
+  useFormModified,
 } from '@payloadcms/ui'
 import {
   defaultMaster,
@@ -105,20 +107,23 @@ const EMPTY: FillState = {
 // One state per form, keyed by the form's field dispatch (React keeps one per
 // mounted form), so it survives a tab switch and is dropped with the form.
 const states = new WeakMap<object, FillState>()
-// The mounted fields; none while the editor is on another tab.
-const listeners = new Set<() => void>()
+// Each form's mounted field. A form has none while the editor is on another
+// tab, or once the form itself is gone (the first save of a new beer).
+const listeners = new WeakMap<object, Set<() => void>>()
 
 const stateOf = (form: object): FillState => states.get(form) ?? EMPTY
 
 function update(form: object, part: Partial<FillState>): void {
   states.set(form, { ...stateOf(form), ...part })
-  for (const listener of listeners) listener()
+  for (const listener of listeners.get(form) ?? []) listener()
 }
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener)
+function subscribe(form: object, listener: () => void): () => void {
+  const mounted = listeners.get(form) ?? new Set()
+  listeners.set(form, mounted)
+  mounted.add(listener)
   return () => {
-    listeners.delete(listener)
+    mounted.delete(listener)
   }
 }
 
@@ -205,11 +210,14 @@ export function LabelFill() {
   const generateLabelFiles = useGenerateLabelFiles()
   // The form this field sits in. Runs keep the one they started in.
   const form = useFormFields(([, dispatch]) => dispatch)
+  const subscribeToForm = useCallback((listener: () => void) => subscribe(form, listener), [form])
   const state = useSyncExternalStore(
-    subscribe,
+    subscribeToForm,
     () => stateOf(form),
     () => EMPTY,
   )
+  // False once the beer is saved, when the fill is no longer waiting on a Save.
+  const modified = useFormModified()
   const set = (part: Partial<FillState>) => update(form, part)
   const isLatest = (pick: number) => stateOf(form).pick === pick
   /** Claims the next pick number, superseding whatever is still running. */
@@ -222,8 +230,9 @@ export function LabelFill() {
   /** Renders `bytes` on `master` and applies the four image files, unless superseded. */
   const renderImages = async (pick: number, bytes: Uint8Array, master: Master) => {
     const current = () => isLatest(pick)
-    // No field on screen means the editor is on another tab: say how it ended.
-    const away = () => listeners.size === 0
+    // With this form's field off screen (another tab, or the form is gone),
+    // a toast says how the run ended.
+    const away = () => !listeners.get(form)?.size
     set({
       started: true,
       imageError: null,
@@ -239,7 +248,9 @@ export function LabelFill() {
       })
       if (!applied || !current()) return
       set({ renderedWith: masterName(master) })
-      if (away()) toast.success('Label images rendered. Not saved yet.')
+      if (away()) {
+        toast.success('Label images rendered. Check them on the Label & images tab, then save.')
+      }
     } catch (err) {
       if (!current()) return
       set({ imageError: messageOf(err) })
@@ -394,7 +405,7 @@ export function LabelFill() {
               ))}
             </ul>
             {progress && <p>The images are still rendering. Wait for them before you save.</p>}
-            {!progress && changed && <p>Not saved yet: review, then Save.</p>}
+            {!progress && changed && modified && <p>Not saved yet: review, then Save.</p>}
           </Banner>
         )}
       </div>

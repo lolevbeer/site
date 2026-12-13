@@ -30,7 +30,7 @@ const formValues = vi.hoisted(() => ({}) as Record<string, unknown>)
 /** What `useDocumentInfo` reports; a viewer who can save by default. */
 const docInfo = vi.hoisted(() => ({ hasSavePermission: true as boolean | undefined }))
 /** The form the field sits in: Payload keeps one dispatch function per form. */
-const form = vi.hoisted(() => ({ dispatch: () => {} }))
+const form = vi.hoisted(() => ({ dispatch: () => {}, modified: true }))
 /** Payload's toasts, which report a run that ends while the field is unmounted. */
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }))
 /** The image step's collaborators: the bundle-backed render and the shared upload step. */
@@ -48,6 +48,7 @@ vi.mock('@payloadcms/ui', () => ({
   useDocumentInfo: () => docInfo,
   useFormFields: (select: (context: [unknown, () => void]) => unknown) =>
     select([{}, form.dispatch]),
+  useFormModified: () => form.modified,
   toast,
   FieldDescription: ({ description }: { description: string }) =>
     createElement('p', null, description),
@@ -191,6 +192,7 @@ beforeEach(() => {
   for (const setter of Object.values(setters)) setter.mockClear()
   docInfo.hasSavePermission = true
   form.dispatch = () => {} // a new form per test
+  form.modified = true // a fill changes the form
   toast.error.mockClear()
   toast.success.mockClear()
   images.labelMasterIdOf.mockReset().mockResolvedValue('lolev')
@@ -638,7 +640,9 @@ describe('LabelFill', () => {
         await new Promise((resolve) => setTimeout(resolve, 0))
       })
 
-      expect(toast.success).toHaveBeenCalledWith('Label images rendered. Not saved yet.')
+      expect(toast.success).toHaveBeenCalledWith(
+        'Label images rendered. Check them on the Label & images tab, then save.',
+      )
       render(createElement(LabelFill))
       expect(screen.getByText(/rendered with master Lolev/)).toBeTruthy()
       expect(screen.queryByText(/still rendering/)).toBeNull()
@@ -700,6 +704,42 @@ describe('LabelFill', () => {
       expect(supersededA()).toBe(true)
       expect(screen.getByText(/Name/).textContent).toContain('Bravo')
       expect(screen.queryByText(/Rendering/)).toBeNull()
+    })
+
+    it('toasts when its own form is gone, as after the first save of a new beer', async () => {
+      let release!: () => void
+      images.generateLabelFiles.mockImplementation(async (make: () => Promise<unknown>) => {
+        await make()
+        await new Promise<void>((resolve) => (release = resolve))
+        return true
+      })
+      stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }], MASTERS)
+      const view = pick(amethystFile())
+      await waitFor(() => expect(release).toBeTypeOf('function'))
+
+      // The save redirects to the new beer's page: a new form, with its own field on screen.
+      view.unmount()
+      form.dispatch = () => {}
+      render(createElement(LabelFill))
+      await act(async () => {
+        release()
+        await new Promise((resolve) => setTimeout(resolve, 0))
+      })
+
+      expect(toast.success).toHaveBeenCalledTimes(1)
+      expect(screen.queryByText(/rendered with master/)).toBeNull()
+    })
+
+    it('drops the save prompt once the form is saved', async () => {
+      stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }], MASTERS)
+      const view = pick(amethystFile())
+      await waitFor(() => expect(screen.getByText(/Not saved yet/)).toBeTruthy())
+
+      form.modified = false // the editor saved the beer
+      view.rerender(createElement(LabelFill))
+
+      expect(screen.queryByText(/Not saved yet/)).toBeNull()
+      expect(screen.getByText(/rendered with master Lolev/)).toBeTruthy()
     })
 
     it("starts clean in another beer's form", async () => {

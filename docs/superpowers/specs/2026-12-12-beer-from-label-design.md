@@ -71,6 +71,10 @@ dropped the way Label Lab prints them: a marker with no closing partner stays as
 
 Label Lab stores only edited values, so any key may be missing. A missing key
 leaves that field as it is; the change list names what the label didn't have.
+The barcode is the exception once masters are uploaded (below): a label that
+keeps its master's barcode stores none and prints the master's default, so the
+UPC, prices and glass are filled from the master the label names when that
+master is uploaded.
 
 ## Approaches
 
@@ -116,7 +120,12 @@ Existing `.label` files must work unchanged, so the site renders them itself.
   and menu sprite uploads. Same page extent (bleed included), same pixel
   budget (300 DPI, capped at 4 MP). The four files upload to Media when the
   render runs (not on save); the beer's fields point at them and save with the
-  beer. A run goes on, and still applies, if the editor leaves the tab.
+  beer. A run goes on, and still applies, if the editor leaves the tab (the
+  prices and images are on other tabs): the field keeps its status per form and
+  shows it again on return, a toast reports a run that ends meanwhile, and a
+  newer pick, master choice or PDF run stops an older run. While a run is going
+  the field says to wait before saving: a new beer saved early opens in a fresh
+  form that the run can no longer reach.
 - **Masters.** Only two master files exist (`lolev.master`, the anniversary
   master), but the Drive labels name eight master ids, most from older saves of
   `lolev.master`; the stored relative paths don't help on the web. Any number
@@ -127,7 +136,9 @@ Existing `.label` files must work unchanged, so the site renders them itself.
   is preselected, the field says no master matches, and nothing renders until
   the editor clicks "Render images" (choosing a master first only selects it).
   After a render, changing the master re-renders. The choice is not stored on
-  the beer.
+  the beer. A master is a zip holding `master.json`, or an old one that is the
+  JSON itself. Masters upload through the site's route, so one over Vercel's
+  4.5 MB request limit is refused (the largest today is 3.7 MB).
 - **Legacy labels.** 15 of the 64 Drive labels are pre-v3 (`config.json`).
   Label Lab's converter is not in the export, so for a pre-v3 label (and a v3
   label still carrying the legacy collab folders) the picker says "Open and
