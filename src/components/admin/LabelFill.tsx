@@ -9,23 +9,28 @@
  * if that lookup fails the rest still fills and the style is left alone.
  *
  * Then it renders the beer's label images from the same file: it lists the
- * uploaded Label Masters (newest first), preselects the one the label names
- * (else the newest), draws the label on it (./label-plate-textures), and runs
- * the PDF tool's upload step (./generate-label-files), which uploads the
- * texture, metallic map, beer image and menu sprite sheet to Media right away
- * and sets the beer's image fields. Picking another master renders again, and
- * picking the same one retries a failed render. With no masters the text still
- * fills and the field says to upload one; a failed render or upload shows its
- * error and leaves the filled text in place.
+ * uploaded Label Masters (newest first) and preselects the one the label names.
+ * When one matches it renders at once: it draws the label on that master
+ * (./label-plate-textures) and runs the PDF tool's upload step
+ * (./generate-label-files), which uploads the texture, metallic map, beer
+ * image and menu sprite sheet to Media and sets the beer's image fields. When
+ * none matches it preselects the newest, says so, and waits for "Render
+ * images" (nothing is uploaded until then); choosing a master before that only
+ * selects it. Once a render has started, choosing another master renders
+ * again, and choosing the same one retries a failed render. With no masters
+ * the text still fills and the field says to upload one; a failed render or
+ * upload shows its error and leaves the filled text in place.
  *
  * Nothing is saved: the editor reviews and saves the beer. A newer pick or
- * master choice supersedes an older one, which then applies nothing. Leaving
- * the tab mid-render stops the render (Payload unmounts inactive tabs).
- * Renders nothing for a viewer who cannot save the beer.
+ * master choice supersedes an older one, which then applies nothing. A run
+ * goes on after the editor leaves the tab (Payload unmounts inactive tabs) and
+ * still sets the image fields, since the form outlives the tab. Renders
+ * nothing for a viewer who cannot save the beer.
  */
-import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react'
+import { useId, useRef, useState, type ChangeEvent } from 'react'
 import {
   Banner,
+  Button,
   FieldDescription,
   FieldLabel,
   SelectInput,
@@ -36,6 +41,7 @@ import {
   defaultMaster,
   planLabelFill,
   readLabelFile,
+  RESAVE_LABEL,
   type FieldChange,
   type FillPath,
 } from '@/lib/beers/label-file'
@@ -82,6 +88,18 @@ async function fetchMasterFile(master: Master): Promise<Uint8Array> {
 
 const masterName = (m: Master) => m.name || m.masterId || m.id
 
+/** The label's textures on `master`. A render error other than the re-save
+ *  one is the bundle's developer message, so it gets a plain prefix. */
+async function renderOn(bytes: Uint8Array, master: Master) {
+  const masterBytes = await fetchMasterFile(master)
+  try {
+    return await renderLabelTextures(bytes, masterBytes)
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    throw new Error(message === RESAVE_LABEL ? message : `Couldn't render this label: ${message}`)
+  }
+}
+
 export function LabelFill() {
   const inputId = useId()
   const { hasSavePermission } = useDocumentInfo()
@@ -106,36 +124,30 @@ export function LabelFill() {
   const [progress, setProgress] = useState<{ pct: number; label: string } | null>(null)
   const [imageError, setImageError] = useState<string | null>(null)
   const [renderedWith, setRenderedWith] = useState<string | null>(null)
+  // Whether a render has started for the current label: until then choosing
+  // a master only selects it.
+  const [started, setStarted] = useState(false)
   // The current label's bytes, so a master change can render it again.
   const labelBytes = useRef<Uint8Array | null>(null)
 
   // Counts picks and master choices; one that is no longer the latest by the
   // time its awaits finish applies nothing, so overlapping runs never mix.
   const latestPick = useRef(0)
-  // False once the editor leaves the tab, which stops a render in progress.
-  const mountedRef = useRef(false)
-  useEffect(() => {
-    mountedRef.current = true
-    return () => {
-      mountedRef.current = false
-    }
-  }, [])
 
   /** Renders `bytes` on `master` and applies the four image files, unless superseded. */
   const renderImages = async (pick: number, bytes: Uint8Array, master: Master) => {
     const current = () => pick === latestPick.current
+    setStarted(true)
     setImageError(null)
     setRenderedWith(null)
     setProgress({ pct: 0, label: 'Rendering label…' })
     try {
-      const applied = await generateLabelFiles(
-        async () => renderLabelTextures(bytes, await fetchMasterFile(master)),
-        {
-          onProgress: (p) => current() && setProgress(p),
-          tabLeft: () => !mountedRef.current,
-          superseded: () => !current(),
-        },
-      )
+      const applied = await generateLabelFiles(() => renderOn(bytes, master), {
+        onProgress: (p) => current() && setProgress(p),
+        // Never: the run goes on, and applies, after the tab is left.
+        tabLeft: () => false,
+        superseded: () => !current(),
+      })
       if (applied && current()) setRenderedWith(masterName(master))
     } catch (err) {
       if (current()) setImageError(err instanceof Error ? err.message : String(err))
@@ -144,7 +156,8 @@ export function LabelFill() {
     }
   }
 
-  /** Loads the masters for a freshly filled label and renders it on the default one. */
+  /** Loads the masters for a freshly filled label, preselects one, and
+   *  renders on it if it is the master the label names. */
   const renderFromLabel = async (pick: number, bytes: Uint8Array) => {
     setProgress({ pct: 0, label: 'Loading label masters…' })
     try {
@@ -154,11 +167,11 @@ export function LabelFill() {
       setMasters(list)
       setLabelMasterId(named)
       const master = defaultMaster(list, named)
-      if (!master) {
+      setChosen(master?.id ?? null)
+      if (!master || !named || master.masterId !== named) {
         setProgress(null)
         return
       }
-      setChosen(master.id)
       await renderImages(pick, bytes, master)
     } catch (err) {
       if (pick === latestPick.current) {
@@ -180,6 +193,7 @@ export function LabelFill() {
     setProgress(null)
     setImageError(null)
     setRenderedWith(null)
+    setStarted(false)
     try {
       const bytes = new Uint8Array(await file.arrayBuffer())
       const label = readLabelFile(bytes)
@@ -206,19 +220,32 @@ export function LabelFill() {
   const onChooseMaster = (option: unknown) => {
     const value = (Array.isArray(option) ? option[0] : option) as { value?: unknown } | null
     const master = masters?.find((m) => m.id === value?.value)
+    if (!master || !labelBytes.current) return
+    // Before any render, choosing only selects; "Render images" renders.
+    if (!started) {
+      setChosen(master.id)
+      return
+    }
     // The chosen master again only retries a render that failed.
-    if (!master || !labelBytes.current || (master.id === chosen && !imageError)) return
+    if (master.id === chosen && !imageError) return
     setChosen(master.id)
     void renderImages(++latestPick.current, labelBytes.current, master)
+  }
+
+  const onRender = () => {
+    const master = masters?.find((m) => m.id === chosen)
+    if (master && labelBytes.current) void renderImages(++latestPick.current, labelBytes.current, master)
   }
 
   if (hasSavePermission === false) return null
 
   const chosenMaster = masters?.find((m) => m.id === chosen)
-  const hint =
-    chosenMaster && labelMasterId && chosenMaster.masterId === labelMasterId
+  // No hint for a label that names no master (v1/v2, which can't render anyway).
+  const hint = !labelMasterId
+    ? undefined
+    : chosenMaster?.masterId === labelMasterId
       ? 'Matches this label'
-      : !masters?.some((m) => labelMasterId && m.masterId === labelMasterId)
+      : !masters?.some((m) => m.masterId === labelMasterId)
         ? 'No master matches this label'
         : undefined
   const changed = (result?.changes.length ?? 0) > 0 || renderedWith !== null
@@ -229,7 +256,7 @@ export function LabelFill() {
       <input id={inputId} type="file" accept=".label" onChange={onPick} />
       <FieldDescription
         path="labelFill"
-        description="Pick a Label Lab .label file to fill the name, ABV, style, hops, UPC, prices and glass, and to render the beer's label images (uploaded right away; stay on this tab until they finish). Nothing is saved until you save the beer."
+        description="Pick a Label Lab .label file to fill the name, ABV, style, hops, UPC, prices and glass, and to render the beer's label images (uploaded as they render). Nothing is saved until you save the beer."
       />
       {error && (
         <div role="alert">
@@ -248,6 +275,11 @@ export function LabelFill() {
           isClearable={false}
           description={hint}
         />
+      )}
+      {chosenMaster && !started && !progress && (
+        <Button buttonStyle="secondary" onClick={onRender}>
+          Render images
+        </Button>
       )}
       {progress && (
         <div>
@@ -269,7 +301,12 @@ export function LabelFill() {
                   {c.from ? `${c.label}: ${c.from} → ${c.to}` : `${c.label}: ${c.to}`}
                 </li>
               ))}
-              {renderedWith && <li>Images rendered with master {renderedWith}</li>}
+              {renderedWith && (
+                <li>
+                  Label texture, metallic map, beer image and menu sprite rendered with master{' '}
+                  {renderedWith}
+                </li>
+              )}
               {result.notes.map((note) => (
                 <li key={note}>{note}</li>
               ))}

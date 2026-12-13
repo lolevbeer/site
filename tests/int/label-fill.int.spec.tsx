@@ -2,9 +2,11 @@
  * LabelFill, the beer editor's "Fill from label" field: picking a Label Lab
  * `.label` file sets the form's fields (never saves), lists what changed, and
  * reports a file that is not a label without touching the form. Then it renders
- * the label's images on an uploaded master: the master list, its preselection
- * and the stale-run guards are tested here with the render and the upload step
- * mocked (the pixels are checked by hand in the browser).
+ * the label's images on an uploaded master: the master list, its preselection,
+ * when the render starts (at once for a matching master, on "Render images"
+ * otherwise), its error copy, the stale-run guards, and that a run outlives
+ * the tab, are tested here with the render and the upload step mocked (the
+ * pixels are checked by hand in the browser).
  */
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { strToU8, zipSync } from 'fflate'
@@ -36,6 +38,8 @@ const images = vi.hoisted(() => ({
 vi.mock('@payloadcms/ui', () => ({
   Banner: ({ children, type }: { children: ReactNode; type?: string }) =>
     createElement('div', { role: 'status', 'data-type': type }, children),
+  Button: ({ children, onClick }: { children: ReactNode; onClick?: () => void }) =>
+    createElement('button', { onClick, type: 'button' }, children),
   useDocumentInfo: () => docInfo,
   FieldDescription: ({ description }: { description: string }) =>
     createElement('p', null, description),
@@ -335,9 +339,14 @@ describe('LabelFill', () => {
       pick(amethystFile())
 
       await waitFor(() =>
-        expect(screen.getByText(/Images rendered with master Lolev/)).toBeTruthy(),
+        expect(
+          screen.getByText(
+            'Label texture, metallic map, beer image and menu sprite rendered with master Lolev',
+          ),
+        ).toBeTruthy(),
       )
       expect((screen.getByLabelText('Label master') as HTMLSelectElement).value).toBe('m-lolev')
+      expect(screen.queryByRole('button', { name: 'Render images' })).toBeNull()
       expect(screen.getByText('Matches this label')).toBeTruthy()
       expect(screen.getAllByText(/Not saved yet/)).toHaveLength(1)
       const urls = fetchMock.mock.calls.map(([url]) => url as string)
@@ -346,15 +355,73 @@ describe('LabelFill', () => {
       expect(images.renderLabelTextures).toHaveBeenCalledTimes(1)
     })
 
-    it('falls back to the newest master when none matches, and says so', async () => {
+    it('preselects the newest master when none matches and waits for "Render images"', async () => {
+      images.labelMasterIdOf.mockResolvedValue('someone-else')
+      const fetchMock = stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }], MASTERS)
+      pick(amethystFile())
+
+      const button = await screen.findByRole('button', { name: 'Render images' })
+      expect((screen.getByLabelText('Label master') as HTMLSelectElement).value).toBe('m-anniv')
+      expect(screen.getByText('No master matches this label')).toBeTruthy()
+      // Nothing fetched, rendered or uploaded until the click.
+      const urls = () => fetchMock.mock.calls.map(([url]) => url as string)
+      expect(urls()).not.toContain('/files/anniv.master')
+      expect(images.generateLabelFiles).not.toHaveBeenCalled()
+
+      fireEvent.click(button)
+
+      await waitFor(() => expect(screen.getByText(/rendered with master Anniversary/)).toBeTruthy())
+      expect(urls()).toContain('/files/anniv.master')
+      expect(images.generateLabelFiles).toHaveBeenCalledTimes(1)
+      expect(screen.queryByRole('button', { name: 'Render images' })).toBeNull()
+    })
+
+    it('only selects a master chosen before any render', async () => {
       images.labelMasterIdOf.mockResolvedValue('someone-else')
       stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }], MASTERS)
       pick(amethystFile())
+      await screen.findByRole('button', { name: 'Render images' })
 
-      await waitFor(() =>
-        expect(screen.getByText(/Images rendered with master Anniversary/)).toBeTruthy(),
+      fireEvent.change(screen.getByLabelText('Label master'), { target: { value: 'm-lolev' } })
+
+      expect((screen.getByLabelText('Label master') as HTMLSelectElement).value).toBe('m-lolev')
+      expect(images.generateLabelFiles).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('button', { name: 'Render images' }))
+      await waitFor(() => expect(screen.getByText(/rendered with master Lolev/)).toBeTruthy())
+    })
+
+    it('gives no master hint for a label that names no master', async () => {
+      images.labelMasterIdOf.mockResolvedValue(undefined)
+      stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }], MASTERS)
+      pick(amethystFile())
+
+      await screen.findByRole('button', { name: 'Render images' })
+      expect(screen.queryByText('No master matches this label')).toBeNull()
+      expect(screen.queryByText('Matches this label')).toBeNull()
+    })
+
+    it('goes on after the tab is left and still applies the images', async () => {
+      let release!: () => void
+      const outcome: Array<{ tabLeft: boolean; applied: boolean }> = []
+      images.generateLabelFiles.mockImplementation(
+        async (make: () => Promise<unknown>, opts: { tabLeft: () => boolean }) => {
+          await make()
+          await new Promise<void>((resolve) => (release = resolve))
+          outcome.push({ tabLeft: opts.tabLeft(), applied: true })
+          return true
+        },
       )
-      expect(screen.getByText('No master matches this label')).toBeTruthy()
+      stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }], MASTERS)
+      const view = pick(amethystFile())
+      await waitFor(() => expect(release).toBeTypeOf('function'))
+
+      view.unmount() // Payload unmounts the Details tab when the editor leaves it
+
+      await act(async () => {
+        release()
+        await new Promise((resolve) => setTimeout(resolve, 0))
+      })
+      expect(outcome).toEqual([{ tabLeft: false, applied: true }])
     })
 
     it('renders again when another master is chosen', async () => {
@@ -387,13 +454,28 @@ describe('LabelFill', () => {
       )
       expect(setters.name).toHaveBeenCalledWith('Amethyst')
       expect(screen.getByText(/Name/).textContent).toContain('Amethyst')
-      expect(screen.queryByText(/Images rendered/)).toBeNull()
+      expect(screen.queryByText(/rendered with master/)).toBeNull()
+    })
+
+    it('prefixes an unexpected render error', async () => {
+      images.renderLabelTextures.mockRejectedValue(new Error('missing image asset "logo"'))
+      stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }], MASTERS)
+      pick(amethystFile())
+
+      await waitFor(() =>
+        expect(screen.getByRole('alert').textContent).toBe(
+          'Couldn\'t render this label: missing image asset "logo"',
+        ),
+      )
     })
 
     it('retries the same master after a failed render', async () => {
-      images.renderLabelTextures
+      images.generateLabelFiles
         .mockRejectedValueOnce(new Error('Media upload failed (413)'))
-        .mockResolvedValue({ baseCanvas: {}, metalnessCanvas: {} })
+        .mockImplementation(async (make: () => Promise<unknown>) => {
+          await make()
+          return true
+        })
       stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }], MASTERS)
       pick(amethystFile())
       await waitFor(() => expect(screen.getByText('Media upload failed (413)')).toBeTruthy())
