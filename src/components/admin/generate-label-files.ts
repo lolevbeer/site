@@ -9,12 +9,16 @@
  *
  * LabelTextureGenerator rasterizes PDFs; LabelFill renders a Label Lab
  * `.label` on a master. Payload renders only the active tab, so either field
- * can unmount mid-run: a run stops mid-render once its field is gone (a render
- * that already finished still uploads), and applies the four files together,
- * so a failed or abandoned run never leaves a half-updated set. Only the latest
- * run for a beer applies its files, whichever tool started it.
+ * can unmount mid-run. The caller's `tabLeft` decides what that does: the PDF
+ * tool's run stops mid-render once its field is gone (a render that already
+ * finished still uploads); LabelFill's never stops. A run applies the four
+ * files together, so a failed or abandoned run never leaves a half-updated set.
+ * Only the latest run for a beer applies its files, whichever tool started it.
+ * Files are named after the beer's slug, else its name, else "beer".
  */
+import { useEffect, useRef } from 'react'
 import { useDocumentInfo, useField } from '@payloadcms/ui'
+import { slugify } from '@/src/collections/utils/generateUniqueSlug'
 import { canvasToWebpBlob } from './pdf-label-textures'
 
 // Latest run number per beer (unsaved beers share one key): a remounted field
@@ -42,7 +46,8 @@ export type LabelTextures = { baseCanvas: HTMLCanvasElement; metalnessCanvas: HT
 export interface GenerateOptions {
   /** Progress from 25% on (the caller reports the texture step before that). */
   onProgress: (progress: { pct: number; label: string }) => void
-  /** True once the caller's field has unmounted: the run stops mid-render. */
+  /** True when the run should stop mid-render because its field unmounted
+   *  (the PDF tool); LabelFill passes a constant false. */
   tabLeft: () => boolean
   /** True once the caller has started something newer: the run stops
    *  mid-render (throwing an error the caller can ignore), or applies nothing
@@ -59,6 +64,13 @@ export interface GenerateOptions {
 export function useGenerateLabelFiles() {
   const { id } = useDocumentInfo()
   const { value: slug } = useField<string>({ path: 'slug' })
+  const { value: beerName } = useField<string>({ path: 'name' })
+  // The latest slug and name, read when a run starts: LabelFill fills the
+  // name and then starts the run from a closure of an earlier render.
+  const naming = useRef({ slug, beerName })
+  useEffect(() => {
+    naming.current = { slug, beerName }
+  }, [slug, beerName])
   const { setValue: setBase } = useField<string>({ path: 'labelBase' })
   const { setValue: setMetalness } = useField<string>({ path: 'labelMetalness' })
   // The `labelVideo` field now holds the can-rotation sprite sheet (the field
@@ -79,7 +91,7 @@ export function useGenerateLabelFiles() {
     const runKey = id ?? 'unsaved'
     const run = (latestRun.get(runKey) ?? 0) + 1
     latestRun.set(runKey, run)
-    const name = slug || 'beer'
+    const name = naming.current.slug || slugify(naming.current.beerName ?? '') || 'beer'
     const { baseCanvas, metalnessCanvas } = await makeTextures()
     stopIfAbandoned()
     // Bake the beer image still + the can-rotation sprite sheet (both WebP,

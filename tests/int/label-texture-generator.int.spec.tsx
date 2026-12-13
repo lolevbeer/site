@@ -23,6 +23,8 @@ import {
 import { createElement, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+/** The form's slug and name, as the upload step reads them. */
+const fieldValues = vi.hoisted(() => ({}) as Record<string, string | undefined>)
 const setters = vi.hoisted(() => ({
   labelBase: vi.fn(),
   labelMetalness: vi.fn(),
@@ -48,7 +50,7 @@ vi.mock('@payloadcms/ui', () => ({
   FieldLabel: ({ label }: { label: string }) => createElement('span', null, label),
   useDocumentInfo: () => ({ id: 'beer-1' }),
   useField: ({ path }: { path: string }) => ({
-    value: path === 'slug' ? 'test-beer' : undefined,
+    value: fieldValues[path],
     setValue: setters[path as keyof typeof setters] ?? vi.fn(),
   }),
 }))
@@ -91,6 +93,8 @@ const allSetters = () => Object.values(setters)
 
 beforeEach(() => {
   for (const setter of allSetters()) setter.mockClear()
+  fieldValues.slug = 'test-beer'
+  fieldValues.name = 'Test Beer'
   generateCanRenders.mockReset()
   generateCanRenders.mockImplementation(async () => ({
     still: new Blob(['still'], { type: 'image/webp' }),
@@ -249,6 +253,25 @@ describe('useGenerateLabelFiles, superseded by a newer LabelFill run', () => {
 
     await expect(run).resolves.toBe(false)
     for (const setter of allSetters()) expect(setter).not.toHaveBeenCalled()
+  })
+
+  it("names the files after the beer's slug, else its name", async () => {
+    const names = (fetchMock: ReturnType<typeof stubUploads>) =>
+      fetchMock.mock.calls.map(([, init]) => ((init.body as FormData).get('file') as File).name)
+    const options = { onProgress: () => {}, tabLeft: () => false }
+
+    let fetchMock = stubUploads()
+    await generate()(textures, options)
+    expect(names(fetchMock)).toContain('test-beer-can-sprite.webp')
+
+    // A new beer has no slug until it is saved.
+    fieldValues.slug = undefined
+    fieldValues.name = 'Amethyst Ale'
+    fetchMock = stubUploads()
+    await generate()(textures, options)
+    expect(names(fetchMock)).toEqual(
+      expect.arrayContaining(['amethyst-ale-can-sprite.webp', 'amethyst-ale-can.webp']),
+    )
   })
 
   it('stops before rendering or uploading when superseded while the textures are made', async () => {
