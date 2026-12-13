@@ -54,6 +54,17 @@ describe('readLabelFile', () => {
     )
   })
 
+  it('asks for a re-save of a label older than formatVersion 3', () => {
+    const resave = 'Open and save this label in Label Lab first'
+    // v1: a config.json, or a label.json with no formatVersion or 1.
+    expect(() => readLabelFile(zip({ 'config.json': '{"version":1}' }))).toThrow(resave)
+    expect(() => readLabelFile(zip({ 'label.json': '{"values":{}}' }))).toThrow(resave)
+    expect(() => readLabelFile(zip({ 'label.json': '{"formatVersion":1}' }))).toThrow(resave)
+    // v2
+    const v2 = { ...fixture, formatVersion: 2 }
+    expect(() => readLabelFile(zip({ 'label.json': JSON.stringify(v2) }))).toThrow(resave)
+  })
+
   it('parses ABV text and notes what it cannot read', () => {
     expect(readLabelFile(zipWith({ abv: [run('9.0%')] })).abv).toBe(9)
     expect(readLabelFile(zipWith({ abv: [run('ABV 9')] })).abv).toBe(9)

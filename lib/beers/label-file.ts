@@ -36,6 +36,8 @@ export interface FieldChange {
 }
 
 const NOT_A_LABEL = "This isn't a Label Lab file"
+/** Also the render bundle's message for a label it can't draw (vendor/label-render). */
+export const RESAVE_LABEL = 'Open and save this label in Label Lab first'
 export const NOT_A_MASTER = "This isn't a Label Lab master"
 
 const GLASS_LABELS: Record<Glass, string> = {
@@ -69,9 +71,19 @@ function readZipJson(bytes: Uint8Array, entry: string): Record<string, unknown> 
   return undefined
 }
 
-/** `label.json`'s `values` object, or throws the not-a-label error. */
+/**
+ * `label.json`'s `values` object. Throws the re-save error for a label older
+ * than formatVersion 3 (v1 is a `config.json`, or a `label.json` with no
+ * formatVersion or 1; v2 is formatVersion 2), whose values only Label Lab
+ * converts, and the not-a-label error for anything else it can't read.
+ */
 function readValues(bytes: Uint8Array): Record<string, unknown> {
-  const values = readZipJson(bytes, 'label.json')?.values
+  const label = readZipJson(bytes, 'label.json')
+  const version = label?.formatVersion
+  if (label ? version === undefined || version === 1 || version === 2 : readZipJson(bytes, 'config.json')) {
+    throw new Error(RESAVE_LABEL)
+  }
+  const values = label?.values
   if (values && typeof values === 'object' && !Array.isArray(values)) {
     return values as Record<string, unknown>
   }
