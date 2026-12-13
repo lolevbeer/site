@@ -60,11 +60,14 @@ A zip. `label.json` at the root, plus `texture/`, `mask/` and `custom/` assets
 
 | Label key | Shape | Beer field |
 |---|---|---|
-| `name` | array of text runs, `[0].text` | `name` (as typed; the label's `uppercase` is display only) |
-| `abv` | runs, `[0].text` = `"9"` | `abv` (number) |
-| `styleLine` | runs, `[0].text` | `style`: exact, case-insensitive name match against the `styles` collection |
+| `name` | array of text runs, one per printed line | `name` (the lines joined with spaces, as typed; the label's `uppercase` is display only) |
+| `abv` | runs, text `"9"` | `abv` (number) |
+| `styleLine` | runs, one per printed line | `style`: the lines joined with spaces, then an exact, case-insensitive name match against the `styles` collection |
 | `description` | runs; one with `header: true` and text `HOPS`, then one run per hop | `hops`: the runs after the HOPS header, joined `", "` |
 | `barcode` | plain string | `upc`, then tier lookup |
+
+Run text can carry Label Lab's inline markers, `**bold**` and `_white ink_`. They are
+dropped the way Label Lab prints them: a marker with no closing partner stays as typed.
 
 Label Lab stores only edited values, so any key may be missing. A missing key
 leaves that field as it is; the change list names what the label didn't have.

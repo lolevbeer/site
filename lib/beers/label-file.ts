@@ -66,26 +66,54 @@ function readValues(bytes: Uint8Array): Record<string, unknown> {
   throw new Error(NOT_A_LABEL)
 }
 
-/** A text value's first run, or a plain string value, trimmed; undefined when empty. */
-function firstText(value: unknown): string | undefined {
-  const text = typeof value === 'string' ? value : (value as Run[] | undefined)?.[0]?.text
-  const trimmed = typeof text === 'string' ? text.trim() : ''
-  return trimmed || undefined
+/**
+ * `text` without Label Lab's inline markers, `**bold**` and `_white ink_`, by
+ * the rule Label Lab prints with (its `parseRuns`): a marker with no closing
+ * partner is literal, so `A_B` stays as typed.
+ */
+function withoutMarkers(text: string): string {
+  const open = { '**': false, _: false }
+  let out = ''
+  for (let i = 0; i < text.length;) {
+    const mark = (['**', '_'] as const).find((m) => text.startsWith(m, i))
+    // A marker opens only if a partner follows; a closing one always counts.
+    if (mark && (open[mark] || text.includes(mark, i + mark.length))) {
+      open[mark] = !open[mark]
+      i += mark.length
+    } else {
+      out += text[i++]
+    }
+  }
+  return out
+}
+
+/** One run's text as the label prints it: markers dropped, trimmed; '' when it has none. */
+function runText(run: Run | null | undefined): string {
+  return typeof run?.text === 'string' ? withoutMarkers(run.text).trim() : ''
+}
+
+/**
+ * A value as one line of text: a plain string as it is, or a text value's runs
+ * (Label Lab prints each run on its own line) joined with spaces. Trimmed;
+ * undefined when empty.
+ */
+function textOf(value: unknown): string | undefined {
+  if (typeof value === 'string') return value.trim() || undefined
+  if (!Array.isArray(value)) return undefined
+  return (value as Run[]).map(runText).filter(Boolean).join(' ') || undefined
 }
 
 /** The runs under the "HOPS" heading, up to the next heading, joined with commas. */
 function readHops(description: unknown): string | undefined {
   if (!Array.isArray(description)) return undefined
   const runs = description as Run[]
-  const start = runs.findIndex(
-    (r) =>
-      r.header === true && typeof r.text === 'string' && r.text.trim().toUpperCase() === 'HOPS',
-  )
+  const start = runs.findIndex((r) => r?.header === true && runText(r).toUpperCase() === 'HOPS')
   if (start < 0) return undefined
   const hops: string[] = []
   for (const r of runs.slice(start + 1)) {
-    if (r.header === true) break
-    if (typeof r.text === 'string' && r.text.trim()) hops.push(r.text.trim())
+    if (r?.header === true) break
+    const hop = runText(r)
+    if (hop) hops.push(hop)
   }
   return hops.length ? hops.join(', ') : undefined
 }
@@ -96,10 +124,10 @@ export function readLabelFile(bytes: Uint8Array): LabelValues {
   const notes: string[] = []
   const result: LabelValues = { notes }
 
-  result.name = firstText(values.name)
+  result.name = textOf(values.name)
   if (!result.name) notes.push('The label has no name')
 
-  const abvText = firstText(values.abv)
+  const abvText = textOf(values.abv)
   if (!abvText) {
     notes.push('The label has no ABV')
   } else {
@@ -108,10 +136,10 @@ export function readLabelFile(bytes: Uint8Array): LabelValues {
     else notes.push(`The label's ABV "${abvText}" is not a number`)
   }
 
-  result.style = firstText(values.styleLine)
+  result.style = textOf(values.styleLine)
   if (!result.style) notes.push('The label has no style')
 
-  result.upc = firstText(values.barcode)
+  result.upc = textOf(values.barcode)
   if (!result.upc) notes.push('The label has no UPC')
 
   result.hops = readHops(values.description)
