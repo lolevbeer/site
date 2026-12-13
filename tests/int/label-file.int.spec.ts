@@ -80,6 +80,42 @@ describe('readLabelFile', () => {
     expect(r.notes).toEqual(['The label has no ABV', 'The label has no UPC'])
   })
 
+  it('joins a name or style typed on several lines', () => {
+    const r = readLabelFile(
+      zipWith({
+        name: [run('Nectaron'), run(' SubZero ')],
+        styleLine: [run('Hazy India'), run('Pale Ale')],
+      }),
+    )
+    expect(r.name).toBe('Nectaron SubZero')
+    expect(r.style).toBe('Hazy India Pale Ale')
+    expect(r.notes).toEqual([])
+  })
+
+  it("drops Label Lab's bold and white-ink markers, as the label prints", () => {
+    const r = readLabelFile(
+      zipWith({
+        name: [run('**Amethyst**')],
+        styleLine: [run('West Coast _IPA_')],
+        description: [run('**HOPS**', true), run('**Citra** Cryo'), run('_**Mosaic**_')],
+      }),
+    )
+    expect(r.name).toBe('Amethyst')
+    expect(r.style).toBe('West Coast IPA')
+    expect(r.hops).toBe('Citra Cryo, Mosaic')
+  })
+
+  it('keeps a marker that has no closing partner, as the label prints it', () => {
+    const r = readLabelFile(
+      zipWith({
+        name: [run('A_B')],
+        description: [run('HOPS', true), run('HBC_586'), run('2 ** 3'), run('a_b_c_d')],
+      }),
+    )
+    expect(r.name).toBe('A_B')
+    expect(r.hops).toBe('HBC_586, 2 ** 3, abc_d')
+  })
+
   it('leaves hops out with no HOPS heading, and stops at the next heading', () => {
     const withHeading = readLabelFile(
       zipWith({
