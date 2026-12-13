@@ -38,7 +38,9 @@ export const LabelMasters: CollectionConfig = {
   },
   // Browsers label a .master as application/zip, application/octet-stream or
   // nothing, so the type is not checked; the beforeChange hook reads master.json.
-  upload: { staticDir: 'public/uploads/label-masters' },
+  // Outside public/: without a Blob token (local dev) files land here, and
+  // Next would serve anything under public/ past the read access above.
+  upload: { staticDir: 'uploads/label-masters' },
   hooks: {
     beforeChange: [
       ({ data, req }) => {

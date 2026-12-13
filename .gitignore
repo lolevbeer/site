@@ -41,6 +41,8 @@ yarn-error.log*
 next-env.d.ts
 
 /media
+# Label masters uploaded in local dev without a Blob token (LabelMasters staticDir)
+/uploads
 
 # Public assets (served from external storage)
 /public/*
