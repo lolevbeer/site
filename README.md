@@ -197,7 +197,8 @@ is the system queue, separate from hiring.
   `scripts/vendor-label-render.sh <art-files checkout>`. **Label Masters**
   (Beer Catalog; beer managers and admins) holds the Label Lab `.master` files
   that label images are rendered on: upload each once, and its ID and name are
-  read from the file (anything that isn't a Label Lab master is rejected). Price
+  read from the file (anything that isn't a Label Lab master is rejected), and
+  replacing a master's file takes on the new file's ID. Price
   labels identify serving size and dollars. Menus use required Menu name as their
   title, with Menu items first and Display settings separate. Each item is one
   line that doesn't collapse (`MenuItemsField`): drag handle, number, picker, a

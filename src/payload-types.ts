@@ -910,11 +910,11 @@ export interface LabelMaster {
   /**
    * Read from the master file's name.
    */
-  name: string
+  name?: string | null
   /**
-   * Read from the master file. Labels made on this master name it by this ID.
+   * Read from the master file; replacing the file takes on the new file's ID. Labels made on this master name it by this ID.
    */
-  masterId: string
+  masterId?: string | null
   prefix?: string | null
   _objectKey?: string | null
   updatedAt: string

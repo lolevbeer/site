@@ -1,13 +1,26 @@
 /**
  * Label Lab masters: the `.master` files (zips holding `master.json`) that beer
  * labels are drawn on. Beer managers upload each once; the beer editor lists
- * them and renders a beer's images with the chosen one. Files are not public:
- * reads go through Payload access (no Blob CDN shortcut in payload.config).
+ * them and renders a beer's images with the chosen one. Payload reads are
+ * limited to beer managers and admins, and the API hands out Payload's own file
+ * URL (access-checked), not the Blob URL (payload.config leaves
+ * disablePayloadAccessControl off). The Blob adapter only stores public blobs,
+ * so the stored file's URL is public but unguessable (random object folder).
  */
 import { APIError } from 'payload'
 import type { CollectionConfig } from 'payload'
 import { beerManagerAccess } from '@/src/access/roles'
 import { NOT_A_MASTER, readMasterFile } from '@/lib/beers/label-file'
+
+/**
+ * `name` and `masterId` come only from the uploaded file's master.json. They
+ * are not `required` (the admin form validates before the hook has filled
+ * them, so a required flag would block every upload) and they are API-uneditable:
+ * field access runs before the beforeChange hook, so it strips submitted values
+ * and the hook then sets them. A saved doc still always has both: Payload
+ * requires a file on create, and the hook fills them from every file or rejects it.
+ */
+const fromMasterFile = { create: () => false, update: () => false }
 
 export const LabelMasters: CollectionConfig = {
   slug: 'label-masters',
@@ -44,18 +57,19 @@ export const LabelMasters: CollectionConfig = {
     {
       name: 'name',
       type: 'text',
-      required: true,
+      access: fromMasterFile,
       admin: { readOnly: true, description: "Read from the master file's name." },
     },
     {
       name: 'masterId',
       label: 'Master ID',
       type: 'text',
-      required: true,
+      access: fromMasterFile,
       index: true,
       admin: {
         readOnly: true,
-        description: 'Read from the master file. Labels made on this master name it by this ID.',
+        description:
+          "Read from the master file; replacing the file takes on the new file's ID. Labels made on this master name it by this ID.",
       },
     },
   ],

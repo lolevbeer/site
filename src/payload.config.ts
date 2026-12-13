@@ -469,7 +469,8 @@ export default buildConfig({
         media: {
           disablePayloadAccessControl: true,
         },
-        // Not public: reads stay behind Payload access (no disablePayloadAccessControl).
+        // Reads stay behind Payload access (no disablePayloadAccessControl), so the API
+        // returns Payload's file URL, not the Blob URL. The blob itself is public but unguessable.
         'label-masters': true,
       },
       token: serverEnv.blobReadWriteToken,

@@ -89,13 +89,41 @@ describe('label master access', () => {
 })
 
 describe('label master admin', () => {
-  it('sits with Beers, titled by name, with id and name read-only', () => {
+  const field = (name: string) =>
+    LabelMasters.fields.find((f) => 'name' in f && f.name === name) as unknown as {
+      required?: boolean
+      access?: Record<string, () => boolean>
+      admin?: { readOnly?: boolean }
+    }
+
+  it('sits with Beers and is titled by name', () => {
     expect(LabelMasters.slug).toBe('label-masters')
     expect(LabelMasters.admin?.group).toBe('Beer Catalog')
     expect(LabelMasters.admin?.useAsTitle).toBe('name')
-    for (const name of ['masterId', 'name']) {
-      const field = LabelMasters.fields.find((f) => 'name' in f && f.name === name)
-      expect(field?.admin).toMatchObject({ readOnly: true })
-    }
+  })
+
+  it('registers the hook that fills id and name', () => {
+    expect(LabelMasters.hooks?.beforeChange).toHaveLength(1)
+  })
+
+  // The admin form validates before the hook runs, so these must not be `required`.
+  // Field access runs before collection beforeChange hooks (Payload's beforeValidate
+  // step), so denying it strips API-submitted values and the hook then sets them.
+  it.each(['name', 'masterId'])('%s is read-only, not required, and API-uneditable', (name) => {
+    const f = field(name)
+    expect(f.required).toBeFalsy()
+    expect(f.admin?.readOnly).toBe(true)
+    expect(f.access?.create()).toBe(false)
+    expect(f.access?.update()).toBe(false)
+  })
+
+  it('overwrites any id or name the request carried', async () => {
+    const hook = LabelMasters.hooks?.beforeChange?.[0] as CollectionBeforeChangeHook
+    const file = { name: 'x.master', mimetype: 'application/zip', data: lolev, size: 0 }
+    const data = { masterId: 'other', name: 'Other' }
+    expect(await hook({ data, req: { file }, operation: 'update' } as never)).toMatchObject({
+      masterId: 'lolev',
+      name: 'Lolev',
+    })
   })
 })
