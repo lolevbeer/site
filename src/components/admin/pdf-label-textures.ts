@@ -2,6 +2,8 @@
  * Client-side port of captiva's pdfProcessor (~/Repos/captiva/src/pdfProcessor.js):
  * rasterizes the label art + metallic-mask PDFs and thresholds the mask into a
  * black/white metalness map (white = metallic foil, black = matte paper).
+ * `metalnessFrom` and `MAX_AREA` are shared with the `.label` route, which
+ * renders its plates with Label Lab's bundle instead of from PDFs.
  *
  * Admin-only: runs once per label in the Payload admin browser (see
  * LabelTextureGenerator). Visitors never run this: beer pages fetch the stored
@@ -27,8 +29,8 @@ async function getPdfjs() {
 const DPI = 300
 // ponytail: captiva budgets 16MP for print proofing; 4MP is plenty for a can
 // rendered under ~1000px tall and keeps the stored PNGs web-sized. Raise if
-// labels look soft up close.
-const MAX_AREA = 4_000_000
+// labels look soft up close. The `.label` route renders to the same budget.
+export const MAX_AREA = 4_000_000
 
 async function renderPdf(buffer: ArrayBuffer): Promise<HTMLCanvasElement> {
   const pdfjs = await getPdfjs()
@@ -65,12 +67,61 @@ export function canvasToWebpBlob(canvas: HTMLCanvasElement, quality = 0.9): Prom
   )
 }
 
+/** A canvas of either kind: the PDF route rasterizes into HTMLCanvasElements,
+ *  Label Lab's render bundle into OffscreenCanvases. */
+type AnyCanvas = HTMLCanvasElement | OffscreenCanvas
+
+/**
+ * The black/white metalness map for `art` from its `mask` plate: white-ish,
+ * unsaturated mask pixels are metallic foil (white); everything else, and every
+ * pixel when there is no mask, is matte (black). Same size as `art`.
+ *
+ * @throws when the mask is more than a pixel off the art's size.
+ */
+export function metalnessFrom(art: AnyCanvas, mask: AnyCanvas | null): HTMLCanvasElement {
+  const { width, height } = art
+  const metalnessCanvas = document.createElement('canvas')
+  metalnessCanvas.width = width
+  metalnessCanvas.height = height
+  const ctx = metalnessCanvas.getContext('2d')!
+  ctx.fillStyle = 'black' // no mask → fully matte
+  ctx.fillRect(0, 0, width, height)
+  if (!mask) return metalnessCanvas
+
+  // 1px tolerance: the same logical page size can rasterize a pixel apart
+  // due to float rounding in the viewport calculation.
+  if (Math.abs(mask.width - width) > 1 || Math.abs(mask.height - height) > 1) {
+    throw new Error(
+      `Mask dimensions (${mask.width}x${mask.height}) don't match art dimensions (${width}x${height})`,
+    )
+  }
+  // Reading at the art's dimensions pads any 1px mismatch with transparent
+  // black, which thresholds to matte.
+  const maskCtx = mask.getContext('2d') as
+    CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
+  const src = maskCtx.getImageData(0, 0, width, height).data
+  const out = ctx.createImageData(width, height)
+  const dst = out.data
+  for (let i = 0; i < dst.length; i += 4) {
+    const r = src[i]
+    const g = src[i + 1]
+    const b = src[i + 2]
+    const max = Math.max(r, g, b)
+    const sat = max > 0 ? (max - Math.min(r, g, b)) / max : 0
+    const v = max > 180 && sat < 0.15 ? 255 : 0
+    dst[i] = dst[i + 1] = dst[i + 2] = v
+    dst[i + 3] = 255
+  }
+  ctx.putImageData(out, 0, 0)
+  return metalnessCanvas
+}
+
 /**
  * Render the art PDF (and optional mask PDF) to canvases.
  *
  * @returns baseCanvas — the label artwork; metalnessCanvas — black/white map
- *   the 3D renderer uses for metalness/roughness/bump. All black when no mask
- *   is supplied (fully matte label).
+ *   the 3D renderer uses for metalness/roughness/bump (see metalnessFrom). All
+ *   black when no mask is supplied (fully matte label).
  * @throws when the mask page size doesn't match the art page size.
  */
 export async function processLabelPdfs(
@@ -78,42 +129,6 @@ export async function processLabelPdfs(
   maskBuffer: ArrayBuffer | null,
 ): Promise<{ baseCanvas: HTMLCanvasElement; metalnessCanvas: HTMLCanvasElement }> {
   const baseCanvas = await renderPdf(artBuffer)
-  const { width, height } = baseCanvas
-
-  const metalnessCanvas = document.createElement('canvas')
-  metalnessCanvas.width = width
-  metalnessCanvas.height = height
-  const ctx = metalnessCanvas.getContext('2d')!
-  ctx.fillStyle = 'black' // no mask → fully matte
-  ctx.fillRect(0, 0, width, height)
-
-  if (maskBuffer) {
-    const mask = await renderPdf(maskBuffer)
-    // 1px tolerance: the same logical page size can rasterize a pixel apart
-    // due to float rounding in the viewport calculation.
-    if (Math.abs(mask.width - width) > 1 || Math.abs(mask.height - height) > 1) {
-      throw new Error(
-        `Mask dimensions (${mask.width}x${mask.height}) don't match art dimensions (${width}x${height})`,
-      )
-    }
-    // White-ish, unsaturated mask pixels = metallic foil; everything else matte.
-    // Reading at the art's dimensions pads any 1px mismatch with transparent
-    // black, which thresholds to matte.
-    const src = mask.getContext('2d')!.getImageData(0, 0, width, height).data
-    const out = ctx.createImageData(width, height)
-    const dst = out.data
-    for (let i = 0; i < dst.length; i += 4) {
-      const r = src[i]
-      const g = src[i + 1]
-      const b = src[i + 2]
-      const max = Math.max(r, g, b)
-      const sat = max > 0 ? (max - Math.min(r, g, b)) / max : 0
-      const v = max > 180 && sat < 0.15 ? 255 : 0
-      dst[i] = dst[i + 1] = dst[i + 2] = v
-      dst[i + 3] = 255
-    }
-    ctx.putImageData(out, 0, 0)
-  }
-
-  return { baseCanvas, metalnessCanvas }
+  const mask = maskBuffer ? await renderPdf(maskBuffer) : null
+  return { baseCanvas, metalnessCanvas: metalnessFrom(baseCanvas, mask) }
 }
