@@ -20,8 +20,12 @@ const ADMIN_CHANNEL_FIELD = {
 } as const
 
 /**
- * A blank Admin field explicitly selects the fallback. If we can't determine
- * the intended channel, never redirect an inquiry containing contact details.
+ * The channel set in Admin → Content → Slack Channels for `field`:
+ * - a valid setting returns that channel;
+ * - a blank setting returns `fallback`;
+ * - an invalid or unreadable setting returns `fallback` too, except for
+ *   `eventInquiries`, which returns null. Those pings carry guest contact
+ *   details, so a typo or a failed read never reroutes them.
  */
 export async function slackChannelFor(
   payload: Payload,
@@ -76,7 +80,9 @@ export async function notifyCollectionOnSlack(
       collection: args.collection,
       id: args.id,
       overrideAccess: true,
-      data: slackError ? { slackError } : { slackNotifiedAt: new Date().toISOString(), slackError: null },
+      data: slackError
+        ? { slackError }
+        : { slackNotifiedAt: new Date().toISOString(), slackError: null },
     })
     if (slackError) logger.error(`${args.failLog}: ${slackError}`)
   } catch (error) {

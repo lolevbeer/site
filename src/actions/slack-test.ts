@@ -6,8 +6,9 @@
  * the env/default channel the live pings use.
  *
  * Result: `ok` true when Slack accepted the post. Otherwise `reason` says why:
- * `forbidden` (not an admin or unknown form), `invalid` (typed value is not a
- * `#name` or C…/G… id), `not-configured` (no bot token on this server), or
+ * `forbidden` (not an admin or unknown form), `invalid` (the typed value, or
+ * for a blank private-event field the `SLACK_EVENT_INQUIRY_CHANNEL` value, is
+ * not a `#name` or C…/G… id), `not-configured` (no bot token on this server), or
  * `refused` (Slack rejected the post, usually the bot is not in the channel,
  * or Slack was unreachable). `channel` is the channel tried, when known.
  */

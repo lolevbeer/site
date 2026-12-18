@@ -166,7 +166,10 @@ describe('submitEventInquiry', () => {
     await Promise.all(afterFns.map((fn) => fn()))
     expect(slackApi).not.toHaveBeenCalled()
     expect(update).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'inq-1', data: { slackError: expect.stringMatching(/channel/i) } }),
+      expect.objectContaining({
+        id: 'inq-1',
+        data: { slackError: expect.stringMatching(/channel/i) },
+      }),
     )
     expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: 'events@lolev.beer' }))
   })

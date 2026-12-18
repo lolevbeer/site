@@ -66,25 +66,28 @@ describe('notifyCollectionOnSlack channel', () => {
     )
   })
 
-  it.each(['invalid', 'unreadable'])('does not reroute guest details when Admin is %s', async (problem) => {
-    const payload = fakePayload({ eventInquiries: 'U0123456789' })
-    if (problem === 'unreadable') payload.findGlobal.mockRejectedValueOnce(new Error('db down'))
-    await notifyCollectionOnSlack(payload, {
-      collection: 'event-inquiries',
-      id: '1',
-      channel: '#env-channel',
-      message,
-      failLog: 'Inquiry notification failed',
-    })
-    expect(slackApi).not.toHaveBeenCalled()
-    expect(payload.update).toHaveBeenCalledWith(
-      expect.objectContaining({
+  it.each(['invalid', 'unreadable'])(
+    'does not reroute guest details when Admin is %s',
+    async (problem) => {
+      const payload = fakePayload({ eventInquiries: 'U0123456789' })
+      if (problem === 'unreadable') payload.findGlobal.mockRejectedValueOnce(new Error('db down'))
+      await notifyCollectionOnSlack(payload, {
         collection: 'event-inquiries',
         id: '1',
-        data: { slackError: expect.stringMatching(/channel/i) },
-      }),
-    )
-  })
+        channel: '#env-channel',
+        message,
+        failLog: 'Inquiry notification failed',
+      })
+      expect(slackApi).not.toHaveBeenCalled()
+      expect(payload.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          collection: 'event-inquiries',
+          id: '1',
+          data: { slackError: expect.stringMatching(/channel/i) },
+        }),
+      )
+    },
+  )
 
   it('records the channel on the inbox row when the ping fails', async () => {
     slackApi.mockResolvedValue(false)

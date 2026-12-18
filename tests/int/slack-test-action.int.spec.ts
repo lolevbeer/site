@@ -78,7 +78,10 @@ describe('sendSlackTestMessage', () => {
 
   it('rejects an invalid inquiry destination instead of testing a different channel', async () => {
     process.env.SLACK_EVENT_INQUIRY_CHANNEL = 'D0123456789'
-    expect(await sendSlackTestMessage('eventInquiries', '')).toEqual({ ok: false, reason: 'invalid' })
+    expect(await sendSlackTestMessage('eventInquiries', '')).toEqual({
+      ok: false,
+      reason: 'invalid',
+    })
     expect(slackApi).not.toHaveBeenCalled()
   })
 
