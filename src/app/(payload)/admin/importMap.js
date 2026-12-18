@@ -1,4 +1,6 @@
+import { LabelFill as LabelFill_92e36302b8fb30ca9a8090842ba9d74e } from '@/src/components/admin/LabelFill'
 import { TagCell as TagCell_e3f231507ff3636e02b69e00c6dae7e5 } from '@/src/components/admin/BeerListFillCell'
+import { UpcTier as UpcTier_d04e6e1ac5d2ed07dab468348604a82d } from '@/src/components/admin/UpcTier'
 import { LabelTextureGenerator as LabelTextureGenerator_46efd3ef28e684ff03bb8e5d2dae8b4d } from '@/src/components/admin/LabelTextureGenerator'
 import { UntappdFetcher as UntappdFetcher_98d9a61c943279a91d72840260fe5c0b } from '@/src/components/admin/UntappdFetcher'
 import { UntappdCell as UntappdCell_e3f231507ff3636e02b69e00c6dae7e5 } from '@/src/components/admin/BeerListFillCell'
@@ -56,11 +58,15 @@ import { CollectionQueryWidget as CollectionQueryWidget_ab83ff7e88da8d3530831f29
 import { CollectionQuerySortField as CollectionQuerySortField_3817bf644402e67bfe6577f60ef982de } from '@payloadcms/ui'
 import { ActivityWidget as ActivityWidget_ab83ff7e88da8d3530831f296ec4756a } from '@payloadcms/ui/rsc'
 import { CollectionFilter as CollectionFilter_3817bf644402e67bfe6577f60ef982de } from '@payloadcms/ui'
+import { UploadDropzoneWidget as UploadDropzoneWidget_ab83ff7e88da8d3530831f296ec4756a } from '@payloadcms/ui/rsc'
+import { UploadDropzoneCollectionsField as UploadDropzoneCollectionsField_3817bf644402e67bfe6577f60ef982de } from '@payloadcms/ui'
 import { VercelBlobClientUploadHandler as VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e } from '@payloadcms/storage-vercel-blob/client'
 
 /** @type import('payload').ImportMap */
 export const importMap = {
+  "@/src/components/admin/LabelFill#LabelFill": LabelFill_92e36302b8fb30ca9a8090842ba9d74e,
   "@/src/components/admin/BeerListFillCell#TagCell": TagCell_e3f231507ff3636e02b69e00c6dae7e5,
+  "@/src/components/admin/UpcTier#UpcTier": UpcTier_d04e6e1ac5d2ed07dab468348604a82d,
   "@/src/components/admin/LabelTextureGenerator#LabelTextureGenerator": LabelTextureGenerator_46efd3ef28e684ff03bb8e5d2dae8b4d,
   "@/src/components/admin/UntappdFetcher#UntappdFetcher": UntappdFetcher_98d9a61c943279a91d72840260fe5c0b,
   "@/src/components/admin/BeerListFillCell#UntappdCell": UntappdCell_e3f231507ff3636e02b69e00c6dae7e5,
@@ -118,5 +124,7 @@ export const importMap = {
   "@payloadcms/ui#CollectionQuerySortField": CollectionQuerySortField_3817bf644402e67bfe6577f60ef982de,
   "@payloadcms/ui/rsc#ActivityWidget": ActivityWidget_ab83ff7e88da8d3530831f296ec4756a,
   "@payloadcms/ui#CollectionFilter": CollectionFilter_3817bf644402e67bfe6577f60ef982de,
+  "@payloadcms/ui/rsc#UploadDropzoneWidget": UploadDropzoneWidget_ab83ff7e88da8d3530831f296ec4756a,
+  "@payloadcms/ui#UploadDropzoneCollectionsField": UploadDropzoneCollectionsField_3817bf644402e67bfe6577f60ef982de,
   "@payloadcms/storage-vercel-blob/client#VercelBlobClientUploadHandler": VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e
 }

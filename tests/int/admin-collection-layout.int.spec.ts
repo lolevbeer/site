@@ -6,6 +6,7 @@ import { Beers } from '@/src/collections/Beers'
 import { BeerReviews } from '@/src/collections/BeerReviews'
 import { Styles } from '@/src/collections/Styles'
 import { Tags } from '@/src/collections/Tags'
+import { LabelMasters } from '@/src/collections/LabelMasters'
 import { Menus } from '@/src/collections/Menus'
 import { Products } from '@/src/collections/Products'
 import { Events } from '@/src/collections/Events'
@@ -34,6 +35,7 @@ const configs = [
   BeerReviews,
   Styles,
   Tags,
+  LabelMasters,
   Menus,
   Products,
   Events,

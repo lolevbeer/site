@@ -189,6 +189,7 @@ export interface Config {
     'beer-reviews': BeerReview
     styles: Style
     tags: Tag
+    'label-masters': LabelMaster
     menus: Menu
     products: Product
     'holiday-hours': HolidayHour
@@ -227,6 +228,7 @@ export interface Config {
     'beer-reviews': BeerReviewsSelect<false> | BeerReviewsSelect<true>
     styles: StylesSelect<false> | StylesSelect<true>
     tags: TagsSelect<false> | TagsSelect<true>
+    'label-masters': LabelMastersSelect<false> | LabelMastersSelect<true>
     menus: MenusSelect<false> | MenusSelect<true>
     products: ProductsSelect<false> | ProductsSelect<true>
     'holiday-hours': HolidayHoursSelect<false> | HolidayHoursSelect<true>
@@ -285,6 +287,7 @@ export interface Config {
     collections: CollectionsWidget
     'collection-query': CollectionQueryWidget
     activity: ActivityWidget
+    'upload-dropzone': UploadDropzoneWidget
   }
   user: User
   jobs: {
@@ -895,6 +898,49 @@ export interface BeerReview {
   approved: boolean
   updatedAt: string
   createdAt: string
+}
+/**
+ * Label Lab .master files that beer label images are rendered on.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "label-masters".
+ */
+export interface LabelMaster {
+  id: string
+  /**
+   * Read from the master file's name.
+   */
+  name?: string | null
+  /**
+   * Read from the master file; replacing the file takes on the new file's ID. Labels made on this master name it by this ID.
+   */
+  masterId?: string | null
+  prefix?: string | null
+  _objectKey?: string | null
+  updatedAt: string
+  createdAt: string
+  url?: string | null
+  thumbnailURL?: string | null
+  filename?: string | null
+  mimeType?: string | null
+  filesize?: number | null
+  width?: number | null
+  height?: number | null
+  _stored?: boolean | null
+  _transforms?: UploadTransforms
+  original?: {
+    filename?: string | null
+    url?: string | null
+    mimeType?: string | null
+    filesize?: number | null
+    width?: number | null
+    height?: number | null
+    prefix?: string | null
+    _objectKey?: string | null
+    _stored?: boolean | null
+  }
+  focalX?: number | null
+  focalY?: number | null
 }
 /**
  * Holiday and special hours overrides for locations
@@ -1637,6 +1683,10 @@ export interface PayloadLockedDocument {
         value: string | Tag
       } | null)
     | ({
+        relationTo: 'label-masters'
+        value: string | LabelMaster
+      } | null)
+    | ({
         relationTo: 'menus'
         value: string | Menu
       } | null)
@@ -1886,6 +1936,42 @@ export interface TagsSelect<T extends boolean = true> {
   name?: T
   updatedAt?: T
   createdAt?: T
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "label-masters_select".
+ */
+export interface LabelMastersSelect<T extends boolean = true> {
+  name?: T
+  masterId?: T
+  prefix?: T
+  _objectKey?: T
+  updatedAt?: T
+  createdAt?: T
+  url?: T
+  thumbnailURL?: T
+  filename?: T
+  mimeType?: T
+  filesize?: T
+  width?: T
+  height?: T
+  _stored?: T
+  _transforms?: T
+  original?:
+    | T
+    | {
+        filename?: T
+        url?: T
+        mimeType?: T
+        filesize?: T
+        width?: T
+        height?: T
+        prefix?: T
+        _objectKey?: T
+        _stored?: T
+      }
+  focalX?: T
+  focalY?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3474,6 +3560,7 @@ export interface CollectionQueryWidget {
       | 'beer-reviews'
       | 'styles'
       | 'tags'
+      | 'label-masters'
       | 'menus'
       | 'products'
       | 'holiday-hours'
@@ -3517,6 +3604,7 @@ export interface ActivityWidget {
           | 'beer-reviews'
           | 'styles'
           | 'tags'
+          | 'label-masters'
           | 'menus'
           | 'products'
           | 'holiday-hours'
@@ -3537,6 +3625,16 @@ export interface ActivityWidget {
       | null
   }
   width: 'small' | 'medium' | 'large' | 'x-large' | 'full'
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "upload-dropzone_widget".
+ */
+export interface UploadDropzoneWidget {
+  data?: {
+    excludedCollections?: 'label-masters'[] | null
+  }
+  width: 'x-small' | 'small' | 'medium' | 'large' | 'x-large' | 'full'
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
