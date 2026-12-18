@@ -25,7 +25,12 @@ import {
 import { eventInquiryAdminUrl, type EventInquiryNotice } from '@/lib/events/inquiry-email'
 import { formatTime } from '@/lib/utils/formatters'
 
-/** Admin overrides this. Never send guest details to the donation channel by inheritance. */
+/**
+ * Env channel for inquiry pings: `SLACK_EVENT_INQUIRY_CHANNEL`, else `#events`;
+ * null when the env value is not a channel. Unlike job pings, it never falls
+ * back to the donation channel, because these pings carry guest contact
+ * details. Admin → Content → Slack Channels overrides it in `notifyCollectionOnSlack`.
+ */
 export function eventInquirySlackChannel(): string | null {
   const channel = process.env.SLACK_EVENT_INQUIRY_CHANNEL?.trim() || DEFAULT_SLACK_CHANNEL
   return isSlackChannel(channel) ? channel : null

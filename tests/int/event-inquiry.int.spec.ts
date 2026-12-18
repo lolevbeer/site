@@ -339,10 +339,15 @@ describe('buildEventInquirySlackMessage', () => {
   })
 
   it('leaves blank answers out instead of printing empty labels', () => {
-    const body = JSON.stringify(
-      buildEventInquirySlackMessage(inquiry({ phone: '', message: '' })),
-    )
-    for (const label of ['Event type', 'Food', 'Company paying', 'Also works', 'Notes', '(flexible)']) {
+    const body = JSON.stringify(buildEventInquirySlackMessage(inquiry({ phone: '', message: '' })))
+    for (const label of [
+      'Event type',
+      'Food',
+      'Company paying',
+      'Also works',
+      'Notes',
+      '(flexible)',
+    ]) {
       expect(body).not.toContain(label)
     }
     expect(body).not.toContain('412-555-0100')
