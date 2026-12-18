@@ -137,8 +137,13 @@ Existing `.label` files must work unchanged, so the site renders them itself.
   the editor clicks "Render images" (choosing a master first only selects it).
   After a render, changing the master re-renders. The choice is not stored on
   the beer. A master is a zip holding `master.json`, or an old one that is the
-  JSON itself. Masters upload through the site's route, so one over Vercel's
-  4.5 MB request limit is refused (the largest today is 3.7 MB).
+  JSON itself. On Vercel the admin sends a master from the browser straight to
+  Blob (the Blob adapter's client uploads, on for this collection only and for
+  beer managers only), because one can pass Vercel's 4.5 MB request limit.
+  Payload then gives the upload hook no bytes, so the hook reads the stored
+  file back through the collection's file handler. A master over 50 MB is
+  refused. Masters are always served as a download (`application/octet-stream`),
+  since the collection has to accept files the browser gives no type.
 - **Legacy labels.** 15 of the 64 Drive labels are pre-v3 (`config.json`).
   Label Lab's converter is not in the export, so for a pre-v3 label (and a v3
   label still carrying the legacy collab folders) the picker says "Open and

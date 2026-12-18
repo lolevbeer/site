@@ -215,8 +215,9 @@ is the system queue, separate from hiring.
   replacing a master's file takes on the new file's ID. Upload one master for
   each master ID your labels name (Label Lab's own copies, whose IDs labels
   were saved against); to update a master, replace its file rather than
-  uploading a second copy. A master goes through the site's upload route, so
-  one over about 4 MB is refused (Vercel's request limit). Price
+  uploading a second copy. On Vercel the admin sends a master from the browser
+  straight to Blob storage, so one bigger than Vercel's 4.5 MB request limit
+  still uploads (up to 50 MB). Price
   labels identify serving size and dollars. Menus use required Menu name as their
   title, with Menu items first and Display settings separate. Each item is one
   line that doesn't collapse (`MenuItemsField`): drag handle, number, picker, a

@@ -1,11 +1,11 @@
-/** Label masters: only real Label Lab `.master` zips upload, and their id and name come from `master.json`. */
+/** Label masters: only real Label Lab `.master` files upload (through Payload or straight to storage), and their id and name come from `master.json`. */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { strToU8, zipSync } from 'fflate'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { CollectionBeforeChangeHook } from 'payload'
 import type { User } from '@/src/payload-types'
-import { LabelMasters } from '@/src/collections/LabelMasters'
+import { LabelMasters, labelMasterClientUploads } from '@/src/collections/LabelMasters'
 
 const NOT_A_MASTER = "This isn't a Label Lab master"
 
@@ -142,4 +142,108 @@ describe('label master admin', () => {
       name: 'Lolev',
     })
   })
+})
+
+// A master can be bigger than the 4.5 MB Vercel lets through a function, so the
+// admin sends it from the browser straight to Blob. Payload then hands the hook
+// no bytes, only a reference to the stored file and the handler that reads it.
+describe('label master sent straight to storage', () => {
+  const reference = { prefix: 'abc', signedReceipt: 'signed' }
+
+  async function uploadStored(stored: () => Response | undefined, size = 10) {
+    const hook = LabelMasters.hooks?.beforeChange?.[0] as CollectionBeforeChangeHook
+    const handler = vi.fn(async (..._args: unknown[]) => stored())
+    const file = {
+      name: 'big.master',
+      mimetype: '',
+      data: Buffer.alloc(0),
+      size,
+      uploadReference: reference,
+    }
+    const collection = { slug: 'label-masters', upload: { handlers: [handler] } }
+    const result = hook({ data: {}, req: { file }, collection, operation: 'create' } as never)
+    return { handler, result: result as Promise<Record<string, unknown>> }
+  }
+
+  it('reads the stored file for the id and name', async () => {
+    const { handler, result } = await uploadStored(() => new Response(Buffer.from(lolev)))
+    expect(await result).toMatchObject({ masterId: 'lolev', name: 'Lolev' })
+    expect(handler.mock.calls[0]?.[1]).toEqual({
+      doc: null,
+      params: { collection: 'label-masters', filename: 'big.master', uploadReference: reference },
+    })
+  })
+
+  it('rejects a stored file that is not a master', async () => {
+    const { result } = await uploadStored(() => new Response(Buffer.from([1, 2, 3])))
+    await expect(result).rejects.toThrow(NOT_A_MASTER)
+  })
+
+  it.each([
+    ['storage has no such file', () => new Response(null, { status: 404 })],
+    ['no handler answers', () => undefined],
+  ])('says the upload could not be read back when %s', async (_label, stored) => {
+    const { result } = await uploadStored(stored)
+    await expect(result).rejects.toMatchObject({
+      status: 400,
+      message: expect.stringContaining("couldn't be read back"),
+    })
+  })
+
+  it('refuses a master over 50 MB without reading it', async () => {
+    const { handler, result } = await uploadStored(() => new Response(null), 50 * 1024 * 1024 + 1)
+    await expect(result).rejects.toMatchObject({
+      status: 400,
+      message: expect.stringContaining('50 MB'),
+    })
+    expect(handler).not.toHaveBeenCalled()
+  })
+})
+
+describe('label master upload settings', () => {
+  const upload = LabelMasters.upload as {
+    allowRestrictedFileTypes?: boolean
+    modifyResponseHeaders?: (args: { headers: Headers }) => Headers | void
+  }
+
+  // A browser gives a .master no type, and Payload refuses a typeless
+  // straight-to-storage upload unless the collection allows it.
+  it('accepts a file the browser gave no type', () => {
+    expect(upload.allowRestrictedFileTypes).toBe(true)
+  })
+
+  it('always serves a master as a download, whatever type it was uploaded with', () => {
+    const headers = new Headers({
+      'Content-Type': 'text/html',
+      'Content-Disposition': 'inline; filename="x.master"',
+    })
+    const served = upload.modifyResponseHeaders?.({ headers }) ?? headers
+    expect(served.get('Content-Type')).toBe('application/octet-stream')
+    expect(served.get('Content-Disposition')).toMatch(/^attachment/)
+  })
+
+  it('lets only admins and beer managers send a master straight to storage', () => {
+    const allowed = (user: User | null) =>
+      labelMasterClientUploads.access({ req: { user } } as never)
+    expect(allowed(userWith(['admin']))).toBe(true)
+    expect(allowed(userWith(['beer-manager']))).toBe(true)
+    expect(allowed(userWith(['bartender']))).toBe(false)
+    expect(allowed(null)).toBe(false)
+  })
+})
+
+// The whole config, built as on Vercel (a Blob token set), so the adapter wiring is checked.
+describe('label master storage wiring', () => {
+  it('sends masters, and only masters, from the browser straight to Blob', async () => {
+    vi.stubEnv('DATABASE_URI', 'mongodb://127.0.0.1/test')
+    vi.stubEnv('PAYLOAD_SECRET', 'test-secret')
+    vi.stubEnv('BLOB_READ_WRITE_TOKEN', 'vercel_blob_rw_store1_secret1')
+    vi.resetModules()
+    const config = await (await import('@/src/payload.config')).default
+    const upload = (slug: string) => config.collections.find((c) => c.slug === slug)?.upload
+    expect(upload('label-masters')?.uploadInstructions?.useInAdmin).toBe(true)
+    expect(upload('label-masters')?.handlers).toHaveLength(1)
+    expect(upload('media')?.uploadInstructions).toBeUndefined()
+    vi.unstubAllEnvs()
+  }, 60_000)
 })
