@@ -150,7 +150,10 @@ describe('label master admin', () => {
 describe('label master sent straight to storage', () => {
   const reference = { prefix: 'abc', signedReceipt: 'signed' }
 
-  async function uploadStored(stored: () => Response | undefined, size = 10) {
+  async function uploadStored(
+    stored: () => Response | undefined,
+    { size = lolev.length, context = {} } = {},
+  ) {
     const hook = LabelMasters.hooks?.beforeChange?.[0] as CollectionBeforeChangeHook
     const handler = vi.fn(async (..._args: unknown[]) => stored())
     const file = {
@@ -161,7 +164,8 @@ describe('label master sent straight to storage', () => {
       uploadReference: reference,
     }
     const collection = { slug: 'label-masters', upload: { handlers: [handler] } }
-    const result = hook({ data: {}, req: { file }, collection, operation: 'create' } as never)
+    const req = { file, context }
+    const result = hook({ data: {}, req, collection, operation: 'create' } as never)
     return { handler, result: result as Promise<Record<string, unknown>> }
   }
 
@@ -174,13 +178,26 @@ describe('label master sent straight to storage', () => {
     })
   })
 
+  // Payload notes the name the file was stored under; the request's file can be renamed.
+  it('reads the file by the name it was stored under', async () => {
+    const context = { _payloadVerifiedProviderOriginal: { filename: 'stored.master' } }
+    const { handler, result } = await uploadStored(() => new Response(Buffer.from(lolev)), {
+      context,
+    })
+    await result
+    expect(handler.mock.calls[0]?.[1]).toMatchObject({ params: { filename: 'stored.master' } })
+  })
+
   it('rejects a stored file that is not a master', async () => {
-    const { result } = await uploadStored(() => new Response(Buffer.from([1, 2, 3])))
+    const { result } = await uploadStored(() => new Response(Buffer.from([1, 2, 3])), { size: 3 })
     await expect(result).rejects.toThrow(NOT_A_MASTER)
   })
 
   it.each([
     ['storage has no such file', () => new Response(null, { status: 404 })],
+    // What the Blob handler answers when its own fetch of the file fails.
+    ['storage answers with an empty 204', () => new Response(null, { status: 204 })],
+    ['storage answers with part of the file', () => new Response(Buffer.from(lolev.slice(0, 9)))],
     ['no handler answers', () => undefined],
   ])('says the upload could not be read back when %s', async (_label, stored) => {
     const { result } = await uploadStored(stored)
@@ -191,7 +208,9 @@ describe('label master sent straight to storage', () => {
   })
 
   it('refuses a master over 50 MB without reading it', async () => {
-    const { handler, result } = await uploadStored(() => new Response(null), 50 * 1024 * 1024 + 1)
+    const { handler, result } = await uploadStored(() => new Response(null), {
+      size: 50 * 1024 * 1024 + 1,
+    })
     await expect(result).rejects.toMatchObject({
       status: 400,
       message: expect.stringContaining('50 MB'),

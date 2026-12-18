@@ -47,15 +47,21 @@ async function masterBytes(
 ): Promise<Uint8Array> {
   const file = req.file!
   if (file.data.length > 0 || !file.uploadReference) return file.data
+  // Payload reads by the name the file was stored under, which it keeps here
+  // in case something renamed the request's file since.
+  const stored = req.context?._payloadVerifiedProviderOriginal as { filename?: string } | undefined
   const params = {
     collection: collection.slug,
-    filename: file.name,
+    filename: stored?.filename ?? file.name,
     uploadReference: file.uploadReference,
   }
   for (const handler of collection.upload.handlers ?? []) {
     // No document yet: Payload passes null here too.
     const response = await handler(req, { doc: null as never, params })
-    if (response?.ok) return new Uint8Array(await response.arrayBuffer())
+    if (!response?.ok) continue
+    const bytes = new Uint8Array(await response.arrayBuffer())
+    // The Blob handler answers a failed read with an empty 204, so the size is the check.
+    if (bytes.length === file.size) return bytes
   }
   throw new APIError("The uploaded master couldn't be read back. Try again.", 400, undefined, true)
 }
