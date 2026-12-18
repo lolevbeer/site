@@ -14,9 +14,10 @@ function transliterate(str: string): string {
 
 /**
  * Generate a URL-safe slug from a string
- * Transliterates diacritics, lowercases, and replaces non-alphanumeric with dashes
+ * Transliterates diacritics, lowercases, and replaces non-alphanumeric with dashes.
+ * Also names the label tools' uploads for a beer not yet saved (generate-label-files).
  */
-function slugify(str: string): string {
+export function slugify(str: string): string {
   return transliterate(str)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')

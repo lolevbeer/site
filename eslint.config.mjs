@@ -88,7 +88,8 @@ const eslintConfig = [
     },
   },
   {
-    ignores: ['.next/'],
+    // vendor/ is minified output copied from another repo (scripts/vendor-label-render.sh).
+    ignores: ['.next/', 'vendor/'],
   },
 ]
 

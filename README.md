@@ -144,7 +144,7 @@ file in that directory except `index.ts`; keep the recovery manifest in
 
 ## Collections
 
-- **Beers** — Beer catalog with styles, ABV, pricing, Untappd ratings, and 3D can label textures (generated in the admin from label art + metallic-mask PDFs; rendered by `components/beer/beer-can-3d.tsx`). In the Beers list, anyone who can update beers can fill an empty Tag or Untappd URL from the table with Payload's select (the Untappd one searches by the beer's name on open, or by typed text, and lists the exact name match first, marked ★); a beer with a pending draft saves the value as a draft
+- **Beers** — Beer catalog with styles, ABV, pricing, Untappd ratings, and 3D can label textures (generated in the admin from label art + metallic-mask PDFs, or from a Label Lab `.label` by Fill from label; rendered by `components/beer/beer-can-3d.tsx`). In the Beers list, anyone who can update beers can fill an empty Tag or Untappd URL from the table with Payload's select (the Untappd one searches by the beer's name on open, or by typed text, and lists the exact name match first, marked ★); a beer with a pending draft saves the value as a draft
 - **Beer Reviews** — Approved customer reviews attached to beers
 - **Styles** — Beer style definitions
 - **Tags** — Reusable single-value labels for beers
@@ -160,6 +160,7 @@ file in that directory except `index.ts`; keep the recovery manifest in
 - **Holiday Hours** — Holiday hour overrides. A nightly job (`src/jobs/check-google-hours.ts`) compares each active taproom's hours, overrides included, with its Google Business Profile and posts any difference to Slack. It compares the next seven days, plus every later day that has special hours on Google or a Special Hours entry here, so a holiday entered on Google is picked up the same night. When a day differs and has no Special Hours entry, the job adds one that matches Google (named "Hours from Google") and links it in the Slack message, so Google wins over the weekly hours one day at a time. A day that already has a Special Hours entry, or that Google shows as split or open 24 hours, is only a proposal; weekly hours and existing entries are never changed, and nothing is written to Google. To turn it on: in a Google Cloud project approved for the Business Profile API, enable My Business Business Information API, set the OAuth consent screen's audience to Internal (an External app left in Testing loses its sign-in every seven days), and create an OAuth client (Desktop app); set `GOOGLE_BUSINESS_CLIENT_ID` and `GOOGLE_BUSINESS_CLIENT_SECRET`; run `node scripts/google-business-signin.mjs .env.local` and sign in as a manager of the profiles, which writes `GOOGLE_BUSINESS_REFRESH_TOKEN`; copy all three values to the Vercel project's production environment, where the nightly job runs; then fill in **Google place ID** on each Location (Visitor information → Address; the admin looks the ID up on Google and shows the listing's name and address in green when it matches), and optionally pick the channel under Content → Slack Channels → "Hours that differ from Google" (default `#events`). An unresolved difference is re-posted each night. If the credentials are missing, Google rejects the request (the message carries Google's reason; `invalid_grant` means run the script again), a place ID has no managed profile or no regular hours, Google marks the listing closed, or Google has put its own hours on the listing, the job says so in the same Slack channel instead of skipping silently
 - **Distributors** — Distribution partners with geocoded locations, in any US state or DC or another country (`country`, ISO-2; blank = US). Bulk-add them from the admin Sync page's "Distributor CSV" upload, previewing with Dry run first; blank city/state/country are filled from Mapbox (set the server-only `MAPBOX_GEOCODING_TOKEN`), and optional `latitude`/`longitude` columns skip geocoding; the format (and instructions an agent can follow to convert raw sales data) is in [`public/distributor-csv-import.md`](public/distributor-csv-import.md)
 - **FAQs** — Frequently asked questions
+- **Label Masters** — Label Lab `.master` files that beer label images are rendered on (beer managers and admins; ID and name read from the file). Upload one per master ID your labels name, and replace a master's file to update it rather than adding a duplicate
 - **Media** — Image uploads (Vercel Blob storage)
 - **Users** — Admin users with role-based access
 
@@ -191,8 +192,32 @@ is the system queue, separate from hiring.
 - **Beer and menus:** Beers keeps its four tabs and inline Tag/Untappd fill. **Fill from
   label** (top of Details) reads a Label Lab `.label` file into the form (name,
   ABV, style, hops, UPC, and the UPC's tier prices and glass) and lists what it
-  changed; nothing saves until you save the beer, and the UPC field shows its
-  price tier. Price
+  changed, then renders the beer's label images (texture, metallic map, beer
+  image, menu sprite) from the same file on a Label Master. When a master's ID
+  matches the one the label names it renders at once; otherwise the newest is
+  preselected, the field says no master matches, and nothing renders until you
+  click **Render images**. After a render, choosing another master renders
+  again. The images upload to Media as they render and the render goes on if
+  you leave the tab, but nothing saves until you save the beer: while the images
+  render the field says to wait before saving, it shows the same status when you
+  come back to the tab, and a toast reports a render that ends while you are on
+  another tab. With no masters uploaded the text still fills. A label that keeps
+  its master's barcode stores none of its own, so its UPC (and the prices and
+  glass) come from that master when it is uploaded. Labels older than Label Lab's v3 format, and
+  v3 labels that still carry the legacy collab folders, must be opened and
+  saved in Label Lab first; the field says so. The UPC field shows its
+  price tier. Label Lab's render bundle and fonts are vendored in
+  `vendor/label-render/` and `public/label-fonts/`; refresh them with
+  `scripts/vendor-label-render.sh <art-files checkout>`. **Label Masters**
+  (Beer Catalog; beer managers and admins) holds the Label Lab `.master` files
+  that label images are rendered on: upload each once, and its ID and name are
+  read from the file (anything that isn't a Label Lab master is rejected), and
+  replacing a master's file takes on the new file's ID. Upload one master for
+  each master ID your labels name (Label Lab's own copies, whose IDs labels
+  were saved against); to update a master, replace its file rather than
+  uploading a second copy. On Vercel the admin sends a master from the browser
+  straight to Blob storage, so one bigger than Vercel's 4.5 MB request limit
+  still uploads (up to 50 MB). Price
   labels identify serving size and dollars. Menus use required Menu name as their
   title, with Menu items first and Display settings separate. Each item is one
   line that doesn't collapse (`MenuItemsField`): drag handle, number, picker, a

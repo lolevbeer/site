@@ -71,6 +71,10 @@ dropped the way Label Lab prints them: a marker with no closing partner stays as
 
 Label Lab stores only edited values, so any key may be missing. A missing key
 leaves that field as it is; the change list names what the label didn't have.
+The barcode is the exception once masters are uploaded (below): a label that
+keeps its master's barcode stores none and prints the master's default, so the
+UPC, prices and glass are filled from the master the label names when that
+master is uploaded.
 
 ## Approaches
 
@@ -109,22 +113,41 @@ Existing `.label` files must work unchanged, so the site renders them itself.
   function: label bytes + master bytes + font bytes → the art plate and the
   white-ink mask plate, drawn with `drawPlate`, the code behind Label Lab's
   live preview. No PDF is built or parsed; `pdfjs-dist` is not loaded on this
-  route.
+  route. The mask plate is always drawn: with no mask art it floods white ink
+  and knocks the metallic elements back out, as Label Lab prints it.
 - **Pipeline.** The two canvases go into the steps the PDF route already runs
   after rasterizing: the metalness threshold, then the can texture, beer image
   and menu sprite uploads. Same page extent (bleed included), same pixel
-  budget (300 DPI, capped at 4 MP).
+  budget (300 DPI, capped at 4 MP). The four files upload to Media when the
+  render runs (not on save); the beer's fields point at them and save with the
+  beer. A run goes on, and still applies, if the editor leaves the tab (the
+  prices and images are on other tabs): the field keeps its status per form and
+  shows it again on return, a toast reports a run that ends meanwhile, and a
+  newer pick, master choice or PDF run stops an older run. While a run is going
+  the field says to wait before saving: a new beer saved early opens in a fresh
+  form that the run can no longer reach.
 - **Masters.** Only two master files exist (`lolev.master`, the anniversary
   master), but the Drive labels name eight master ids, most from older saves of
   `lolev.master`; the stored relative paths don't help on the web. Any number
-  of masters are uploaded once in the admin. Next to the label picker sits a
-  master dropdown (user: "can we store multiple masters? make them
-  selectable?"): it preselects the master whose id the label names, else the
-  newest upload, and the editor can pick another before rendering. Changing it
-  re-renders. The choice is not stored on the beer.
+  of masters are uploaded once in the admin. Once a label is picked, a master
+  dropdown appears under the picker (user: "can we store multiple masters?
+  make them selectable?"). When a master's id matches the one the label names,
+  it is preselected and the render starts at once. Otherwise the newest upload
+  is preselected, the field says no master matches, and nothing renders until
+  the editor clicks "Render images" (choosing a master first only selects it).
+  After a render, changing the master re-renders. The choice is not stored on
+  the beer. A master is a zip holding `master.json`, or an old one that is the
+  JSON itself. On Vercel the admin sends a master from the browser straight to
+  Blob (the Blob adapter's client uploads, on for this collection only and for
+  beer managers only), because one can pass Vercel's 4.5 MB request limit.
+  Payload then gives the upload hook no bytes, so the hook reads the stored
+  file back through the collection's file handler. A master over 50 MB is
+  refused. Masters are always served as a download (`application/octet-stream`),
+  since the collection has to accept files the browser gives no type.
 - **Legacy labels.** 15 of the 64 Drive labels are pre-v3 (`config.json`).
-  They render only if Label Lab's own converter is in the export; otherwise the
-  picker says the file must be opened and saved in Label Lab first.
+  Label Lab's converter is not in the export, so for a pre-v3 label (and a v3
+  label still carrying the legacy collab folders) the picker says "Open and
+  save this label in Label Lab first", and fills nothing.
 - **The PDF drop stays** until the new route has been used on real beers.
 - **Check before relying on it:** Label Lab's preview and its PDF export are
   separate paths. Amethyst is rendered both ways and compared.

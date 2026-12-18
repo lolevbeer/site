@@ -5,21 +5,129 @@
  * The editor picks a Label Lab `.label` file; the field reads it (see
  * lib/beers/label-file), sets the beer form's name, ABV, style, hops, UPC and
  * the UPC's tier prices and glass, and lists what changed and what it could not
- * use. It only sets form values, never saves, so the editor reviews and saves.
- * The style is matched by name through the REST API, as the signed-in editor;
- * if that lookup fails the rest still fills and the style is left alone.
- * Renders nothing for a viewer who cannot save the beer.
+ * use. The style is matched by name through the REST API, as the signed-in editor;
+ * if that lookup fails the rest still fills and the style is left alone. A
+ * label that stores no barcode prints its master's, so its UPC is read from
+ * that master when it is uploaded.
+ *
+ * Then it renders the beer's label images from the same file: it lists the
+ * uploaded Label Masters (newest first) and preselects the one the label names.
+ * When one matches it renders at once: it draws the label on that master
+ * (./label-plate-textures) and runs the PDF tool's upload step
+ * (./generate-label-files), which uploads the texture, metallic map, beer
+ * image and menu sprite sheet to Media and sets the beer's image fields. When
+ * none matches it preselects the newest, says so, and waits for "Render
+ * images" (nothing is uploaded until then); choosing a master before that only
+ * selects it. Once a render has started, choosing another master renders
+ * again, and choosing the same one retries a failed render. With no masters
+ * the text still fills and the field says to upload one; a failed render or
+ * upload shows its error and leaves the filled text in place.
+ *
+ * Nothing is saved: the editor reviews and saves the beer (the field says so
+ * until they do), and while the images render it says to wait before saving
+ * (a new beer saved early opens in a fresh form, which the run can no longer
+ * reach). A newer pick or master choice supersedes an older one, which then
+ * applies nothing.
+ *
+ * Payload unmounts the tab when the editor leaves it (the prices and images
+ * the fill sets are on other tabs), so the field's status lives outside the
+ * component, one per form: a run goes on, still sets the image fields (the
+ * form outlives the tab), and the field shows the same status on return. A run
+ * that ends while its form's field is off screen also says so in a toast.
+ * Another beer's form, or a new one, starts clean. Renders nothing for a viewer who cannot
+ * save the beer.
  */
-import { useId, useRef, useState, type ChangeEvent } from 'react'
-import { Banner, FieldDescription, FieldLabel, useDocumentInfo, useField } from '@payloadcms/ui'
+import { useCallback, useId, useSyncExternalStore, type ChangeEvent } from 'react'
 import {
+  Banner,
+  Button,
+  FieldDescription,
+  FieldLabel,
+  SelectInput,
+  toast,
+  useDocumentInfo,
+  useField,
+  useFormFields,
+  useFormModified,
+} from '@payloadcms/ui'
+import {
+  defaultMaster,
   planLabelFill,
   readLabelFile,
+  readMasterFile,
+  RESAVE_LABEL,
   type FieldChange,
   type FillPath,
 } from '@/lib/beers/label-file'
+import type { LabelMaster } from '@/src/payload-types'
+import { useGenerateLabelFiles } from './generate-label-files'
+import { labelMasterIdOf, renderLabelTextures } from './label-plate-textures'
 
 type Style = { id: string; name: string }
+type Master = Pick<LabelMaster, 'id' | 'name' | 'masterId' | 'url'>
+
+/** What the field shows and holds for one form. */
+interface FillState {
+  /** Counts picks and master choices; one that is no longer the latest by the
+   *  time its awaits finish applies nothing, so overlapping runs never mix. */
+  pick: number
+  /** The picked label's file name and bytes, so a master change can render it again. */
+  fileName: string | null
+  bytes: Uint8Array | null
+  result: { changes: FieldChange[]; notes: string[] } | null
+  error: string | null
+  /** The image step: masters (null until loaded for the current label), the
+   *  chosen master's doc id, the master the label names, progress, outcome. */
+  masters: Master[] | null
+  chosen: string | null
+  labelMasterId: string | undefined
+  progress: { pct: number; label: string } | null
+  imageError: string | null
+  renderedWith: string | null
+  /** Whether a render has started for the current label: until then choosing
+   *  a master only selects it. */
+  started: boolean
+}
+
+const EMPTY: FillState = {
+  pick: 0,
+  fileName: null,
+  bytes: null,
+  result: null,
+  error: null,
+  masters: null,
+  chosen: null,
+  labelMasterId: undefined,
+  progress: null,
+  imageError: null,
+  renderedWith: null,
+  started: false,
+}
+
+// One state per form, keyed by the form's field dispatch (React keeps one per
+// mounted form), so it survives a tab switch and is dropped with the form.
+const states = new WeakMap<object, FillState>()
+// Each form's mounted field. A form has none while the editor is on another
+// tab, or once the form itself is gone (the first save of a new beer).
+const listeners = new WeakMap<object, Set<() => void>>()
+
+const stateOf = (form: object): FillState => states.get(form) ?? EMPTY
+
+function update(form: object, part: Partial<FillState>): void {
+  states.set(form, { ...stateOf(form), ...part })
+  for (const listener of listeners.get(form) ?? []) listener()
+}
+
+function subscribe(form: object, listener: () => void): () => void {
+  const mounted = listeners.get(form) ?? new Set()
+  listeners.set(form, mounted)
+  mounted.add(listener)
+  return () => {
+    mounted.delete(listener)
+  }
+}
+
+const messageOf = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 
 /**
  * The style named `name` (case-insensitive), null when none matches, or
@@ -38,6 +146,54 @@ async function findStyle(name: string): Promise<Style | null | 'lookup-failed'> 
   }
 }
 
+/** Every uploaded master, newest first, as the signed-in editor (`limit=0`:
+ *  all of them, so the one a label names is never off the first page). */
+async function fetchMasters(): Promise<Master[]> {
+  const res = await fetch('/api/label-masters?sort=-createdAt&depth=0&limit=0', {
+    credentials: 'include',
+  })
+  if (!res.ok) throw new Error(`Couldn't load the label masters (${res.status})`)
+  return ((await res.json()) as { docs: Master[] }).docs
+}
+
+/** A master's `.master` file bytes, from Payload's access-checked file URL. */
+async function fetchMasterFile(master: Master): Promise<Uint8Array> {
+  const res = master.url ? await fetch(master.url, { credentials: 'include' }) : null
+  if (!res?.ok) throw new Error(`Couldn't load the master ${masterName(master)}`)
+  return new Uint8Array(await res.arrayBuffer())
+}
+
+const masterName = (m: Master) => m.name || m.masterId || m.id
+
+/**
+ * The UPC a label that stores no barcode prints: the default of the master it
+ * names, when that master is uploaded. Undefined when it is not, or when
+ * anything fails; the fill then notes the missing UPC.
+ */
+async function masterUpc(bytes: Uint8Array): Promise<string | undefined> {
+  try {
+    // ponytail: the list and file are fetched again for the render; share them
+    // if labels without a barcode turn out to be common.
+    const [masters, named] = await Promise.all([fetchMasters(), labelMasterIdOf(bytes)])
+    const master = masters.find((m) => named && m.masterId === named)
+    return master ? readMasterFile(await fetchMasterFile(master)).upc : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** The label's textures on `master`. A render error other than the re-save
+ *  one is the bundle's developer message, so it gets a plain prefix. */
+async function renderOn(bytes: Uint8Array, master: Master) {
+  const masterBytes = await fetchMasterFile(master)
+  try {
+    return await renderLabelTextures(bytes, masterBytes)
+  } catch (err) {
+    const message = messageOf(err)
+    throw new Error(message === RESAVE_LABEL ? message : `Couldn't render this label: ${message}`)
+  }
+}
+
 export function LabelFill() {
   const inputId = useId()
   const { hasSavePermission } = useDocumentInfo()
@@ -51,70 +207,205 @@ export function LabelFill() {
     fourPack: useField<number>({ path: 'fourPack' }),
     glass: useField<string>({ path: 'glass' }),
   } satisfies Record<FillPath, unknown>
-  const [result, setResult] = useState<{ changes: FieldChange[]; notes: string[] } | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const generateLabelFiles = useGenerateLabelFiles()
+  // The form this field sits in. Runs keep the one they started in.
+  const form = useFormFields(([, dispatch]) => dispatch)
+  const subscribeToForm = useCallback((listener: () => void) => subscribe(form, listener), [form])
+  const state = useSyncExternalStore(
+    subscribeToForm,
+    () => stateOf(form),
+    () => EMPTY,
+  )
+  // False once the beer is saved, when the fill is no longer waiting on a Save.
+  const modified = useFormModified()
+  const set = (part: Partial<FillState>) => update(form, part)
+  const isLatest = (pick: number) => stateOf(form).pick === pick
+  /** Claims the next pick number, superseding whatever is still running. */
+  const nextPick = (reset: Partial<FillState> = {}) => {
+    const pick = stateOf(form).pick + 1
+    set({ ...reset, pick })
+    return pick
+  }
 
-  // Counts picks; a pick that is no longer the latest by the time its awaits
-  // finish applies nothing, so two overlapping picks never mix their values.
-  const latestPick = useRef(0)
+  /** Renders `bytes` on `master` and applies the four image files, unless superseded. */
+  const renderImages = async (pick: number, bytes: Uint8Array, master: Master) => {
+    const current = () => isLatest(pick)
+    // With this form's field off screen (another tab, or the form is gone),
+    // a toast says how the run ended.
+    const away = () => !listeners.get(form)?.size
+    set({
+      started: true,
+      imageError: null,
+      renderedWith: null,
+      progress: { pct: 0, label: 'Rendering label…' },
+    })
+    try {
+      const applied = await generateLabelFiles(() => renderOn(bytes, master), {
+        onProgress: (progress) => current() && set({ progress }),
+        // Never: the run goes on, and applies, after the tab is left.
+        tabLeft: () => false,
+        superseded: () => !current(),
+      })
+      if (!applied || !current()) return
+      set({ renderedWith: masterName(master) })
+      if (away()) {
+        toast.success('Label images rendered. Check them on the Label & images tab, then save.')
+      }
+    } catch (err) {
+      if (!current()) return
+      set({ imageError: messageOf(err) })
+      if (away()) toast.error(`The label images weren't rendered: ${messageOf(err)}`)
+    } finally {
+      if (current()) set({ progress: null })
+    }
+  }
+
+  /** Loads the masters for a freshly filled label, preselects one, and
+   *  renders on it if it is the master the label names. */
+  const renderFromLabel = async (pick: number, bytes: Uint8Array) => {
+    set({ progress: { pct: 0, label: 'Loading label masters…' } })
+    try {
+      const masters = await fetchMasters()
+      const named = masters.length > 0 ? await labelMasterIdOf(bytes) : undefined
+      if (!isLatest(pick)) return
+      const master = defaultMaster(masters, named)
+      set({ masters, labelMasterId: named, chosen: master?.id ?? null })
+      if (!master || !named || master.masterId !== named) {
+        set({ progress: null })
+        return
+      }
+      await renderImages(pick, bytes, master)
+    } catch (err) {
+      if (isLatest(pick)) set({ imageError: messageOf(err), progress: null })
+    }
+  }
 
   const onPick = async (e: ChangeEvent<HTMLInputElement>) => {
     const input = e.target
     const file = input.files?.[0]
     if (!file) return
-    const pick = ++latestPick.current
-    setResult(null)
-    setError(null)
+    const pick = nextPick({ ...EMPTY, fileName: file.name })
     try {
-      const label = readLabelFile(new Uint8Array(await file.arrayBuffer()))
-      const style = label.style ? await findStyle(label.style) : null
-      if (pick !== latestPick.current) return
+      const bytes = new Uint8Array(await file.arrayBuffer())
+      let label = readLabelFile(bytes)
+      const [style, upc] = await Promise.all([
+        label.style ? findStyle(label.style) : null,
+        label.upc ? undefined : masterUpc(bytes),
+      ])
+      if (upc) label = readLabelFile(bytes, upc)
+      if (!isLatest(pick)) return
       const current = Object.fromEntries(
         Object.entries(fields).map(([path, field]) => [path, field.value]),
       )
-      const plan = planLabelFill(label, current, style)
-      for (const change of plan.changes) fields[change.path].setValue(change.value as never)
-      setResult(plan)
+      const result = planLabelFill(label, current, style)
+      for (const change of result.changes) fields[change.path].setValue(change.value as never)
+      set({ result, bytes })
+      // Not awaited: the image step reports in the field on its own.
+      void renderFromLabel(pick, bytes)
     } catch (err) {
-      if (pick !== latestPick.current) return
-      setError(err instanceof Error ? err.message : String(err))
+      if (isLatest(pick)) set({ error: messageOf(err) })
     } finally {
       // So picking the same file again still fires a change.
       input.value = ''
     }
   }
 
+  const onChooseMaster = (option: unknown) => {
+    const value = (Array.isArray(option) ? option[0] : option) as { value?: unknown } | null
+    const master = state.masters?.find((m) => m.id === value?.value)
+    if (!master || !state.bytes) return
+    // Before any render, choosing only selects; "Render images" renders.
+    if (!state.started) {
+      set({ chosen: master.id })
+      return
+    }
+    // The chosen master again only retries a render that failed.
+    if (master.id === state.chosen && !state.imageError) return
+    void renderImages(nextPick({ chosen: master.id }), state.bytes, master)
+  }
+
+  const onRender = () => {
+    const master = state.masters?.find((m) => m.id === state.chosen)
+    if (master && state.bytes) void renderImages(nextPick(), state.bytes, master)
+  }
+
   if (hasSavePermission === false) return null
+
+  const { result, masters, labelMasterId, progress } = state
+  const chosenMaster = masters?.find((m) => m.id === state.chosen)
+  // No hint for a label that names no master (v1/v2, which can't render anyway).
+  let hint: string | undefined
+  if (labelMasterId && chosenMaster?.masterId === labelMasterId) hint = 'Matches this label'
+  else if (labelMasterId && !masters?.some((m) => m.masterId === labelMasterId)) {
+    hint = 'No master matches this label'
+  }
+  const changed = (result?.changes.length ?? 0) > 0 || state.renderedWith !== null
 
   return (
     <div className="field-type">
       <FieldLabel as="label" htmlFor={inputId} label="Fill from label" />
       <input id={inputId} type="file" accept=".label" onChange={onPick} />
+      {/* The input is cleared after each pick, so the field names the file itself. */}
+      {result && state.fileName && <small>Filled from {state.fileName}</small>}
       <FieldDescription
         path="labelFill"
-        description="Pick a Label Lab .label file to fill the name, ABV, style, hops, UPC, prices and glass. Nothing is saved until you save the beer."
+        description="Pick a Label Lab .label file to fill the name, ABV, style, hops, UPC, prices and glass, and to render the beer's label images (uploaded as they render). Nothing is saved until you save the beer."
       />
-      {error && (
+      {state.error && (
         <div role="alert">
-          <Banner type="danger">{error}</Banner>
+          <Banner type="danger">{state.error}</Banner>
+        </div>
+      )}
+      {masters?.length === 0 && <Banner type="default">Upload a master first</Banner>}
+      {masters && masters.length > 0 && (
+        <SelectInput
+          path="labelFillMaster"
+          name="labelFillMaster"
+          label="Label master"
+          options={masters.map((m) => ({ label: masterName(m), value: m.id }))}
+          value={state.chosen ?? undefined}
+          onChange={onChooseMaster}
+          isClearable={false}
+          description={hint}
+        />
+      )}
+      {chosenMaster && !state.started && !progress && (
+        <Button buttonStyle="secondary" onClick={onRender}>
+          Render images
+        </Button>
+      )}
+      {progress && (
+        <div>
+          <progress value={progress.pct} max={100} style={{ width: '100%', display: 'block' }} />
+          <small>{progress.label}</small>
+        </div>
+      )}
+      {state.imageError && (
+        <div role="alert">
+          <Banner type="danger">{state.imageError}</Banner>
         </div>
       )}
       <div aria-live="polite">
         {result && (
-          <Banner
-            type={result.changes.length > 0 && result.notes.length === 0 ? 'success' : 'default'}
-          >
+          <Banner type={changed && result.notes.length === 0 ? 'success' : 'default'}>
             <ul style={{ margin: 0, paddingInlineStart: '1.25em' }}>
               {result.changes.map((c) => (
                 <li key={c.path}>
                   {c.from ? `${c.label}: ${c.from} → ${c.to}` : `${c.label}: ${c.to}`}
                 </li>
               ))}
+              {state.renderedWith && (
+                <li>
+                  Label texture, metallic map, beer image and menu sprite rendered with master{' '}
+                  {state.renderedWith}
+                </li>
+              )}
               {result.notes.map((note) => (
                 <li key={note}>{note}</li>
               ))}
             </ul>
-            {result.changes.length > 0 && <p>Not saved yet: review, then Save.</p>}
+            {progress && <p>The images are still rendering. Wait for them before you save.</p>}
+            {!progress && changed && modified && <p>Not saved yet: review, then Save.</p>}
           </Banner>
         )}
       </div>

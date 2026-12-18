@@ -30,6 +30,7 @@ import { Locations } from './collections/Locations'
 import { HolidayHours } from './collections/HolidayHours'
 import { Menus } from './collections/Menus'
 import { Distributors } from './collections/Distributors'
+import { LabelMasters, labelMasterClientUploads } from './collections/LabelMasters'
 import { Products } from './collections/Products'
 import { FAQs } from './collections/FAQs'
 import { ComingSoon } from './globals/ComingSoon'
@@ -353,6 +354,7 @@ export default buildConfig({
     BeerReviews,
     Styles,
     Tags,
+    LabelMasters,
     // Taproom Operations
     Menus,
     Products,
@@ -468,6 +470,19 @@ export default buildConfig({
           disablePayloadAccessControl: true,
         },
       },
+      token: serverEnv.blobReadWriteToken,
+    }),
+    // Masters get their own adapter so that only they go from the browser
+    // straight to Blob (`clientUploads` is per adapter): a master can be bigger
+    // than the 4.5 MB Vercel lets through a function. Media keeps uploading
+    // through Payload, which resizes it.
+    vercelBlobStorage({
+      collections: {
+        // Reads stay behind Payload access (no disablePayloadAccessControl), so the API
+        // returns Payload's file URL, not the Blob URL. The blob itself is public but unguessable.
+        'label-masters': true,
+      },
+      clientUploads: labelMasterClientUploads,
       token: serverEnv.blobReadWriteToken,
     }),
   ],

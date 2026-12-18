@@ -1,7 +1,10 @@
 /**
- * Reads a Label Lab `.label` file (a zip holding `label.json`) and plans which
- * beer form fields filling from it would change. Pure logic: the beer editor
- * shows the plan and applies the confirmed changes.
+ * Reads Label Lab files: a `.label` (a zip holding `label.json`) planning which
+ * beer form fields filling from it would change, and a `.master` (a zip holding
+ * `master.json`, or an old one that is the JSON itself) naming the master a
+ * label is drawn on and the barcode it prints by default, and picks which
+ * uploaded master to render a label on. Pure logic: the beer editor shows the
+ * plan and applies the confirmed changes.
  */
 import { strFromU8, unzipSync } from 'fflate'
 import { formatPrice } from '@/lib/utils/formatters'
@@ -34,6 +37,9 @@ export interface FieldChange {
 }
 
 const NOT_A_LABEL = "This isn't a Label Lab file"
+/** Also the render bundle's message for a label it can't draw (vendor/label-render). */
+export const RESAVE_LABEL = 'Open and save this label in Label Lab first'
+export const NOT_A_MASTER = "This isn't a Label Lab master"
 
 const GLASS_LABELS: Record<Glass, string> = {
   pint: 'Pint',
@@ -47,23 +53,96 @@ interface Run {
   header?: unknown
 }
 
-/** Largest `label.json` read, so a crafted zip can't inflate into memory. */
-const MAX_LABEL_JSON_BYTES = 1_000_000
+/** Largest JSON entry read from a Label Lab zip, so a crafted zip can't inflate into memory. */
+const MAX_JSON_BYTES = 1_000_000
 
-/** `label.json`'s `values` object, or throws the not-a-label error. */
-function readValues(bytes: Uint8Array): Record<string, unknown> {
+/** Whether `value` is a JSON object (not null, not an array). */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value)
+}
+
+/** The parsed JSON object at `entry` in a zip, or undefined when it is not a zip, lacks the entry, or isn't an object. */
+function readZipJson(bytes: Uint8Array, entry: string): Record<string, unknown> | undefined {
   try {
     const files = unzipSync(bytes, {
-      filter: (f) => f.name === 'label.json' && f.originalSize < MAX_LABEL_JSON_BYTES,
+      filter: (f) => f.name === entry && f.originalSize < MAX_JSON_BYTES,
     })
-    const values = (JSON.parse(strFromU8(files['label.json'])) as { values?: unknown }).values
-    if (values && typeof values === 'object' && !Array.isArray(values)) {
-      return values as Record<string, unknown>
-    }
+    const json: unknown = JSON.parse(strFromU8(files[entry]))
+    if (isRecord(json)) return json
   } catch {
-    // Not a zip, no (or an oversized) label.json, or not JSON: all the same to the editor.
+    // Not a zip, no (or an oversized) entry, or not JSON: all the same to the caller.
   }
+  return undefined
+}
+
+/**
+ * `label.json`'s `values` object. Throws the re-save error for a label older
+ * than formatVersion 3 (v1 is a `config.json`, or a `label.json` with no
+ * formatVersion or 1; v2 is formatVersion 2), whose values only Label Lab
+ * converts, and the not-a-label error for anything else it can't read.
+ */
+function readValues(bytes: Uint8Array): Record<string, unknown> {
+  const label = readZipJson(bytes, 'label.json')
+  const preV3 = label
+    ? [undefined, 1, 2].includes(label.formatVersion as number | undefined)
+    : readZipJson(bytes, 'config.json') !== undefined
+  if (preV3) throw new Error(RESAVE_LABEL)
+  const values = label?.values
+  if (isRecord(values)) return values
   throw new Error(NOT_A_LABEL)
+}
+
+/**
+ * The JSON object in a master saved as plain JSON, as Label Lab wrote them
+ * before it zipped them (it still opens these), or undefined for anything
+ * else. Like Label Lab, skips a byte-order mark and leading whitespace an
+ * editor may have added.
+ */
+function readPlainJson(bytes: Uint8Array): Record<string, unknown> | undefined {
+  if (bytes.length >= MAX_JSON_BYTES) return undefined
+  const text = strFromU8(bytes)
+    .replace(/^\uFEFF/, '')
+    .trimStart()
+  if (!text.startsWith('{')) return undefined
+  try {
+    const json: unknown = JSON.parse(text)
+    return isRecord(json) ? json : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * The id and name in a Label Lab `.master` file (a zip holding `master.json`,
+ * or an old one that is the JSON itself), or throws the not-a-master error.
+ * Labels name their master by this id. `upc` is the master's default barcode,
+ * which a label that stores no barcode of its own prints.
+ */
+export function readMasterFile(bytes: Uint8Array): { id: string; name: string; upc?: string } {
+  const master = readZipJson(bytes, 'master.json') ?? readPlainJson(bytes)
+  const { id, name, layers } = master ?? {}
+  if (typeof id !== 'string' || !id || typeof name !== 'string' || !name) {
+    throw new Error(NOT_A_MASTER)
+  }
+  // ponytail: the base layer only. A master variant that changes the barcode is
+  // not followed; resolve through the render bundle if a master ever has one.
+  const barcode = (Array.isArray(layers) ? (layers as unknown[]) : []).find(
+    (l): l is { value?: unknown; enabled?: unknown } =>
+      isRecord(l) && l.id === 'barcode' && l.kind === 'barcode',
+  )
+  const upc = barcode?.enabled !== false ? textOf(barcode?.value) : undefined
+  return upc ? { id, name, upc } : { id, name }
+}
+
+/**
+ * The master to render a label on: the one whose `masterId` the label names,
+ * else the first (the list comes newest first), or null when there is none.
+ */
+export function defaultMaster<M extends { masterId?: string | null }>(
+  masters: M[],
+  labelMasterId: string | undefined,
+): M | null {
+  return masters.find((m) => labelMasterId && m.masterId === labelMasterId) ?? masters[0] ?? null
 }
 
 /**
@@ -118,8 +197,12 @@ function readHops(description: unknown): string | undefined {
   return hops.length ? hops.join(', ') : undefined
 }
 
-/** Reads the values a beer cares about from a `.label` file's bytes. */
-export function readLabelFile(bytes: Uint8Array): LabelValues {
+/**
+ * Reads the values a beer cares about from a `.label` file's bytes. Label Lab
+ * stores only the values edited on a label, so one that keeps its master's
+ * barcode stores none: `masterUpc` (see `readMasterFile`) is the UPC it prints.
+ */
+export function readLabelFile(bytes: Uint8Array, masterUpc?: string): LabelValues {
   const values = readValues(bytes)
   const notes: string[] = []
   const result: LabelValues = { notes }
@@ -139,7 +222,7 @@ export function readLabelFile(bytes: Uint8Array): LabelValues {
   result.style = textOf(values.styleLine)
   if (!result.style) notes.push('The label has no style')
 
-  result.upc = textOf(values.barcode)
+  result.upc = textOf(values.barcode) ?? masterUpc
   if (!result.upc) notes.push('The label has no UPC')
 
   result.hops = readHops(values.description)

@@ -5,7 +5,12 @@
 import { strToU8, zipSync } from 'fflate'
 import { describe, expect, it } from 'vitest'
 import fixture from './fixtures/amethyst-label.json'
-import { planLabelFill, readLabelFile, type LabelValues } from '@/lib/beers/label-file'
+import {
+  planLabelFill,
+  readLabelFile,
+  readMasterFile,
+  type LabelValues,
+} from '@/lib/beers/label-file'
 
 const zip = (files: Record<string, string>) =>
   zipSync(Object.fromEntries(Object.entries(files).map(([name, text]) => [name, strToU8(text)])))
@@ -54,6 +59,17 @@ describe('readLabelFile', () => {
     )
   })
 
+  it('asks for a re-save of a label older than formatVersion 3', () => {
+    const resave = 'Open and save this label in Label Lab first'
+    // v1: a config.json, or a label.json with no formatVersion or 1.
+    expect(() => readLabelFile(zip({ 'config.json': '{"version":1}' }))).toThrow(resave)
+    expect(() => readLabelFile(zip({ 'label.json': '{"values":{}}' }))).toThrow(resave)
+    expect(() => readLabelFile(zip({ 'label.json': '{"formatVersion":1}' }))).toThrow(resave)
+    // v2
+    const v2 = { ...fixture, formatVersion: 2 }
+    expect(() => readLabelFile(zip({ 'label.json': JSON.stringify(v2) }))).toThrow(resave)
+  })
+
   it('parses ABV text and notes what it cannot read', () => {
     expect(readLabelFile(zipWith({ abv: [run('9.0%')] })).abv).toBe(9)
     expect(readLabelFile(zipWith({ abv: [run('ABV 9')] })).abv).toBe(9)
@@ -67,6 +83,13 @@ describe('readLabelFile', () => {
     expect(r.abv).toBeUndefined()
     expect(r.upc).toBeUndefined()
     expect(r.notes).toEqual(['The label has no ABV', 'The label has no UPC'])
+  })
+
+  it("falls back to the master's UPC only when the label stores none", () => {
+    const unedited = readLabelFile(zipWith({ barcode: undefined }), '850051366224')
+    expect(unedited.upc).toBe('850051366224')
+    expect(unedited.notes).toEqual([])
+    expect(readLabelFile(zipWith({}), '850051366224').upc).toBe('860009737655')
   })
 
   it('joins a name or style typed on several lines', () => {
@@ -116,6 +139,36 @@ describe('readLabelFile', () => {
     const noHeading = readLabelFile(zipWith({ description: [run('A'), run('B')] }))
     expect(noHeading.hops).toBeUndefined()
     expect(noHeading.notes).toEqual(['The label has no hops list'])
+  })
+})
+
+describe('readMasterFile', () => {
+  const master = (layers: unknown) =>
+    zip({ 'master.json': JSON.stringify({ id: 'lolev', name: 'Lolev', layers }) })
+
+  it("reads the barcode layer's default as the master's UPC", () => {
+    const layers = [
+      { id: 'name', kind: 'text' },
+      { id: 'barcode', kind: 'barcode', value: ' 850051366224 ' },
+    ]
+    expect(readMasterFile(master(layers))).toEqual({
+      id: 'lolev',
+      name: 'Lolev',
+      upc: '850051366224',
+    })
+  })
+
+  it('reads no UPC from a master with no barcode, a blank one, or one switched off', () => {
+    expect(readMasterFile(master(undefined)).upc).toBeUndefined()
+    expect(readMasterFile(master([{ id: 'barcode', kind: 'barcode', value: ' ' }])).upc).toBe(
+      undefined,
+    )
+    expect(
+      readMasterFile(
+        master([{ id: 'barcode', kind: 'barcode', value: '850051366224', enabled: false }]),
+      ).upc,
+    ).toBeUndefined()
+    expect(readMasterFile(master([null, { id: 'barcode', kind: 'text' }])).upc).toBeUndefined()
   })
 })
 

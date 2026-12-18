@@ -41,12 +41,15 @@ yarn-error.log*
 next-env.d.ts
 
 /media
+# Label masters uploaded in local dev without a Blob token (LabelMasters staticDir)
+/uploads
 
 # Public assets (served from external storage)
 /public/*
 !/public/images
 !/public/favicons
 !/public/3d
+!/public/label-fonts
 !/public/distributor-csv-import.md
 /public/images/*
 !/public/images/beer
