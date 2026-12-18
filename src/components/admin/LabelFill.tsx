@@ -37,17 +37,16 @@
  * Another beer's form, or a new one, starts clean. Renders nothing for a viewer who cannot
  * save the beer.
  */
-import { useCallback, useId, useSyncExternalStore, type ChangeEvent } from 'react'
+import { useCallback, useSyncExternalStore } from 'react'
 import {
   Banner,
   Button,
   FieldDescription,
-  FieldLabel,
   SelectInput,
   toast,
   useDocumentInfo,
   useField,
-  useFormFields,
+  useForm,
   useFormModified,
 } from '@payloadcms/ui'
 import {
@@ -60,8 +59,9 @@ import {
   type FillPath,
 } from '@/lib/beers/label-file'
 import type { LabelMaster } from '@/src/payload-types'
-import { useGenerateLabelFiles } from './generate-label-files'
+import { reserveLabelRun, useGenerateLabelFiles } from './generate-label-files'
 import { labelMasterIdOf, renderLabelTextures } from './label-plate-textures'
+import { LabelFilePicker } from './LabelFilePicker'
 
 type Style = { id: string; name: string }
 type Master = Pick<LabelMaster, 'id' | 'name' | 'masterId' | 'url'>
@@ -158,34 +158,36 @@ async function fetchMasters(): Promise<Master[]> {
 
 /** A master's `.master` file bytes, from Payload's access-checked file URL. */
 async function fetchMasterFile(master: Master): Promise<Uint8Array> {
-  const res = master.url ? await fetch(master.url, { credentials: 'include' }) : null
+  const res = master.url ? await fetch(master.url, { credentials: 'include', cache: 'no-store' }) : null
   if (!res?.ok) throw new Error(`Couldn't load the master ${masterName(master)}`)
   return new Uint8Array(await res.arrayBuffer())
 }
 
 const masterName = (m: Master) => m.name || m.masterId || m.id
 
-/**
- * The UPC a label that stores no barcode prints: the default of the master it
- * names, when that master is uploaded. Undefined when it is not, or when
- * anything fails; the fill then notes the missing UPC.
- */
-async function masterUpc(bytes: Uint8Array): Promise<string | undefined> {
-  try {
-    // ponytail: the list and file are fetched again for the render; share them
-    // if labels without a barcode turn out to be common.
-    const [masters, named] = await Promise.all([fetchMasters(), labelMasterIdOf(bytes)])
-    const master = masters.find((m) => named && m.masterId === named)
-    return master ? readMasterFile(await fetchMasterFile(master)).upc : undefined
-  } catch {
-    return undefined
-  }
+interface MasterLookup {
+  masters: Master[]
+  named: string | undefined
+  master: Master | null
+  matched: Master | null
+  file?: Promise<Uint8Array>
+}
+
+/** The default UPC and the artwork must come from the same master revision.
+ * Share downloads within a pick, never between picks or manual retries. */
+async function loadMasters(bytes: Uint8Array, inheritBarcode: boolean): Promise<MasterLookup> {
+  const masters = await fetchMasters()
+  const named = masters.length > 0 ? await labelMasterIdOf(bytes) : undefined
+  const master = defaultMaster(masters, named)
+  const matched = named && master?.masterId === named ? master : null
+  const file = inheritBarcode && matched ? fetchMasterFile(matched) : undefined
+  return { masters, named, master, matched, file }
 }
 
 /** The label's textures on `master`. A render error other than the re-save
  *  one is the bundle's developer message, so it gets a plain prefix. */
-async function renderOn(bytes: Uint8Array, master: Master) {
-  const masterBytes = await fetchMasterFile(master)
+async function renderOn(bytes: Uint8Array, master: Master, file?: Promise<Uint8Array>) {
+  const masterBytes = await (file ?? fetchMasterFile(master))
   try {
     return await renderLabelTextures(bytes, masterBytes)
   } catch (err) {
@@ -195,7 +197,6 @@ async function renderOn(bytes: Uint8Array, master: Master) {
 }
 
 export function LabelFill() {
-  const inputId = useId()
   const { hasSavePermission } = useDocumentInfo()
   const fields = {
     name: useField<string>({ path: 'name' }),
@@ -209,7 +210,7 @@ export function LabelFill() {
   } satisfies Record<FillPath, unknown>
   const generateLabelFiles = useGenerateLabelFiles()
   // The form this field sits in. Runs keep the one they started in.
-  const form = useFormFields(([, dispatch]) => dispatch)
+  const { dispatchFields: form, getField } = useForm()
   const subscribeToForm = useCallback((listener: () => void) => subscribe(form, listener), [form])
   const state = useSyncExternalStore(
     subscribeToForm,
@@ -228,8 +229,14 @@ export function LabelFill() {
   }
 
   /** Renders `bytes` on `master` and applies the four image files, unless superseded. */
-  const renderImages = async (pick: number, bytes: Uint8Array, master: Master) => {
-    const current = () => isLatest(pick)
+  const renderImages = async (
+    pick: number,
+    bytes: Uint8Array,
+    master: Master,
+    superseded = reserveLabelRun(form),
+    masterFile?: Promise<Uint8Array>,
+  ) => {
+    const current = () => isLatest(pick) && !superseded()
     // With this form's field off screen (another tab, or the form is gone),
     // a toast says how the run ended.
     const away = () => !listeners.get(form)?.size
@@ -240,11 +247,11 @@ export function LabelFill() {
       progress: { pct: 0, label: 'Rendering label…' },
     })
     try {
-      const applied = await generateLabelFiles(() => renderOn(bytes, master), {
+      const applied = await generateLabelFiles(() => renderOn(bytes, master, masterFile), {
         onProgress: (progress) => current() && set({ progress }),
         // Never: the run goes on, and applies, after the tab is left.
         tabLeft: () => false,
-        superseded: () => !current(),
+        superseded,
       })
       if (!applied || !current()) return
       set({ renderedWith: masterName(master) })
@@ -256,57 +263,73 @@ export function LabelFill() {
       set({ imageError: messageOf(err) })
       if (away()) toast.error(`The label images weren't rendered: ${messageOf(err)}`)
     } finally {
-      if (current()) set({ progress: null })
+      if (isLatest(pick)) set({ progress: null, started: !superseded() })
     }
   }
 
   /** Loads the masters for a freshly filled label, preselects one, and
    *  renders on it if it is the master the label names. */
-  const renderFromLabel = async (pick: number, bytes: Uint8Array) => {
+  const renderFromLabel = async (
+    pick: number,
+    bytes: Uint8Array,
+    superseded: () => boolean,
+    lookup: Promise<MasterLookup>,
+  ) => {
     set({ progress: { pct: 0, label: 'Loading label masters…' } })
     try {
-      const masters = await fetchMasters()
-      const named = masters.length > 0 ? await labelMasterIdOf(bytes) : undefined
+      const { masters, named, master, matched, file } = await lookup
       if (!isLatest(pick)) return
-      const master = defaultMaster(masters, named)
       set({ masters, labelMasterId: named, chosen: master?.id ?? null })
-      if (!master || !named || master.masterId !== named) {
+      if (superseded() || !matched) {
         set({ progress: null })
         return
       }
-      await renderImages(pick, bytes, master)
+      await renderImages(pick, bytes, matched, superseded, file)
     } catch (err) {
       if (isLatest(pick)) set({ imageError: messageOf(err), progress: null })
     }
   }
 
-  const onPick = async (e: ChangeEvent<HTMLInputElement>) => {
-    const input = e.target
-    const file = input.files?.[0]
-    if (!file) return
+  const onPick = async (file: File) => {
     const pick = nextPick({ ...EMPTY, fileName: file.name })
+    const superseded = reserveLabelRun(form)
     try {
       const bytes = new Uint8Array(await file.arrayBuffer())
       let label = readLabelFile(bytes)
+      // Only an omitted barcode needs the master before filling. A lookup error
+      // belongs to the image step; it must not prevent the other fields filling.
+      const lookup = label.inheritsBarcode ? loadMasters(bytes, true) : undefined
       const [style, upc] = await Promise.all([
         label.style ? findStyle(label.style) : null,
-        label.upc ? undefined : masterUpc(bytes),
+        lookup?.then(async ({ file }) => file && readMasterFile(await file).upc).catch(() => undefined),
       ])
       if (upc) label = readLabelFile(bytes, upc)
       if (!isLatest(pick)) return
+      // The pick's render holds the original values. The editor can keep typing
+      // (even on another tab) while style and master requests are in flight.
       const current = Object.fromEntries(
-        Object.entries(fields).map(([path, field]) => [path, field.value]),
+        Object.keys(fields).map((path) => [path, getField(path)?.value]),
       )
       const result = planLabelFill(label, current, style)
+      const changedUpc = current.upc !== fields.upc.value && current.upc !== label.upc
+      result.changes = result.changes.filter(({ path, label }) => {
+        if (changedUpc && (path === 'draftPrice' || path === 'fourPack' || path === 'glass')) {
+          return false
+        }
+        if (current[path] === fields[path].value) return true
+        result.notes.push(
+          path === 'upc'
+            ? 'You edited the UPC during the fill, so the UPC, prices and glassware were kept'
+            : `${label} left unchanged because you edited it during the fill`,
+        )
+        return false
+      })
       for (const change of result.changes) fields[change.path].setValue(change.value as never)
       set({ result, bytes })
       // Not awaited: the image step reports in the field on its own.
-      void renderFromLabel(pick, bytes)
+      void renderFromLabel(pick, bytes, superseded, lookup ?? loadMasters(bytes, false))
     } catch (err) {
       if (isLatest(pick)) set({ error: messageOf(err) })
-    } finally {
-      // So picking the same file again still fires a change.
-      input.value = ''
     }
   }
 
@@ -343,9 +366,12 @@ export function LabelFill() {
 
   return (
     <div className="field-type">
-      <FieldLabel as="label" htmlFor={inputId} label="Fill from label" />
-      <input id={inputId} type="file" accept=".label" onChange={onPick} />
-      {/* The input is cleared after each pick, so the field names the file itself. */}
+      <LabelFilePicker
+        label="Fill from label"
+        accept=".label"
+        buttonText="Select a .label file"
+        onSelect={onPick}
+      />
       {result && state.fileName && <small>Filled from {state.fileName}</small>}
       <FieldDescription
         path="labelFill"

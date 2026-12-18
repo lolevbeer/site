@@ -14,6 +14,7 @@ import { APIError } from 'payload'
 import type { CollectionConfig, PayloadRequest, SanitizedCollectionConfig } from 'payload'
 import { beerManagerAccess } from '@/src/access/roles'
 import { NOT_A_MASTER, readMasterFile } from '@/lib/beers/label-file'
+import { unpackMaster } from '@/vendor/label-render/label-render'
 
 /**
  * `name` and `masterId` come only from the uploaded file's master.json. They
@@ -94,6 +95,8 @@ export const LabelMasters: CollectionConfig = {
     modifyResponseHeaders: ({ headers }) => {
       headers.set('Content-Type', 'application/octet-stream')
       headers.set('Content-Disposition', 'attachment')
+      // Payload's filename-only URL can be reused on replacement, even across users.
+      headers.set('Cache-Control', 'private, no-store')
     },
   },
   hooks: {
@@ -107,8 +110,10 @@ export const LabelMasters: CollectionConfig = {
         }
         const bytes = await masterBytes(req, collection)
         try {
-          const { id, name } = readMasterFile(bytes)
-          return { ...data, masterId: id, name }
+          // Reject oversized JSON before the renderer inflates the rest of the archive.
+          readMasterFile(bytes)
+          const { master } = unpackMaster(bytes)
+          return { ...data, masterId: master.id, name: master.name }
         } catch {
           throw new APIError(NOT_A_MASTER, 400, undefined, true)
         }

@@ -57,7 +57,10 @@ describe('tier table', () => {
     ])
   })
 
-  it('trims before looking up and misses cleanly', () => {
+  it('ignores UPC-A separators but not arbitrary punctuation', () => {
+    expect(tierForUpc('8 60009 73765 5')?.tier).toBe(7)
+    expect(tierForUpc('8-60009-73765-5')?.tier).toBe(7)
+    expect(tierForUpc('8.60009.73765.5')).toBeUndefined()
     expect(tierForUpc(' 860009737655 ')?.tier).toBe(7)
     expect(tierForUpc('850051366095')).toBeUndefined()
     expect(tierForUpc('')).toBeUndefined()

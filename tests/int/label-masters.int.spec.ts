@@ -1,7 +1,7 @@
 /** Label masters: only real Label Lab `.master` files upload (through Payload or straight to storage), and their id and name come from `master.json`. */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { strToU8, zipSync } from 'fflate'
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { describe, expect, it, vi } from 'vitest'
 import type { CollectionBeforeChangeHook } from 'payload'
 import type { User } from '@/src/payload-types'
@@ -10,6 +10,7 @@ import { LabelMasters, labelMasterClientUploads } from '@/src/collections/LabelM
 const NOT_A_MASTER = "This isn't a Label Lab master"
 
 const lolev = new Uint8Array(readFileSync(join(__dirname, 'fixtures/lolev.master')))
+const master = JSON.parse(strFromU8(unzipSync(lolev)['master.json']))
 
 function zipOf(files: Record<string, string>): Uint8Array {
   return zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, strToU8(v)])))
@@ -41,7 +42,7 @@ describe('label master upload', () => {
 
   it('takes whatever id master.json carries', async () => {
     const bytes = zipOf({
-      'master.json': JSON.stringify({ id: 'master-5cacac0b', name: 'Anniversary' }),
+      'master.json': JSON.stringify({ ...master, id: 'master-5cacac0b', name: 'Anniversary' }),
     })
     expect(await upload(bytes)).toMatchObject({ masterId: 'master-5cacac0b', name: 'Anniversary' })
   })
@@ -57,7 +58,7 @@ describe('label master upload', () => {
   })
 
   it('reads a master saved as plain JSON, as old Label Lab wrote them', async () => {
-    const json = JSON.stringify({ id: 'master-old', name: 'Old Lolev' })
+    const json = JSON.stringify({ ...master, id: 'master-old', name: 'Old Lolev' })
     expect(await upload(strToU8(json))).toMatchObject({ masterId: 'master-old', name: 'Old Lolev' })
     // An editor may have added a byte-order mark and leading whitespace on save.
     const withBom = new Uint8Array([0xef, 0xbb, 0xbf, ...strToU8(`\n  ${json}`)])
@@ -70,6 +71,19 @@ describe('label master upload', () => {
     ['a JSON array', strToU8('[{"id":"a","name":"b"}]')],
   ])('rejects %s', async (_label, bytes) => {
     await expect(upload(bytes)).rejects.toThrow(NOT_A_MASTER)
+  })
+
+  it.each([
+    ['metadata alone', { id: 'lolev', name: 'Lolev' }],
+    ['wrong format', { ...master, formatVersion: 2 }],
+    ['missing dimensions', { ...master, physical: {} }],
+    ['missing guides', { ...master, guides: null }],
+    ['malformed layer', { ...master, layers: [{ kind: 'invalid' }] }],
+    ['missing variants', { ...master, variants: undefined }],
+  ])('rejects a named but unrenderable master: %s', async (_reason, invalid) => {
+    const json = JSON.stringify(invalid)
+    await expect(upload(strToU8(json))).rejects.toThrow(NOT_A_MASTER)
+    await expect(upload(zipOf({ 'master.json': json }), 'update')).rejects.toThrow(NOT_A_MASTER)
   })
 
   it('rejects with a client error, not a server error', async () => {
@@ -235,10 +249,12 @@ describe('label master upload settings', () => {
     const headers = new Headers({
       'Content-Type': 'text/html',
       'Content-Disposition': 'inline; filename="x.master"',
+      'Cache-Control': 'public, max-age=31536000',
     })
     const served = upload.modifyResponseHeaders?.({ headers }) ?? headers
     expect(served.get('Content-Type')).toBe('application/octet-stream')
     expect(served.get('Content-Disposition')).toMatch(/^attachment/)
+    expect(served.get('Cache-Control')).toBe('private, no-store')
   })
 
   it('lets only admins and beer managers send a master straight to storage', () => {

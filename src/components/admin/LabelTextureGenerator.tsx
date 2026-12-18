@@ -15,49 +15,11 @@
  * LabelFill (./generate-label-files), which describes how a run survives the
  * editor leaving this tab ("Label & images"; Payload renders only the active tab).
  */
-import { useEffect, useId, useRef, useState } from 'react'
-import { Banner, Button, Dropzone, FieldDescription, FieldLabel } from '@payloadcms/ui'
+import { useEffect, useRef, useState } from 'react'
+import { Banner, Button, FieldDescription, FieldLabel } from '@payloadcms/ui'
+import { LabelFilePicker } from './LabelFilePicker'
 import { useGenerateLabelFiles } from './generate-label-files'
 import { processLabelPdfs } from './pdf-label-textures'
-
-/** Payload-styled PDF picker: drag-and-drop zone with a browse button
- *  (same composition Payload's own upload field uses). */
-function PdfDropzone({
-  label,
-  file,
-  onSelect,
-}: {
-  label: string
-  file: File | null
-  onSelect: (file: File | null) => void
-}) {
-  const inputRef = useRef<HTMLInputElement>(null)
-  const inputId = useId()
-  return (
-    // .field-type: Payload's own label-to-control rhythm (column, --spacer-2 gap).
-    // flex: 1 keeps both pickers equal width (.field-type only sets flex-grow).
-    <div className="field-type" style={{ flex: 1, minWidth: '240px' }}>
-      <FieldLabel as="label" htmlFor={inputId} label={label} />
-      <Dropzone onChange={(files) => onSelect(files[0] ?? null)}>
-        {/* Payload 4's default dropzone pads only block-wise; its own upload
-            field insets content by --spacer-3, so match that (Dropzone takes no style). */}
-        <div style={{ paddingInline: 'var(--spacer-3)' }}>
-          <Button buttonStyle="secondary" onClick={() => inputRef.current?.click()}>
-            {file ? file.name : 'Select a PDF or drag it here'}
-          </Button>
-        </div>
-        <input
-          id={inputId}
-          ref={inputRef}
-          type="file"
-          accept="application/pdf"
-          hidden
-          onChange={(e) => onSelect(e.target.files?.[0] ?? null)}
-        />
-      </Dropzone>
-    </div>
-  )
-}
 
 export function LabelTextureGenerator() {
   const generateLabelFiles = useGenerateLabelFiles()
@@ -106,8 +68,18 @@ export function LabelTextureGenerator() {
     <div className="field-type">
       <FieldLabel as="h3" label="3D label textures" />
       <div style={{ display: 'flex', gap: 'var(--spacer-3)', flexWrap: 'wrap' }}>
-        <PdfDropzone label="Label art PDF" file={artFile} onSelect={setArtFile} />
-        <PdfDropzone label="Metallic mask PDF (optional)" file={maskFile} onSelect={setMaskFile} />
+        <LabelFilePicker
+          label="Label art PDF"
+          accept="application/pdf"
+          buttonText={artFile?.name ?? 'Select a PDF'}
+          onSelect={setArtFile}
+        />
+        <LabelFilePicker
+          label="Metallic mask PDF (optional)"
+          accept="application/pdf"
+          buttonText={maskFile?.name ?? 'Select a PDF'}
+          onSelect={setMaskFile}
+        />
       </div>
       {/* The action gets its own row under the inputs it consumes, and stays
           disabled until the required art PDF is chosen. */}

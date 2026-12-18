@@ -70,6 +70,28 @@ describe('readLabelFile', () => {
     expect(() => readLabelFile(zip({ 'label.json': JSON.stringify(v2) }))).toThrow(resave)
   })
 
+  it('ignores empty legacy directories and filesystem metadata', () => {
+    const bytes = zip({
+      'label.json': JSON.stringify(fixture),
+      'collab-left/': '',
+      'collab-center/.DS_Store': '',
+      'collab-left/._logo.png': '',
+      'collab-left/Thumbs.db': '',
+    })
+    expect(readLabelFile(bytes)).toEqual(amethyst)
+  })
+
+  it('reads plain strings like text runs, including markers and leading decimals', () => {
+    const result = readLabelFile(zipWith({ name: '_Amber_', styleLine: '**IPA**', abv: '**.5%**' }))
+    expect(result).toMatchObject({ name: 'Amber', style: 'IPA', abv: 0.5 })
+  })
+
+  it.each(['-5%', '5-7%', '5.5.5%', '5% or 7%', '21%'])('does not guess an ABV from %s', (abv) => {
+    const result = readLabelFile(zipWith({ abv }))
+    expect(result.abv).toBeUndefined()
+    expect(result.notes).toContainEqual(expect.stringContaining(abv))
+  })
+
   it('parses ABV text and notes what it cannot read', () => {
     expect(readLabelFile(zipWith({ abv: [run('9.0%')] })).abv).toBe(9)
     expect(readLabelFile(zipWith({ abv: [run('ABV 9')] })).abv).toBe(9)
@@ -90,6 +112,14 @@ describe('readLabelFile', () => {
     expect(unedited.upc).toBe('850051366224')
     expect(unedited.notes).toEqual([])
     expect(readLabelFile(zipWith({}), '850051366224').upc).toBe('860009737655')
+  })
+
+  it.each(['', '   '])('keeps an explicit blank barcode %j blank despite a master default', (barcode) => {
+    const result = readLabelFile(zipWith({ barcode }), '850051366224')
+    expect(result.upc).toBeUndefined()
+    expect(result.notes).toContain('The label has no UPC')
+    const { changes } = planLabelFill(result, {}, uha)
+    expect(changes.map(({ path }) => path)).toEqual(['name', 'abv', 'style', 'hops'])
   })
 
   it('joins a name or style typed on several lines', () => {

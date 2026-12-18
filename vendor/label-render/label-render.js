@@ -1,9 +1,9 @@
 // \0rolldown/runtime.js
 var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e = null), t.exports), s = (e, i, o, s) => {
-	if (i && typeof i == "object" || typeof i == "function") for (var c = r(i), l = 0, u = c.length, d; l < u; l++) d = c[l], !a.call(e, d) && d !== o && t(e, d, {
-		get: ((e) => i[e]).bind(null, d),
-		enumerable: !(s = n(i, d)) || s.enumerable
-	});
+	if (i && typeof i == "object" || typeof i == "function") for (let c of r(i)) !a.call(e, c) && c !== o && (s = n(i, c), t(e, c, {
+		get: s && s.get && !s.configurable ? s.get : () => i[c],
+		enumerable: !s || s.enumerable
+	}));
 	return e;
 }, c = (n, r, o) => (o = n == null ? {} : e(i(n)), s(r || !n || !n.__esModule || !a.call(n, "default") ? t(o, "default", {
 	value: n,
@@ -102,7 +102,7 @@ function O(e) {
 		]
 	};
 }
-function k(e) {
+function ie(e) {
 	if (!e.startsWith("cmyk")) return e === "none" ? T : e;
 	let { r: t, g: n, b: r } = O(e).rgb;
 	return `#${[
@@ -111,47 +111,47 @@ function k(e) {
 		r
 	].map((e) => Math.round(e * 255).toString(16).padStart(2, "0")).join("")}`;
 }
-var ie = 1.05, A = .35;
-function ae(e, t, n = 0) {
+var ae = 1.05, k = .35;
+function oe(e, t, n = 0) {
 	return e + n * Math.max(0, t.length - 1);
 }
-function oe(e, t, n = 0) {
-	return e.map((e) => ae(t(e), e.text, n) + n);
-}
 function se(e, t, n = 0) {
-	return oe(e, t, n).reduce((e, t) => e + t, 0) - n;
+	return e.map((e) => oe(t(e), e.text, n) + n);
+}
+function ce(e, t, n = 0) {
+	return se(e, t, n).reduce((e, t) => e + t, 0) - n;
 }
 _.left;
-var j = 72 / 600, M = 0;
-function ce() {
-	Math.round(v.w / 72 * M), Math.round(v.h / 72 * M);
+var A = .12, j = 0;
+function le() {
+	Math.round(v.w / 72 * j), Math.round(v.h / 72 * j);
 }
-function le(e) {
-	M = e, ce();
-}
-le(600);
 function ue(e) {
-	m = e, p = e * 72, h = p - d, v.w = u.w + 2 * p, v.h = u.h + 2 * p, b.x = p, b.y = p, b.x / v.w, b.y / v.h, b.w / v.w, b.h / v.h, ce();
+	j = e, le();
 }
-var de = () => ({
+ue(600);
+function de(e) {
+	m = e, p = e * 72, h = p - d, v.w = u.w + 2 * p, v.h = u.h + 2 * p, b.x = p, b.y = p, b.x / v.w, b.y / v.h, b.w / v.w, b.h / v.h, le();
+}
+var fe = () => ({
 	bleedIn: m,
-	dpi: M
+	dpi: j
 });
-function fe(e, t) {
-	let n = de();
-	ue(e.bleedIn), le(e.dpi);
+function pe(e, t) {
+	let n = fe();
+	de(e.bleedIn), ue(e.dpi);
 	try {
 		return t();
 	} finally {
-		ue(n.bleedIn), le(n.dpi);
+		de(n.bleedIn), ue(n.dpi);
 	}
 }
 // src/description.ts
-var pe = {
+var me = {
 	fill: C,
 	layer: "metallic"
 };
-function me(e) {
+function he(e) {
 	let t = e.text, n = !!e.bold, r = e.layer === "white", i = [], a = !1, o = !1, s = "", c = () => {
 		s &&= (i.push({
 			...e,
@@ -169,30 +169,30 @@ function me(e) {
 		text: ""
 	}];
 }
-function he(e) {
+function ge(e) {
 	return e.replace(/[\t\n\v\f\r\u0085\u2028\u2029]/g, " ").replace(/[\0-\x1f\x7f-\x9f\u200b\ufeff]/g, "").normalize("NFC");
 }
-function ge(e) {
+function _e(e) {
 	let t = [""];
-	for (let n of me({
-		...pe,
+	for (let n of he({
+		...me,
 		text: e
 	})) n.text.split(" ").forEach((e, r) => {
-		r && t.push(""), t[t.length - 1] += _e(e, {
+		r && t.push(""), t[t.length - 1] += ve(e, {
 			bold: n.bold,
 			white: n.layer === "white"
 		});
 	});
 	return t;
 }
-function _e(e, t) {
+function ve(e, t) {
 	if (!e) return "";
 	let n = t.bold ? "**" : "", r = t.white ? "_" : "";
 	return `${n}${r}${e}${r}${n}`;
 }
-var ve = (e) => e.strokeLayer ?? "white", ye = .4, be = /* @__PURE__ */ new Map();
-function xe(e, t = 0) {
-	let n = e / 2, r = Math.max(ye, t), i = `${e}|${r}`, a = be.get(i);
+var ye = (e) => e.strokeLayer ?? "white", be = .4, xe = /* @__PURE__ */ new Map();
+function Se(e, t = 0) {
+	let n = e / 2, r = Math.max(be, t), i = `${e}|${r}`, a = xe.get(i);
 	if (!a) {
 		let e = Math.min(64, Math.max(8, Math.ceil(2 * Math.PI * n / r)));
 		a = Array.from({ length: e }, (t, r) => {
@@ -201,26 +201,26 @@ function xe(e, t = 0) {
 				dx: n * Math.cos(i),
 				dy: n * Math.sin(i)
 			};
-		}), be.set(i, a);
+		}), xe.set(i, a);
 	}
 	return a;
 }
 // src/plan.ts
-var Se = (e, t) => t ? e.x : e.x - e.w / 2;
-function Ce(e) {
+var Ce = (e, t) => t ? e.x : e.x - e.w / 2;
+function we(e) {
 	if (!e.stroke || e.stroke === "none") return null;
 	let t = e.strokeWidth ?? 15;
 	return t <= 0 ? null : {
 		fill: e.stroke,
-		layer: ve(e),
-		w: t * j
+		layer: ye(e),
+		w: t * A
 	};
 }
-function we(e, t, n, r, i) {
-	let a = me({
+function Te(e, t, n, r, i) {
+	let a = he({
 		...t,
 		text: n
-	}), o = (e) => e.bold ? i.boldFace ?? i.base : i.base, s = t.letterSpacing ?? 0, c = oe(a, (e) => r(e.text, i.size, o(e)), s), l = Ce(t), u = i.yStart;
+	}), o = (e) => e.bold ? i.boldFace ?? i.base : i.base, s = t.letterSpacing ?? 0, c = se(a, (e) => r(e.text, i.size, o(e)), s), l = we(t), u = i.yStart;
 	return a.map((t, n) => {
 		let r = {
 			kind: "text",
@@ -240,15 +240,15 @@ function we(e, t, n, r, i) {
 		return u -= c[n], r;
 	});
 }
-function Te(e, t, n, r, i) {
-	let a = ge(n);
-	if (a.length < 2) return we(e, t, n, r, i);
-	let o = (e) => e.bold ? i.boldFace ?? i.base : i.base, s = a.map((e) => se(me({
+function Ee(e, t, n, r, i) {
+	let a = _e(n);
+	if (a.length < 2) return Te(e, t, n, r, i);
+	let o = (e) => e.bold ? i.boldFace ?? i.base : i.base, s = a.map((e) => ce(he({
 		...t,
 		text: e
 	}), (e) => r(e.text, i.size, o(e)), t.letterSpacing ?? 0)), c = s.reduce((e, t) => e + t, 0), l = (i.maxLen - c) / (a.length - 1), u = i.yStart;
 	return a.flatMap((n, a) => {
-		let o = we(e, t, n, r, {
+		let o = Te(e, t, n, r, {
 			...i,
 			yStart: u
 		});
@@ -256,7 +256,7 @@ function Te(e, t, n, r, i) {
 	});
 }
 // src/fontCatalog.ts
-var Ee = {
+var De = {
 	poppins: {
 		label: "Poppins",
 		ps: {
@@ -283,41 +283,41 @@ var Ee = {
 			bold: "BarlowCondensed-Bold.ttf"
 		}
 	}
-}, De = {
+}, Oe = {
 	regular: 400,
 	semibold: 600,
 	bold: 700
-}, Oe = (e) => "LabelFont-" + e.replace(/[^\w-]/g, "-"), ke = (e) => e.startsWith("imported:");
-function Ae(e, t) {
+}, ke = (e) => "LabelFont-" + e.replace(/[^\w-]/g, "-"), Ae = (e) => e.startsWith("imported:");
+function je(e, t) {
 	return [e, ...[...new Set(t.flatMap((t) => t.fontFamily && t.fontFamily !== e ? [t.fontFamily] : []))].sort()];
 }
 // src/model/merge.ts
-var je = (e) => typeof e == "object" && !!e && !Array.isArray(e);
-function Me(e, t) {
-	if (!je(e) || !je(t)) return t ?? e;
+var Me = (e) => typeof e == "object" && !!e && !Array.isArray(e);
+function Ne(e, t) {
+	if (!Me(e) || !Me(t)) return t ?? e;
 	let n = { ...e };
-	for (let [r, i] of Object.entries(t)) i !== void 0 && (n[r] = je(i) && je(e[r]) ? Me(e[r], i) : structuredClone(i));
+	for (let [r, i] of Object.entries(t)) i !== void 0 && (n[r] = Me(i) && Me(e[r]) ? Ne(e[r], i) : structuredClone(i));
 	return n;
 }
 // src/render/i18n-stub.ts
-function N(e, t) {
+function M(e, t) {
 	return e.replace(/\{\{\s*(\w+)\s*\}\}/g, (e, n) => t && n in t ? String(t[n]) : e);
 }
 // src/model/layers.ts
-var Ne = {
+var Pe = {
 	background: "texture",
 	mask: "mask"
 };
-function P(e) {
+function N(e) {
 	return e && e !== "none" ? e : void 0;
 }
-function Pe(e) {
-	return P(e.guideX) ?? e.anchor;
-}
 function Fe(e) {
-	return P(e.guideY) ?? e.vAnchor ?? "top";
+	return N(e.guideX) ?? e.anchor;
 }
 function Ie(e) {
+	return N(e.guideY) ?? e.vAnchor ?? "top";
+}
+function Le(e) {
 	if (e.binding) return e.binding;
 	let t = e.y;
 	return t && typeof t == "object" && typeof t.below == "string" ? {
@@ -326,36 +326,36 @@ function Ie(e) {
 		gap: t.gap
 	} : void 0;
 }
-function Le(e) {
+function Re(e) {
 	return e.style?.uppercase ?? e.uppercase ?? !1;
 }
-function F(e) {
-	throw Error(N("Invalid master file: {{message}}", { message: e }));
+function P(e) {
+	throw Error(M("Invalid master file: {{message}}", { message: e }));
 }
-var Re = /* @__PURE__ */ new Set([
+var ze = /* @__PURE__ */ new Set([
 	"text",
 	"image",
 	"barcode",
 	"qr"
-]), ze = /* @__PURE__ */ new Set([
+]), Be = /* @__PURE__ */ new Set([
 	"upc-a",
 	"ean-13",
 	"code-128"
-]), Be = /* @__PURE__ */ new Set([
+]), Ve = /* @__PURE__ */ new Set([
 	"left",
 	"center",
 	"right"
-]), Ve = /* @__PURE__ */ new Set(["white", "metallic"]);
-function He(e, t) {
+]), He = /* @__PURE__ */ new Set(["white", "metallic"]);
+function Ue(e, t) {
 	for (let n of ["fill", "stroke"]) {
 		let r = e[n];
 		if (r == null) {
-			if (n === "fill" && t) return N("is missing fill");
+			if (n === "fill" && t) return M("is missing fill");
 			continue;
 		}
 		if (r === "none") continue;
 		let i = typeof r == "string" ? re(r) : void 0;
-		if (!i) return N("has {{key}} {{value}}, which is not a hex or CMYK colour", {
+		if (!i) return M("has {{key}} {{value}}, which is not a hex or CMYK colour", {
 			key: n,
 			value: JSON.stringify(r)
 		});
@@ -364,93 +364,93 @@ function He(e, t) {
 	for (let n of ["layer", "strokeLayer"]) {
 		let r = e[n];
 		if (r == null) {
-			if (n === "layer" && t) return N("is missing layer");
-		} else if (!Ve.has(r)) return N("has {{key}} {{value}}, which is not white or metallic", {
+			if (n === "layer" && t) return M("is missing layer");
+		} else if (!He.has(r)) return M("has {{key}} {{value}}, which is not white or metallic", {
 			key: n,
 			value: JSON.stringify(r)
 		});
 	}
 }
-function Ue(e) {
-	if (e.style != null) {
-		if (typeof e.style != "object" || Array.isArray(e.style)) return N("has a style that is not an object");
-		let t = He(e.style, !1);
-		if (t) return N("style {{problem}}", { problem: t });
-	}
-	return e.lines == null ? void 0 : We(e.lines);
-}
 function We(e) {
-	if (!Array.isArray(e)) return N("has lines that are not a list");
+	if (e.style != null) {
+		if (typeof e.style != "object" || Array.isArray(e.style)) return M("has a style that is not an object");
+		let t = Ue(e.style, !1);
+		if (t) return M("style {{problem}}", { problem: t });
+	}
+	return e.lines == null ? void 0 : Ge(e.lines);
+}
+function Ge(e) {
+	if (!Array.isArray(e)) return M("has lines that are not a list");
 	for (let [t, n] of e.entries()) {
-		if (!n || typeof n != "object" || typeof n.text != "string") return N("has line {{line}} whose text is not a string", { line: t + 1 });
-		let e = He(n, !0);
-		if (e) return N("has line {{line}} that {{problem}}", {
+		if (!n || typeof n != "object" || typeof n.text != "string") return M("has line {{line}} whose text is not a string", { line: t + 1 });
+		let e = Ue(n, !0);
+		if (e) return M("has line {{line}} that {{problem}}", {
 			line: t + 1,
 			problem: e
 		});
 	}
 }
-var Ge = (e, t, n) => N("{{context}} layer \"{{id}}\" {{detail}}", {
+var Ke = (e, t, n) => M("{{context}} layer \"{{id}}\" {{detail}}", {
 	context: e,
 	id: t,
 	detail: n
 });
-function Ke(e, t, n) {
-	e && typeof e == "object" || F(N("{{context}} layer is not an object", { context: t })), e.id && typeof e.id == "string" || F(N("{{context}} layer missing id", { context: t }));
-	let r = (n) => Ge(t, e.id, n);
-	e.name && typeof e.name == "string" || F(r(N("missing name"))), Re.has(e.kind) || F(r(N("has unknown kind \"{{kind}}\"", { kind: e.kind }))), typeof e.enabled != "boolean" && F(r(N("missing enabled"))), typeof e.x != "number" && F(r(N("missing x"))), Be.has(e.anchor) || F(r(N("has unknown anchor \"{{anchor}}\"", { anchor: e.anchor })));
+function qe(e, t, n) {
+	e && typeof e == "object" || P(M("{{context}} layer is not an object", { context: t })), e.id && typeof e.id == "string" || P(M("{{context}} layer missing id", { context: t }));
+	let r = (n) => Ke(t, e.id, n);
+	e.name && typeof e.name == "string" || P(r(M("missing name"))), ze.has(e.kind) || P(r(M("has unknown kind \"{{kind}}\"", { kind: e.kind }))), typeof e.enabled != "boolean" && P(r(M("missing enabled"))), typeof e.x != "number" && P(r(M("missing x"))), Ve.has(e.anchor) || P(r(M("has unknown anchor \"{{anchor}}\"", { anchor: e.anchor })));
 	let i = e.y, a = !!i && typeof i == "object" && typeof i.below == "string" && typeof i.gap == "number";
-	if (typeof i != "number" && !a && F(r(N("has invalid y"))), e.guideX !== void 0 && ![
+	if (typeof i != "number" && !a && P(r(M("has invalid y"))), e.guideX !== void 0 && ![
 		"none",
 		"left",
 		"center",
 		"right"
-	].includes(e.guideX) && F(r(N("has invalid guideX"))), e.guideY !== void 0 && ![
+	].includes(e.guideX) && P(r(M("has invalid guideX"))), e.guideY !== void 0 && ![
 		"none",
 		"top",
 		"middle",
 		"bottom"
-	].includes(e.guideY) && F(r(N("has invalid guideY"))), P(e.guideY) && typeof i != "number" && F(r(N("cannot bind to both a guide and a layer"))), e.binding != null) {
+	].includes(e.guideY) && P(r(M("has invalid guideY"))), N(e.guideY) && typeof i != "number" && P(r(M("cannot bind to both a guide and a layer"))), e.binding != null) {
 		let t = e.binding;
 		t && typeof t == "object" && typeof t.to == "string" && t.to && [
 			"top",
 			"left",
 			"right",
 			"bottom"
-		].includes(t.side) && Number.isFinite(t.gap) || F(r(N("has invalid binding"))), typeof i != "number" && F(r(N("has two layer bindings"))), P(t.side === "left" || t.side === "right" ? e.guideX : e.guideY) && F(r(N("cannot bind to both a guide and a layer on the same axis")));
+		].includes(t.side) && Number.isFinite(t.gap) || P(r(M("has invalid binding"))), typeof i != "number" && P(r(M("has two layer bindings"))), N(t.side === "left" || t.side === "right" ? e.guideX : e.guideY) && P(r(M("cannot bind to both a guide and a layer on the same axis")));
 	}
-	e.rotation !== void 0 && e.rotation !== 0 && e.rotation !== 90 && F(r(N("has invalid rotation")));
-	let o = (t, n) => Ge(t, e.id, n);
+	e.rotation !== void 0 && e.rotation !== 0 && e.rotation !== 90 && P(r(M("has invalid rotation")));
+	let o = (t, n) => Ke(t, e.id, n);
 	if (e.kind === "text") {
-		e.fontFamily !== void 0 && !Object.hasOwn(Ee, e.fontFamily) && !n?.has(e.fontFamily) && F(o("text", N("has unknown font family \"{{family}}\"", { family: e.fontFamily }))), Array.isArray(e.lines) || F(o("text", N("missing lines")));
-		let t = We(e.lines);
-		t && F(r(t)), typeof e.size != "number" && F(o("text", N("missing size"))), [
+		e.fontFamily !== void 0 && !Object.hasOwn(De, e.fontFamily) && !n?.has(e.fontFamily) && P(o("text", M("has unknown font family \"{{family}}\"", { family: e.fontFamily }))), Array.isArray(e.lines) || P(o("text", M("missing lines")));
+		let t = Ge(e.lines);
+		t && P(r(t)), typeof e.size != "number" && P(o("text", M("missing size"))), [
 			"left",
 			"center",
 			"right",
 			"justify"
-		].includes(e.align) || F(o("text", N("has invalid align"))), e.symbology !== void 0 && !ze.has(e.symbology) && F(o("text", N("has unknown symbology \"{{symbology}}\"", { symbology: e.symbology })));
-	} else e.kind === "image" ? (typeof e.asset != "string" && F(o("image", N("missing asset"))), typeof e.w != "number" && F(o("image", N("missing w")))) : e.kind === "barcode" ? (ze.has(e.symbology) || F(o("barcode", N("has unknown symbology \"{{symbology}}\"", { symbology: e.symbology }))), typeof e.value != "string" && F(o("barcode", N("missing value"))), (typeof e.h != "number" || typeof e.moduleW != "number") && F(o("barcode", N("missing h/moduleW"))), e.solidBackground !== void 0 && typeof e.solidBackground != "boolean" && F(o("barcode", N("has invalid solidBackground")))) : (typeof e.value != "string" && F(o("qr", N("missing value"))), typeof e.size != "number" && F(o("qr", N("missing size"))));
+		].includes(e.align) || P(o("text", M("has invalid align"))), e.symbology !== void 0 && !Be.has(e.symbology) && P(o("text", M("has unknown symbology \"{{symbology}}\"", { symbology: e.symbology })));
+	} else e.kind === "image" ? (typeof e.asset != "string" && P(o("image", M("missing asset"))), typeof e.w != "number" && P(o("image", M("missing w")))) : e.kind === "barcode" ? (Be.has(e.symbology) || P(o("barcode", M("has unknown symbology \"{{symbology}}\"", { symbology: e.symbology }))), typeof e.value != "string" && P(o("barcode", M("missing value"))), (typeof e.h != "number" || typeof e.moduleW != "number") && P(o("barcode", M("missing h/moduleW"))), e.solidBackground !== void 0 && typeof e.solidBackground != "boolean" && P(o("barcode", M("has invalid solidBackground")))) : (typeof e.value != "string" && P(o("qr", M("missing value"))), typeof e.size != "number" && P(o("qr", M("missing size"))));
 	if (e.choices !== void 0) {
-		Array.isArray(e.choices) || F(r(N("has invalid choices")));
-		for (let t of e.choices) t && typeof t == "object" && typeof t.value == "string" && t.value.trim() || F(r(N("has a choice with no value"))), t.title !== void 0 && typeof t.title != "string" && F(r(N("has a choice with an invalid title")));
+		Array.isArray(e.choices) || P(r(M("has invalid choices")));
+		for (let t of e.choices) t && typeof t == "object" && typeof t.value == "string" && t.value.trim() || P(r(M("has a choice with no value"))), t.title !== void 0 && typeof t.title != "string" && P(r(M("has a choice with an invalid title")));
 		e.choices.length === 0 && delete e.choices;
 	}
-	e.title !== void 0 && typeof e.title != "string" && F(r(N("has an invalid title"))), e.style && typeof e.style == "object" || F(r(N("missing style")));
-	let s = He(e.style, !0);
-	s && F(r(N("style {{problem}}", { problem: s })));
+	e.title !== void 0 && typeof e.title != "string" && P(r(M("has an invalid title"))), e.style && typeof e.style == "object" || P(r(M("missing style")));
+	let s = Ue(e.style, !0);
+	s && P(r(M("style {{problem}}", { problem: s })));
 }
-function qe(e, t, n = F) {
+function Je(e, t, n = P) {
 	let r = new Map(e.map((e) => [e.id, e]));
 	for (let i of e) {
-		let e = /* @__PURE__ */ new Set([i.id]), a = i, o = Ie(a);
+		let e = /* @__PURE__ */ new Set([i.id]), a = i, o = Le(a);
 		for (; o;) {
 			let s = r.get(o.to);
-			s || n(Ge(t, a.id, N("is bound to missing layer \"{{target}}\"", { target: o.to }))), i.enabled && !s.enabled && n(Ge(t, i.id, N("is bound to disabled layer \"{{target}}\"", { target: s.id }))), e.has(s.id) && n(Ge(t, i.id, N("has a cyclic binding"))), e.add(s.id), a = s, o = Ie(a);
+			s || n(Ke(t, a.id, M("is bound to missing layer \"{{target}}\"", { target: o.to }))), i.enabled && !s.enabled && n(Ke(t, i.id, M("is bound to disabled layer \"{{target}}\"", { target: s.id }))), e.has(s.id) && n(Ke(t, i.id, M("has a cyclic binding"))), e.add(s.id), a = s, o = Le(a);
 		}
 	}
 }
-function Je(e, t) {
+function Ye(e, t) {
 	let n = e.scale;
 	delete e.scale;
 	let r = typeof t?.scale == "number" ? t.scale : 1, i = r;
@@ -458,69 +458,69 @@ function Je(e, t) {
 	let a = i !== r;
 	typeof e.w == "number" ? e.w *= i : a && typeof t?.w == "number" && (e.w = t.w * i), typeof e.h == "number" ? e.h *= i : a && e.h === void 0 && typeof t?.h == "number" && (e.h = t.h * i);
 }
-function Ye(e, t) {
+function Xe(e, t) {
 	let n = e;
-	n && typeof n == "object" || F(N("not an object")), n.formatVersion !== 3 && F(N("unsupported formatVersion (expected 3)")), n.id && typeof n.id == "string" || F(N("missing id")), n.name && typeof n.name == "string" || F(N("missing name"));
+	n && typeof n == "object" || P(M("not an object")), n.formatVersion !== 3 && P(M("unsupported formatVersion (expected 3)")), n.id && typeof n.id == "string" || P(M("missing id")), n.name && typeof n.name == "string" || P(M("missing name"));
 	let r = n.physical;
 	(!r || [
 		r.labelWidthIn,
 		r.labelHeightIn,
 		r.bleedIn,
 		r.canDiameterIn
-	].some((e) => typeof e != "number")) && F(N("missing or incomplete physical dimensions")), n.guides && typeof n.guides == "object" || F(N("missing guides")), Array.isArray(n.layers) || F(N("missing layers")), Array.isArray(n.variants) || F(N("missing variants"));
+	].some((e) => typeof e != "number")) && P(M("missing or incomplete physical dimensions")), n.guides && typeof n.guides == "object" || P(M("missing guides")), Array.isArray(n.layers) || P(M("missing layers")), Array.isArray(n.variants) || P(M("missing variants"));
 	let i = /* @__PURE__ */ new Set();
-	for (let e of n.layers) Ke(e, "master", t), i.has(e.id) && F(N("duplicate layer id \"{{id}}\"", { id: e.id })), i.add(e.id);
-	qe(n.layers, "master");
+	for (let e of n.layers) qe(e, "master", t), i.has(e.id) && P(M("duplicate layer id \"{{id}}\"", { id: e.id })), i.add(e.id);
+	Je(n.layers, "master");
 	let a = /* @__PURE__ */ new Set();
 	for (let e of n.variants) {
-		e.id && typeof e.id == "string" || F(N("variant without id")), e.name && typeof e.name == "string" || F(N("variant \"{{id}}\" missing name", { id: e.id })), a.has(e.id) && F(N("duplicate variant id \"{{id}}\"", { id: e.id })), a.add(e.id), e.layers && typeof e.layers == "object" || F(N("variant \"{{id}}\" missing layers", { id: e.id }));
+		e.id && typeof e.id == "string" || P(M("variant without id")), e.name && typeof e.name == "string" || P(M("variant \"{{id}}\" missing name", { id: e.id })), a.has(e.id) && P(M("duplicate variant id \"{{id}}\"", { id: e.id })), a.add(e.id), e.layers && typeof e.layers == "object" || P(M("variant \"{{id}}\" missing layers", { id: e.id }));
 		let r = n.layers.map((e) => structuredClone(e));
 		for (let [n, i] of Object.entries(e.layers)) {
-			(!i || typeof i != "object" || Array.isArray(i)) && F(N("variant \"{{variant}}\" has invalid layer patch \"{{id}}\"", {
+			(!i || typeof i != "object" || Array.isArray(i)) && P(M("variant \"{{variant}}\" has invalid layer patch \"{{id}}\"", {
 				variant: e.id,
 				id: n
 			}));
-			let a = Ue(i);
-			a && F(N("variant \"{{variant}}\" layer \"{{id}}\" {{problem}}", {
+			let a = We(i);
+			a && P(M("variant \"{{variant}}\" layer \"{{id}}\" {{problem}}", {
 				variant: e.id,
 				id: n,
 				problem: a
 			}));
-			let o = r.findIndex((e) => e.id === n), s = o >= 0 ? Me(r[o], i) : {
+			let o = r.findIndex((e) => e.id === n), s = o >= 0 ? Ne(r[o], i) : {
 				...i,
 				id: n
 			};
-			s.id !== n && F(N("variant \"{{variant}}\" cannot change layer id \"{{id}}\"", {
+			s.id !== n && P(M("variant \"{{variant}}\" cannot change layer id \"{{id}}\"", {
 				variant: e.id,
 				id: n
-			})), Ke(s, N("variant \"{{id}}\"", { id: e.id }), t), o >= 0 ? r[o] = s : r.push(s);
+			})), qe(s, M("variant \"{{id}}\"", { id: e.id }), t), o >= 0 ? r[o] = s : r.push(s);
 		}
-		qe(r, N("variant \"{{id}}\"", { id: e.id }));
+		Je(r, M("variant \"{{id}}\"", { id: e.id }));
 	}
 	for (let e of n.variants) for (let [t, r] of Object.entries(e.layers)) {
 		let e = n.layers.find((e) => e.id === t);
-		(e ?? r).kind === "image" && Je(r, e);
+		(e ?? r).kind === "image" && Ye(r, e);
 	}
-	for (let e of n.layers) e.kind === "image" && Je(e);
+	for (let e of n.layers) e.kind === "image" && Ye(e);
 	return n;
 }
 // src/model/position.ts
-function Xe(e) {
+function Ze(e) {
 	return e === "left" || e === "top" ? 0 : e === "center" || e === "middle" ? .5 : 1;
 }
 // src/model/place.ts
-function Ze(e, t, n = _) {
+function Qe(e, t, n = _) {
 	let r = new Map(e.map((e) => [e.id, e])), i = /* @__PURE__ */ new Map(), a = /* @__PURE__ */ new Set(), o = (e) => {
 		let s = i.get(e.id);
 		if (s) return s;
 		if (a.has(e.id)) throw Error(`Layer "${e.id}" has a cyclic binding`);
 		a.add(e.id);
-		let { w: c, h: l } = t(e), u = P(e.guideX), d = e.x + (u ? n[u] ?? _[u] : 0) - Xe(Pe(e)) * c, f = 0;
+		let { w: c, h: l } = t(e), u = N(e.guideX), d = e.x + (u ? n[u] ?? _[u] : 0) - Ze(Fe(e)) * c, f = 0;
 		if (typeof e.y == "number") {
-			let t = P(e.guideY), r = t === "middle" ? (n.top + n.bottom) / 2 : t ? n[t] : 0;
-			f = e.y + r - Xe(Fe(e)) * l;
+			let t = N(e.guideY), r = t === "middle" ? (n.top + n.bottom) / 2 : t ? n[t] : 0;
+			f = e.y + r - Ze(Ie(e)) * l;
 		}
-		let p = Ie(e);
+		let p = Le(e);
 		if (p) {
 			let t = r.get(p.to);
 			if (!t) throw Error(`Layer "${e.id}" is bound to missing layer "${p.to}"`);
@@ -550,7 +550,7 @@ function Ze(e, t, n = _) {
 	return i;
 }
 // node_modules/svgpath/lib/path_parse.js
-var Qe = /* @__PURE__ */ o(((e, t) => {
+var $e = /* @__PURE__ */ o(((e, t) => {
 	var n = {
 		a: 7,
 		c: 6,
@@ -626,7 +626,7 @@ var Qe = /* @__PURE__ */ o(((e, t) => {
 		else if (l = e.path.charCodeAt(n), (l === 43 || l === 45) && (n++, l = n < r ? e.path.charCodeAt(n) : 0), !s(l) && l !== 46) e.err = "SvgPath: param should start with 0..9 or `.` (at pos " + n + ")";
 		else {
 			if (l !== 46) {
-				if (i = l === 48, n++, l = n < r ? e.path.charCodeAt(n) : 0, i && n < r && l && s(l)) {
+				if (i = l === 48, n++, a = !0, l = n < r ? e.path.charCodeAt(n) : 0, i && n < r && l && s(l)) {
 					e.err = "SvgPath: numbers started with `0` such as `09` are illegal (at pos " + t + ")";
 					return;
 				}
@@ -686,7 +686,7 @@ var Qe = /* @__PURE__ */ o(((e, t) => {
 			segments: t.result
 		};
 	};
-})), $e = /* @__PURE__ */ o(((e, t) => {
+})), et = /* @__PURE__ */ o(((e, t) => {
 	function n(e, t) {
 		return [
 			e[0] * t[0] + e[2] * t[1],
@@ -766,8 +766,8 @@ var Qe = /* @__PURE__ */ o(((e, t) => {
 		var r;
 		return this.queue.length ? (this.cache ||= this.toArray(), r = this.cache, [e * r[0] + t * r[2] + (n ? 0 : r[4]), e * r[1] + t * r[3] + (n ? 0 : r[5])]) : [e, t];
 	}, t.exports = r;
-})), et = /* @__PURE__ */ o(((e, t) => {
-	var n = $e(), r = {
+})), tt = /* @__PURE__ */ o(((e, t) => {
+	var n = et(), r = {
 		matrix: !0,
 		scale: !0,
 		rotate: !0,
@@ -805,16 +805,16 @@ var Qe = /* @__PURE__ */ o(((e, t) => {
 			}
 		}), t;
 	};
-})), tt = /* @__PURE__ */ o(((e, t) => {
-	var n = Math.PI * 2;
-	function r(e, t, n, r) {
+})), nt = /* @__PURE__ */ o(((e, t) => {
+	var n = Math.PI * 2, r = Math.sin(Math.PI / 2e6) ** 2;
+	function i(e, t, n, r) {
 		var i = e * r - t * n < 0 ? -1 : 1, a = e * n + t * r;
 		return a > 1 && (a = 1), a < -1 && (a = -1), i * Math.acos(a);
 	}
-	function i(e, t, i, a, o, s, c, l, u, d) {
-		var f = d * (e - i) / 2 + u * (t - a) / 2, p = -u * (e - i) / 2 + d * (t - a) / 2, m = c * c, h = l * l, g = f * f, _ = p * p, v = m * h - m * _ - h * g;
+	function a(e, t, r, a, o, s, c, l, u, d) {
+		var f = d * (e - r) / 2 + u * (t - a) / 2, p = -u * (e - r) / 2 + d * (t - a) / 2, m = c * c, h = l * l, g = f * f, _ = p * p, v = m * h - m * _ - h * g;
 		v < 0 && (v = 0), v /= m * _ + h * g, v = Math.sqrt(v) * (o === s ? -1 : 1);
-		var y = v * c / l * p, b = v * -l / c * f, x = d * y - u * b + (e + i) / 2, S = u * y + d * b + (t + a) / 2, C = (f - y) / c, w = (p - b) / l, T = (-f - y) / c, ee = (-p - b) / l, E = r(1, 0, C, w), D = r(C, w, T, ee);
+		var y = v * c / l * p, b = v * -l / c * f, x = d * y - u * b + (e + r) / 2, S = u * y + d * b + (t + a) / 2, C = (f - y) / c, w = (p - b) / l, T = (-f - y) / c, ee = (-p - b) / l, E = i(1, 0, C, w), D = i(C, w, T, ee);
 		return s === 0 && D > 0 && (D -= n), s === 1 && D < 0 && (D += n), [
 			x,
 			S,
@@ -822,7 +822,7 @@ var Qe = /* @__PURE__ */ o(((e, t) => {
 			D
 		];
 	}
-	function a(e, t) {
+	function o(e, t) {
 		var n = 4 / 3 * Math.tan(t / 4), r = Math.cos(e), i = Math.sin(e), a = Math.cos(e + t), o = Math.sin(e + t);
 		return [
 			r,
@@ -835,26 +835,27 @@ var Qe = /* @__PURE__ */ o(((e, t) => {
 			o
 		];
 	}
-	t.exports = function(e, t, r, o, s, c, l, u, d) {
-		var f = Math.sin(d * n / 360), p = Math.cos(d * n / 360), m = p * (e - r) / 2 + f * (t - o) / 2, h = -f * (e - r) / 2 + p * (t - o) / 2;
-		if (m === 0 && h === 0 || l === 0 || u === 0) return [];
-		l = Math.abs(l), u = Math.abs(u);
-		var g = m * m / (l * l) + h * h / (u * u);
-		g > 1 && (l *= Math.sqrt(g), u *= Math.sqrt(g));
-		var _ = i(e, t, r, o, s, c, l, u, f, p), v = [], y = _[2], b = _[3], x = Math.max(Math.ceil(Math.abs(b) / (n / 4)), 1);
-		b /= x;
-		for (var S = 0; S < x; S++) v.push(a(y, b)), y += b;
-		return v.map(function(e) {
+	t.exports = function(e, t, i, s, c, l, u, d, f) {
+		var p = Math.sin(f * n / 360), m = Math.cos(f * n / 360), h = m * (e - i) / 2 + p * (t - s) / 2, g = -p * (e - i) / 2 + m * (t - s) / 2;
+		if (h === 0 && g === 0 || u === 0 || d === 0) return [];
+		u = Math.abs(u), d = Math.abs(d);
+		var _ = h * h / (u * u) + g * g / (d * d);
+		if (_ > 1 && (u *= Math.sqrt(_), d *= Math.sqrt(_)), !c && _ < r) return [];
+		var v = a(e, t, i, s, c, l, u, d, p, m), y = [], b = v[2], x = v[3], S = Math.max(Math.ceil(Math.abs(x) / (n / 4)), 1);
+		x /= S;
+		for (var C = 0; C < S; C++) y.push(o(b, x)), b += x;
+		var w = y[y.length - 1];
+		return y.map(function(e) {
 			for (var t = 0; t < e.length; t += 2) {
 				var n = e[t + 0], r = e[t + 1];
-				n *= l, r *= u;
-				var i = p * n - f * r, a = f * n + p * r;
-				e[t + 0] = i + _[0], e[t + 1] = a + _[1];
+				n *= u, r *= d;
+				var a = m * n - p * r, o = p * n + m * r;
+				e[t + 0] = a + v[0], e[t + 1] = o + v[1];
 			}
-			return e;
+			return e === w && (e[6] = i, e[7] = s), e;
 		});
 	};
-})), nt = /* @__PURE__ */ o(((e, t) => {
+})), rt = /* @__PURE__ */ o(((e, t) => {
 	var n = 1e-10, r = Math.PI / 180;
 	function i(e, t, n) {
 		if (!(this instanceof i)) return new i(e, t, n);
@@ -875,8 +876,8 @@ var Qe = /* @__PURE__ */ o(((e, t) => {
 	}, i.prototype.isDegenerate = function() {
 		return this.rx < n * this.ry || this.ry < n * this.rx;
 	}, t.exports = i;
-})), rt = /* @__PURE__ */ o(((e, t) => {
-	var n = Qe(), r = et(), i = $e(), a = tt(), o = nt();
+})), it = /* @__PURE__ */ o(((e, t) => {
+	var n = $e(), r = tt(), i = et(), a = nt(), o = rt();
 	function s(e) {
 		if (!(this instanceof s)) return new s(e);
 		var t = n(e);
@@ -929,7 +930,7 @@ var Qe = /* @__PURE__ */ o(((e, t) => {
 				case "a":
 				case "A":
 					var f = e.toArray(), p = o(r[1], r[2], r[3]).transform(f);
-					if (f[0] * f[3] - f[1] * f[2] < 0 && (r[5] = r[5] ? "0" : "1"), c = e.calc(r[6], r[7], r[0] === "a"), r[0] === "A" && r[6] === a && r[7] === s || r[0] === "a" && r[6] === 0 && r[7] === 0) {
+					if (f[0] * f[3] - f[1] * f[2] < 0 && (r[5] = +!r[5]), c = e.calc(r[6], r[7], r[0] === "a"), r[0] === "A" && r[6] === a && r[7] === s || r[0] === "a" && r[6] === 0 && r[7] === 0) {
 						l = [
 							r[0] === "a" ? "l" : "L",
 							c[0],
@@ -1025,7 +1026,8 @@ var Qe = /* @__PURE__ */ o(((e, t) => {
 					s && (o[6] += r, o[7] += i), r = o[6] - o[6].toFixed(e), i = o[7] - o[7].toFixed(e), o[1] = +o[1].toFixed(e), o[2] = +o[2].toFixed(e), o[3] = +o[3].toFixed(e + 2), o[6] = +o[6].toFixed(e), o[7] = +o[7].toFixed(e);
 					return;
 				default:
-					a = o.length, s && (o[a - 2] += r, o[a - 1] += i), r = o[a - 2] - o[a - 2].toFixed(e), i = o[a - 1] - o[a - 1].toFixed(e), o.forEach(function(t, n) {
+					if (a = o.length, s) for (var c = 1; c < a; c++) o[c] += c % 2 ? r : i;
+					r = o[a - 2] - o[a - 2].toFixed(e), i = o[a - 1] - o[a - 1].toFixed(e), o.forEach(function(t, n) {
 						n && (o[n] = +o[n].toFixed(e));
 					});
 					return;
@@ -1087,14 +1089,15 @@ var Qe = /* @__PURE__ */ o(((e, t) => {
 			}
 		}, !0), this;
 	}, s.prototype.unarc = function() {
-		return this.iterate(function(e, t, n, r) {
-			var i, o, s, c = [], l = e[0];
-			return l !== "A" && l !== "a" ? null : (l === "a" ? (o = n + e[6], s = r + e[7]) : (o = e[6], s = e[7]), i = a(n, r, o, s, e[4], e[5], e[1], e[2], e[3]), i.length === 0 ? [[
-				e[0] === "a" ? "l" : "L",
-				e[6],
-				e[7]
-			]] : (i.forEach(function(e) {
-				c.push([
+		var e = this.segments;
+		return this.iterate(function(t, n, r, i) {
+			var o, s, c, l = [], u = t[0], d;
+			return u !== "A" && u !== "a" ? null : (u === "a" ? (s = r + t[6], c = i + t[7]) : (s = t[6], c = t[7]), o = a(r, i, s, c, t[4], t[5], t[1], t[2], t[3]), o.length === 0 ? [[
+				t[0] === "a" ? "l" : "L",
+				t[6],
+				t[7]
+			]] : (o.forEach(function(e) {
+				l.push([
 					"C",
 					e[2],
 					e[3],
@@ -1103,7 +1106,23 @@ var Qe = /* @__PURE__ */ o(((e, t) => {
 					e[6],
 					e[7]
 				]);
-			}), c));
+			}), n + 1 < e.length && (d = e[n + 1], d[0] === "S" ? e[n + 1] = [
+				"C",
+				s,
+				c,
+				d[1],
+				d[2],
+				d[3],
+				d[4]
+			] : d[0] === "s" && (e[n + 1] = [
+				"c",
+				0,
+				0,
+				d[1],
+				d[2],
+				d[3],
+				d[4]
+			])), l));
 		}), this;
 	}, s.prototype.unshort = function() {
 		var e = this.segments, t, n, r, i, a;
@@ -1126,23 +1145,23 @@ var Qe = /* @__PURE__ */ o(((e, t) => {
 			]));
 		}), this;
 	}, t.exports = s;
-})), it = /* @__PURE__ */ c((/* @__PURE__ */ o(((e, t) => {
-	t.exports = rt();
+})), at = /* @__PURE__ */ c((/* @__PURE__ */ o(((e, t) => {
+	t.exports = it();
 })))(), 1);
-function at(e, t, n, r) {
+function ot(e, t, n, r) {
 	let i = e.has(t) ? e.get(t) : r();
 	return e.delete(t), e.set(t, i), e.size > n && e.delete(e.keys().next().value), i;
 }
 // src/logo.ts
-function ot(e, t, n) {
-	return at(at(lt, e, st, () => /* @__PURE__ */ new Map()), `${t}|${n ?? ""}`, ct, () => mt(e, t, n));
+function st(e, t, n) {
+	return ot(ot(ut, e, ct, () => /* @__PURE__ */ new Map()), `${t}|${n ?? ""}`, lt, () => ht(e, t, n));
 }
-var st = 32, ct = 4, lt = /* @__PURE__ */ new Map();
-function ut(e) {
-	let { w: t, h: n } = ot(e, 1, 1);
+var ct = 32, lt = 4, ut = /* @__PURE__ */ new Map();
+function dt(e) {
+	let { w: t, h: n } = st(e, 1, 1);
 	return t / n;
 }
-function dt(e) {
+function ft(e) {
 	let t = [], n = (e, t) => e + 2 / 3 * (t - e);
 	return e.iterate((e, t, r, i) => {
 		if (e[0] !== "Q") return;
@@ -1160,24 +1179,24 @@ function dt(e) {
 		e[0] === "H" ? t.push(`L ${e[1]} ${i}`) : e[0] === "V" ? t.push(`L ${r} ${e[1]}`) : t.push(e.join(" "));
 	}), t.join(" ");
 }
-function ft(e) {
+function pt(e) {
 	return e.replace(/<!--[\s\S]*?-->|<(defs|clipPath|mask|symbol|pattern)\b[^>]*?(?:\/>|>[\s\S]*?<\/\1\s*>)/g, "");
 }
-function I(e, t) {
+function F(e, t) {
 	return e.match(RegExp(`\\s${t}\\s*=\\s*(["'])(.*?)\\1`, "s"))?.[2] ?? "";
 }
-function pt(e, t) {
-	let n = (e) => +I(t, e) || 0;
+function mt(e, t) {
+	let n = (e) => +F(t, e) || 0;
 	switch (e) {
 		case "path": {
-			let e = I(t, "d");
-			if (!e) throw Error(N("Logo path is missing d attribute"));
+			let e = F(t, "d");
+			if (!e) throw Error(M("Logo path is missing d attribute"));
 			return e;
 		}
 		case "rect": {
 			let e = n("x"), r = n("y"), i = n("width"), a = n("height");
 			if (!(i > 0 && a > 0)) return "";
-			let o = I(t, "rx"), s = I(t, "ry"), c = Math.min(+(o || s) || 0, i / 2), l = Math.min(+(s || o) || 0, a / 2);
+			let o = F(t, "rx"), s = F(t, "ry"), c = Math.min(+(o || s) || 0, i / 2), l = Math.min(+(s || o) || 0, a / 2);
 			if (!(c > 0 && l > 0)) return `M ${e} ${r} H ${e + i} V ${r + a} H ${e} Z`;
 			let u = `A ${c} ${l} 0 0 1`;
 			return `M ${e + c} ${r} H ${e + i - c} ${u} ${e + i} ${r + l} V ${r + a - l} ${u} ${e + i - c} ${r + a} H ${e + c} ${u} ${e} ${r + a - l} V ${r + l} ${u} ${e + c} ${r} Z`;
@@ -1191,38 +1210,38 @@ function pt(e, t) {
 		}
 		case "polygon":
 		case "polyline": {
-			let n = I(t, "points").trim();
+			let n = F(t, "points").trim();
 			return n ? `M ${n}${e === "polygon" ? " Z" : ""}` : "";
 		}
 		case "line": return `M ${n("x1")} ${n("y1")} L ${n("x2")} ${n("y2")}`;
-		default: throw Error(N("This SVG uses <{{name}}>, which we can't place. Convert it to plain paths (outline text, expand/unlink clones, remove embedded images), then export it again.", { name: e }));
+		default: throw Error(M("This SVG uses <{{name}}>, which we can't place. Convert it to plain paths (outline text, expand/unlink clones, remove embedded images), then export it again.", { name: e }));
 	}
 }
-function mt(e, t, n) {
+function ht(e, t, n) {
 	let r = [], i = [];
-	for (let t of ft(e).matchAll(/<\/g>|<(g|path|rect|circle|ellipse|polygon|polyline|line|use|text|image)\b[^>]*>/g)) {
+	for (let t of pt(e).matchAll(/<\/g>|<(g|path|rect|circle|ellipse|polygon|polyline|line|use|text|image)\b[^>]*>/g)) {
 		let [e, n] = t;
 		if (!n) r.pop();
-		else if (n === "g") e.endsWith("/>") || r.push(I(e, "transform"));
+		else if (n === "g") e.endsWith("/>") || r.push(F(e, "transform"));
 		else {
-			let t = pt(n, e);
+			let t = mt(n, e);
 			if (!t) continue;
-			let a = [...r, I(e, "transform")].join(" ").trim();
-			i.push((0, it.default)(t).transform(a).abs().unshort().unarc());
+			let a = [...r, F(e, "transform")].join(" ").trim();
+			i.push((0, at.default)(t).transform(a).abs().unshort().unarc());
 		}
 	}
-	if (i.length === 0) throw Error(N("Could not parse logo SVG paths"));
+	if (i.length === 0) throw Error(M("Could not parse logo SVG paths"));
 	if (n === void 0) {
-		let n = I(e.match(/<svg\b[^>]*>/)?.[0] ?? "", "viewBox").trim().split(/[\s,]+/), r = +n[2], a = +n[3];
-		if (!(r > 0 && a > 0)) throw Error(N("Could not parse logo SVG viewBox"));
+		let n = F(e.match(/<svg\b[^>]*>/)?.[0] ?? "", "viewBox").trim().split(/[\s,]+/), r = +n[2], a = +n[3];
+		if (!(r > 0 && a > 0)) throw Error(M("Could not parse logo SVG viewBox"));
 		let o = t / r;
 		return {
-			paths: i.map((e) => dt(e.scale(o))),
+			paths: i.map((e) => ft(e.scale(o))),
 			w: r * o,
 			h: a * o
 		};
 	}
-	let a = Infinity, o = Infinity, s = -Infinity, c = -Infinity;
+	let a = 1e400, o = 1e400, s = -1e400, c = -1e400;
 	for (let e of i) e.iterate((e) => {
 		let [t, ...n] = e;
 		if (t === "H") a = Math.min(a, n[0]), s = Math.max(s, n[0]);
@@ -1233,17 +1252,17 @@ function mt(e, t, n) {
 		}
 	});
 	let l = s - a, u = c - o;
-	if (!(l > 0 && u > 0)) throw Error(N("Logo SVG has no drawable extent"));
+	if (!(l > 0 && u > 0)) throw Error(M("Logo SVG has no drawable extent"));
 	let d = Math.min(t / l, n / u);
 	return {
-		paths: i.map((e) => dt(e.translate(-a, -o).scale(d))),
+		paths: i.map((e) => ft(e.translate(-a, -o).scale(d))),
 		w: l * d,
 		h: u * d
 	};
 }
 // node_modules/qrcode-generator/dist/qrcode.mjs
-var L = function(e, t) {
-	let n = e, r = ht[t], i = null, a = 0, o = null, s = [], c = {}, l = function(e, t) {
+var I = function(e, t) {
+	let n = e, r = gt[t], i = null, a = 0, o = null, s = [], c = {}, l = function(e, t) {
 		a = n * 4 + 17, i = function(e) {
 			let t = Array(e);
 			for (let n = 0; n < e; n += 1) {
@@ -1258,7 +1277,7 @@ var L = function(e, t) {
 		let e = 0, t = 0;
 		for (let n = 0; n < 8; n += 1) {
 			l(!0, n);
-			let r = B.getLostPoint(c);
+			let r = z.getLostPoint(c);
 			(n == 0 || e > r) && (e = r, t = n);
 		}
 		return t;
@@ -1266,13 +1285,13 @@ var L = function(e, t) {
 		for (let e = 8; e < a - 8; e += 1) i[e][6] ?? (i[e][6] = e % 2 == 0);
 		for (let e = 8; e < a - 8; e += 1) i[6][e] ?? (i[6][e] = e % 2 == 0);
 	}, p = function() {
-		let e = B.getPatternPosition(n);
+		let e = z.getPatternPosition(n);
 		for (let t = 0; t < e.length; t += 1) for (let n = 0; n < e.length; n += 1) {
 			let r = e[t], a = e[n];
 			if (i[r][a] == null) for (let e = -2; e <= 2; e += 1) for (let t = -2; t <= 2; t += 1) e == -2 || e == 2 || t == -2 || t == 2 || e == 0 && t == 0 ? i[r + e][a + t] = !0 : i[r + e][a + t] = !1;
 		}
 	}, m = function(e) {
-		let t = B.getBCHTypeNumber(n);
+		let t = z.getBCHTypeNumber(n);
 		for (let n = 0; n < 18; n += 1) {
 			let r = !e && (t >> n & 1) == 1;
 			i[Math.floor(n / 3)][n % 3 + a - 8 - 3] = r;
@@ -1282,7 +1301,7 @@ var L = function(e, t) {
 			i[n % 3 + a - 8 - 3][Math.floor(n / 3)] = r;
 		}
 	}, h = function(e, t) {
-		let n = r << 3 | t, o = B.getBCHTypeInfo(n);
+		let n = r << 3 | t, o = z.getBCHTypeInfo(n);
 		for (let t = 0; t < 15; t += 1) {
 			let n = !e && (o >> t & 1) == 1;
 			t < 6 ? i[t][8] = n : t < 8 ? i[t + 1][8] = n : i[a - 15 + t][8] = n;
@@ -1293,7 +1312,7 @@ var L = function(e, t) {
 		}
 		i[a - 8][8] = !e;
 	}, g = function(e, t) {
-		let n = -1, r = a - 1, o = 7, s = 0, c = B.getMaskFunction(t);
+		let n = -1, r = a - 1, o = 7, s = 0, c = z.getMaskFunction(t);
 		for (let t = a - 1; t > 0; t -= 2) for (t == 6 && --t;;) {
 			for (let n = 0; n < 2; n += 1) if (i[r][t - n] == null) {
 				let a = !1;
@@ -1311,7 +1330,7 @@ var L = function(e, t) {
 			r = Math.max(r, c), i = Math.max(i, l), a[s] = Array(c);
 			for (let t = 0; t < a[s].length; t += 1) a[s][t] = 255 & e.getBuffer()[t + n];
 			n += c;
-			let u = B.getErrorCorrectPolynomial(l), d = gt(a[s], u.getLength() - 1).mod(u);
+			let u = z.getErrorCorrectPolynomial(l), d = _t(a[s], u.getLength() - 1).mod(u);
 			o[s] = Array(u.getLength() - 1);
 			for (let e = 0; e < o[s].length; e += 1) {
 				let t = e + d.getLength() - o[s].length;
@@ -1325,10 +1344,10 @@ var L = function(e, t) {
 		for (let e = 0; e < i; e += 1) for (let n = 0; n < t.length; n += 1) e < o[n].length && (c[l] = o[n][e], l += 1);
 		return c;
 	}, v = function(e, t, n) {
-		let r = _t.getRSBlocks(e, t), i = vt();
+		let r = vt.getRSBlocks(e, t), i = yt();
 		for (let t = 0; t < n.length; t += 1) {
 			let r = n[t];
-			i.put(r.getMode(), 4), i.put(r.getLength(), B.getLengthInBits(r.getMode(), e)), r.write(i);
+			i.put(r.getMode(), 4), i.put(r.getLength(), z.getLengthInBits(r.getMode(), e)), r.write(i);
 		}
 		let a = 0;
 		for (let e = 0; e < r.length; e += 1) a += r[e].dataCount;
@@ -1342,16 +1361,16 @@ var L = function(e, t) {
 		let n = null;
 		switch (t) {
 			case "Numeric":
-				n = yt(e);
-				break;
-			case "Alphanumeric":
 				n = bt(e);
 				break;
-			case "Byte":
+			case "Alphanumeric":
 				n = xt(e);
 				break;
-			case "Kanji":
+			case "Byte":
 				n = St(e);
+				break;
+			case "Kanji":
+				n = Ct(e);
 				break;
 			default: throw "mode:" + t;
 		}
@@ -1365,10 +1384,10 @@ var L = function(e, t) {
 		if (n < 1) {
 			let e = 1;
 			for (; e < 40; e++) {
-				let t = _t.getRSBlocks(e, r), n = vt();
+				let t = vt.getRSBlocks(e, r), n = yt();
 				for (let t = 0; t < s.length; t++) {
 					let r = s[t];
-					n.put(r.getMode(), 4), n.put(r.getLength(), B.getLengthInBits(r.getMode(), e)), r.write(n);
+					n.put(r.getMode(), 4), n.put(r.getLength(), z.getLengthInBits(r.getMode(), e)), r.write(n);
 				}
 				let i = 0;
 				for (let e = 0; e < t.length; e++) i += t[e].dataCount;
@@ -1386,17 +1405,17 @@ var L = function(e, t) {
 			for (let r = 0; r < c.getModuleCount(); r += 1) n += "<td style=\"", n += " border-width: 0px; border-style: none;", n += " border-collapse: collapse;", n += " padding: 0px; margin: 0px;", n += " width: " + e + "px;", n += " height: " + e + "px;", n += " background-color: ", n += c.isDark(t, r) ? "#000000" : "#ffffff", n += ";", n += "\"/>";
 			n += "</tr>";
 		}
-		return n += "</tbody>", n += "</table>", n;
+		return n += "</tbody>", n += "</table>";
 	}, c.createSvgTag = function(e, t, n, r) {
 		let i = {};
 		typeof arguments[0] == "object" && (i = arguments[0], e = i.cellSize, t = i.margin, n = i.alt, r = i.title), e ||= 2, t = t === void 0 ? e * 4 : t, n = typeof n == "string" ? { text: n } : n || {}, n.text = n.text || null, n.id = n.text ? n.id || "qrcode-description" : null, r = typeof r == "string" ? { text: r } : r || {}, r.text = r.text || null, r.id = r.text ? r.id || "qrcode-title" : null;
 		let a = c.getModuleCount() * e + t * 2, o, s, l, u, d = "", f;
 		for (f = "l" + e + ",0 0," + e + " -" + e + ",0 0,-" + e + "z ", d += "<svg version=\"1.1\" xmlns=\"http://www.w3.org/2000/svg\"", d += i.scalable ? "" : " width=\"" + a + "px\" height=\"" + a + "px\"", d += " viewBox=\"0 0 " + a + " " + a + "\" ", d += " preserveAspectRatio=\"xMinYMin meet\"", d += r.text || n.text ? " role=\"img\" aria-labelledby=\"" + y([r.id, n.id].join(" ").trim()) + "\"" : "", d += ">", d += r.text ? "<title id=\"" + y(r.id) + "\">" + y(r.text) + "</title>" : "", d += n.text ? "<description id=\"" + y(n.id) + "\">" + y(n.text) + "</description>" : "", d += "<rect width=\"100%\" height=\"100%\" fill=\"white\" cx=\"0\" cy=\"0\"/>", d += "<path d=\"", l = 0; l < c.getModuleCount(); l += 1) for (u = l * e + t, o = 0; o < c.getModuleCount(); o += 1) c.isDark(l, o) && (s = o * e + t, d += "M" + s + "," + u + f);
-		return d += "\" stroke=\"transparent\" fill=\"black\"/>", d += "</svg>", d;
+		return d += "\" stroke=\"transparent\" fill=\"black\"/>", d += "</svg>";
 	}, c.createDataURL = function(e, t) {
 		e ||= 2, t = t === void 0 ? e * 4 : t;
 		let n = c.getModuleCount() * e + t * 2, r = t, i = n - t;
-		return Dt(n, n, function(t, n) {
+		return Ot(n, n, function(t, n) {
 			if (r <= t && t < i && r <= n && n < i) {
 				let i = Math.floor((t - r) / e), a = Math.floor((n - r) / e);
 				return +!c.isDark(a, i);
@@ -1406,7 +1425,7 @@ var L = function(e, t) {
 	}, c.createImgTag = function(e, t, n) {
 		e ||= 2, t = t === void 0 ? e * 4 : t;
 		let r = c.getModuleCount() * e + t * 2, i = "";
-		return i += "<img", i += " src=\"", i += c.createDataURL(e, t), i += "\"", i += " width=\"", i += r, i += "\"", i += " height=\"", i += r, i += "\"", n && (i += " alt=\"", i += y(n), i += "\""), i += "/>", i;
+		return i += "<img", i += " src=\"", i += c.createDataURL(e, t), i += "\"", i += " width=\"", i += r, i += "\"", i += " height=\"", i += r, i += "\"", n && (i += " alt=\"", i += y(n), i += "\""), i += "/>";
 	};
 	let y = function(e) {
 		let t = "";
@@ -1431,7 +1450,7 @@ var L = function(e, t) {
 		return t;
 	}, b = function(e) {
 		e = e === void 0 ? 2 : e;
-		let t = c.getModuleCount() * 1 + e * 2, n = e, r = t - e, i, a, o, s, l, u = {
+		let t = +c.getModuleCount() + e * 2, n = e, r = t - e, i, a, o, s, l, u = {
 			"██": "█",
 			"█ ": "▀",
 			" █": "▄",
@@ -1463,16 +1482,16 @@ var L = function(e, t) {
 		for (let r = 0; r < n; r++) for (let i = 0; i < n; i++) e.fillStyle = c.isDark(r, i) ? "black" : "white", e.fillRect(i * t, r * t, t, t);
 	}, c;
 };
-L.stringToBytes = function(e) {
+I.stringToBytes = function(e) {
 	let t = [];
 	for (let n = 0; n < e.length; n += 1) {
 		let r = e.charCodeAt(n);
 		t.push(r & 255);
 	}
 	return t;
-}, L.createStringToBytes = function(e, t) {
+}, I.createStringToBytes = function(e, t) {
 	let n = function() {
-		let n = Tt(e), r = function() {
+		let n = Et(e), r = function() {
 			let e = n.read();
 			if (e == -1) throw "eof";
 			return e;
@@ -1499,17 +1518,17 @@ L.stringToBytes = function(e) {
 		return t;
 	};
 };
-var R = {
+var L = {
 	MODE_NUMBER: 1,
 	MODE_ALPHA_NUM: 2,
 	MODE_8BIT_BYTE: 4,
 	MODE_KANJI: 8
-}, ht = {
+}, gt = {
 	L: 1,
 	M: 0,
 	Q: 3,
 	H: 2
-}, z = {
+}, R = {
 	PATTERN000: 0,
 	PATTERN001: 1,
 	PATTERN010: 2,
@@ -1518,7 +1537,7 @@ var R = {
 	PATTERN101: 5,
 	PATTERN110: 6,
 	PATTERN111: 7
-}, B = function() {
+}, z = function() {
 	let e = [
 		[],
 		[6, 18],
@@ -1779,56 +1798,56 @@ var R = {
 		return e[t - 1];
 	}, r.getMaskFunction = function(e) {
 		switch (e) {
-			case z.PATTERN000: return function(e, t) {
+			case R.PATTERN000: return function(e, t) {
 				return (e + t) % 2 == 0;
 			};
-			case z.PATTERN001: return function(e, t) {
+			case R.PATTERN001: return function(e, t) {
 				return e % 2 == 0;
 			};
-			case z.PATTERN010: return function(e, t) {
+			case R.PATTERN010: return function(e, t) {
 				return t % 3 == 0;
 			};
-			case z.PATTERN011: return function(e, t) {
+			case R.PATTERN011: return function(e, t) {
 				return (e + t) % 3 == 0;
 			};
-			case z.PATTERN100: return function(e, t) {
+			case R.PATTERN100: return function(e, t) {
 				return (Math.floor(e / 2) + Math.floor(t / 3)) % 2 == 0;
 			};
-			case z.PATTERN101: return function(e, t) {
+			case R.PATTERN101: return function(e, t) {
 				return e * t % 2 + e * t % 3 == 0;
 			};
-			case z.PATTERN110: return function(e, t) {
+			case R.PATTERN110: return function(e, t) {
 				return (e * t % 2 + e * t % 3) % 2 == 0;
 			};
-			case z.PATTERN111: return function(e, t) {
+			case R.PATTERN111: return function(e, t) {
 				return (e * t % 3 + (e + t) % 2) % 2 == 0;
 			};
 			default: throw "bad maskPattern:" + e;
 		}
 	}, r.getErrorCorrectPolynomial = function(e) {
-		let t = gt([1], 0);
-		for (let n = 0; n < e; n += 1) t = t.multiply(gt([1, V.gexp(n)], 0));
+		let t = _t([1], 0);
+		for (let n = 0; n < e; n += 1) t = t.multiply(_t([1, B.gexp(n)], 0));
 		return t;
 	}, r.getLengthInBits = function(e, t) {
 		if (1 <= t && t < 10) switch (e) {
-			case R.MODE_NUMBER: return 10;
-			case R.MODE_ALPHA_NUM: return 9;
-			case R.MODE_8BIT_BYTE: return 8;
-			case R.MODE_KANJI: return 8;
+			case L.MODE_NUMBER: return 10;
+			case L.MODE_ALPHA_NUM: return 9;
+			case L.MODE_8BIT_BYTE:
+			case L.MODE_KANJI: return 8;
 			default: throw "mode:" + e;
 		}
 		else if (t < 27) switch (e) {
-			case R.MODE_NUMBER: return 12;
-			case R.MODE_ALPHA_NUM: return 11;
-			case R.MODE_8BIT_BYTE: return 16;
-			case R.MODE_KANJI: return 10;
+			case L.MODE_NUMBER: return 12;
+			case L.MODE_ALPHA_NUM: return 11;
+			case L.MODE_8BIT_BYTE: return 16;
+			case L.MODE_KANJI: return 10;
 			default: throw "mode:" + e;
 		}
 		else if (t < 41) switch (e) {
-			case R.MODE_NUMBER: return 14;
-			case R.MODE_ALPHA_NUM: return 13;
-			case R.MODE_8BIT_BYTE: return 16;
-			case R.MODE_KANJI: return 12;
+			case L.MODE_NUMBER: return 14;
+			case L.MODE_ALPHA_NUM: return 13;
+			case L.MODE_8BIT_BYTE: return 16;
+			case L.MODE_KANJI: return 12;
 			default: throw "mode:" + e;
 		}
 		else throw "type:" + t;
@@ -1848,9 +1867,9 @@ var R = {
 		let r = 0;
 		for (let n = 0; n < t; n += 1) for (let i = 0; i < t; i += 1) e.isDark(i, n) && (r += 1);
 		let i = Math.abs(100 * r / t / t - 50) / 5;
-		return n += i * 10, n;
+		return n += i * 10;
 	}, r;
-}(), V = function() {
+}(), B = function() {
 	let e = Array(256), t = Array(256);
 	for (let t = 0; t < 8; t += 1) e[t] = 1 << t;
 	for (let t = 8; t < 256; t += 1) e[t] = e[t - 4] ^ e[t - 5] ^ e[t - 6] ^ e[t - 8];
@@ -1864,7 +1883,7 @@ var R = {
 		for (; t >= 256;) t -= 255;
 		return e[t];
 	}, n;
-}(), gt = function(e, t) {
+}(), _t = function(e, t) {
 	if (e.length === void 0) throw e.length + "/" + t;
 	let n = function() {
 		let n = 0;
@@ -1879,16 +1898,16 @@ var R = {
 		return n.length;
 	}, r.multiply = function(e) {
 		let t = Array(r.getLength() + e.getLength() - 1);
-		for (let n = 0; n < r.getLength(); n += 1) for (let i = 0; i < e.getLength(); i += 1) t[n + i] ^= V.gexp(V.glog(r.getAt(n)) + V.glog(e.getAt(i)));
-		return gt(t, 0);
+		for (let n = 0; n < r.getLength(); n += 1) for (let i = 0; i < e.getLength(); i += 1) t[n + i] ^= B.gexp(B.glog(r.getAt(n)) + B.glog(e.getAt(i)));
+		return _t(t, 0);
 	}, r.mod = function(e) {
 		if (r.getLength() - e.getLength() < 0) return r;
-		let t = V.glog(r.getAt(0)) - V.glog(e.getAt(0)), n = Array(r.getLength());
+		let t = B.glog(r.getAt(0)) - B.glog(e.getAt(0)), n = Array(r.getLength());
 		for (let e = 0; e < r.getLength(); e += 1) n[e] = r.getAt(e);
-		for (let r = 0; r < e.getLength(); r += 1) n[r] ^= V.gexp(V.glog(e.getAt(r)) + t);
-		return gt(n, 0).mod(e);
+		for (let r = 0; r < e.getLength(); r += 1) n[r] ^= B.gexp(B.glog(e.getAt(r)) + t);
+		return _t(n, 0).mod(e);
 	}, r;
-}, _t = function() {
+}, vt = function() {
 	let e = [
 		[
 			1,
@@ -3079,10 +3098,10 @@ var R = {
 		return n.totalCount = e, n.dataCount = t, n;
 	}, n = {}, r = function(t, n) {
 		switch (n) {
-			case ht.L: return e[(t - 1) * 4 + 0];
-			case ht.M: return e[(t - 1) * 4 + 1];
-			case ht.Q: return e[(t - 1) * 4 + 2];
-			case ht.H: return e[(t - 1) * 4 + 3];
+			case gt.L: return e[(t - 1) * 4 + 0];
+			case gt.M: return e[(t - 1) * 4 + 1];
+			case gt.Q: return e[(t - 1) * 4 + 2];
+			case gt.H: return e[(t - 1) * 4 + 3];
 			default: return;
 		}
 	};
@@ -3096,7 +3115,7 @@ var R = {
 		}
 		return o;
 	}, n;
-}(), vt = function() {
+}(), yt = function() {
 	let e = [], t = 0, n = {};
 	return n.getBuffer = function() {
 		return e;
@@ -3111,8 +3130,8 @@ var R = {
 		let r = Math.floor(t / 8);
 		e.length <= r && e.push(0), n && (e[r] |= 128 >>> t % 8), t += 1;
 	}, n;
-}, yt = function(e) {
-	let t = R.MODE_NUMBER, n = e, r = {};
+}, bt = function(e) {
+	let t = L.MODE_NUMBER, n = e, r = {};
 	r.getMode = function() {
 		return t;
 	}, r.getLength = function(e) {
@@ -3131,8 +3150,8 @@ var R = {
 		throw "illegal char :" + e;
 	};
 	return r;
-}, bt = function(e) {
-	let t = R.MODE_ALPHA_NUM, n = e, r = {};
+}, xt = function(e) {
+	let t = L.MODE_ALPHA_NUM, n = e, r = {};
 	r.getMode = function() {
 		return t;
 	}, r.getLength = function(e) {
@@ -3159,8 +3178,8 @@ var R = {
 		}
 	};
 	return r;
-}, xt = function(e) {
-	let t = R.MODE_8BIT_BYTE, n = L.stringToBytes(e), r = {};
+}, St = function(e) {
+	let t = L.MODE_8BIT_BYTE, n = I.stringToBytes(e), r = {};
 	return r.getMode = function() {
 		return t;
 	}, r.getLength = function(e) {
@@ -3168,8 +3187,8 @@ var R = {
 	}, r.write = function(e) {
 		for (let t = 0; t < n.length; t += 1) e.put(n[t], 8);
 	}, r;
-}, St = function(e) {
-	let t = R.MODE_KANJI, n = L.stringToBytes;
+}, Ct = function(e) {
+	let t = L.MODE_KANJI, n = I.stringToBytes;
 	(function(e, t) {
 		let r = n(e);
 		if (r.length != 2 || (r[0] << 8 | r[1]) != t) throw "sjis not supported.";
@@ -3190,7 +3209,7 @@ var R = {
 		}
 		if (n < t.length) throw "illegal char at " + (n + 1);
 	}, i;
-}, Ct = function() {
+}, wt = function() {
 	let e = [], t = {};
 	return t.writeByte = function(t) {
 		e.push(t & 255);
@@ -3207,9 +3226,9 @@ var R = {
 		let t = "";
 		t += "[";
 		for (let n = 0; n < e.length; n += 1) n > 0 && (t += ","), t += e[n];
-		return t += "]", t;
+		return t += "]";
 	}, t;
-}, wt = function() {
+}, Tt = function() {
 	let e = 0, t = 0, n = 0, r = "", i = {}, a = function(e) {
 		r += String.fromCharCode(o(e & 63));
 	}, o = function(e) {
@@ -3231,7 +3250,7 @@ var R = {
 	}, i.toString = function() {
 		return r;
 	}, i;
-}, Tt = function(e) {
+}, Et = function(e) {
 	let t = e, n = 0, r = 0, i = 0, a = {};
 	a.read = function() {
 		for (; i < 8;) {
@@ -3255,7 +3274,7 @@ var R = {
 		throw "c:" + e;
 	};
 	return a;
-}, Et = function(e, t) {
+}, Dt = function(e, t) {
 	let n = e, r = t, i = Array(e * t), a = {};
 	a.setPixel = function(e, t, r) {
 		i[t * n + e] = r;
@@ -3280,7 +3299,7 @@ var R = {
 		let t = 1 << e, n = (1 << e) + 1, r = e + 1, a = c();
 		for (let e = 0; e < t; e += 1) a.add(String.fromCharCode(e));
 		a.add(String.fromCharCode(t)), a.add(String.fromCharCode(n));
-		let s = Ct(), l = o(s);
+		let s = wt(), l = o(s);
 		l.write(t, r);
 		let u = 0, d = String.fromCharCode(i[u]);
 		for (u += 1; u < i.length;) {
@@ -3302,26 +3321,26 @@ var R = {
 		}, n;
 	};
 	return a;
-}, Dt = function(e, t, n) {
-	let r = Et(e, t);
+}, Ot = function(e, t, n) {
+	let r = Dt(e, t);
 	for (let i = 0; i < t; i += 1) for (let t = 0; t < e; t += 1) r.setPixel(t, i, n(t, i));
-	let i = Ct();
+	let i = wt();
 	r.write(i);
-	let a = wt(), o = i.toByteArray();
+	let a = Tt(), o = i.toByteArray();
 	for (let e = 0; e < o.length; e += 1) a.writeByte(o[e]);
 	return a.flush(), "data:image/gif;base64," + a;
 };
-L.stringToBytes;
+I.stringToBytes;
 // src/qr.ts
-function Ot(e) {
+function kt(e) {
 	return e.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 }
-var kt = 8, At = /* @__PURE__ */ new Map();
-function jt(e, t) {
+var At = 8, jt = /* @__PURE__ */ new Map();
+function Mt(e, t) {
 	let n = t?.style ?? "dots", r = t?.ecLevel ?? "L", i = t?.rotation ?? 0;
-	return e ? at(At, `${e}|${n}|${r}|${i}`, kt, () => {
-		let t = Ft(e, n, r);
-		return i === 90 ? Mt(t) : t;
+	return e ? ot(jt, `${e}|${n}|${r}|${i}`, At, () => {
+		let t = It(e, n, r);
+		return i === 90 ? Nt(t) : t;
 	}) : {
 		count: 0,
 		dots: [],
@@ -3330,7 +3349,7 @@ function jt(e, t) {
 		style: n
 	};
 }
-function Mt(e) {
+function Nt(e) {
 	let t = e.moduleSize;
 	return {
 		...e,
@@ -3348,12 +3367,12 @@ function Mt(e) {
 		}))
 	};
 }
-var Nt = new TextEncoder();
-function Pt(e) {
-	return String.fromCharCode(...Nt.encode(e));
+var Pt = new TextEncoder();
+function Ft(e) {
+	return String.fromCharCode(...Pt.encode(e));
 }
-function Ft(e, t, n) {
-	let r = L(0, n), i = Pt(e);
+function It(e, t, n) {
+	let r = I(0, n), i = Ft(e);
 	r.addData(i);
 	try {
 		r.make();
@@ -3403,34 +3422,34 @@ function Ft(e, t, n) {
 		style: t
 	};
 }
-function It(e, t, n, r = !1) {
+function Lt(e, t, n, r = !1) {
 	let i = +!r;
 	return `M ${e - n} ${t} a ${n} ${n} 0 1 ${i} ${2 * n} 0 a ${n} ${n} 0 1 ${i} ${-2 * n} 0 Z`;
 }
-function Lt(e, t, n, r, i) {
+function Rt(e, t, n, r, i) {
 	let a = e - r, o = t - r, s = n + 2 * r;
 	if (i <= 0) return `M ${a} ${o} h ${s} v ${s} h ${-s} Z`;
 	let c = Math.min(i, s / 2);
 	return `M ${a + c} ${o} h ${s - 2 * c} a ${c} ${c} 0 0 1 ${c} ${c} v ${s - 2 * c} a ${c} ${c} 0 0 1 ${-c} ${c} h ${-(s - 2 * c)} a ${c} ${c} 0 0 1 ${-c} ${-c} v ${-(s - 2 * c)} a ${c} ${c} 0 0 1 ${c} ${-c} Z`;
 }
-function Rt(e, t, n = 0) {
+function zt(e, t, n = 0) {
 	let r = [], i = e.moduleSize * t;
 	if (e.squares) {
 		let a = e.style === "rounded" ? .25 * i : 0;
-		for (let o of e.squares) r.push(Lt(o.x * t, o.y * t, i, n, a));
+		for (let o of e.squares) r.push(Rt(o.x * t, o.y * t, i, n, a));
 		return r.join(" ");
 	}
-	for (let a of e.dots) r.push(It(a.cx * t, a.cy * t, i * .5 * .92 + n));
-	for (let a of e.finders) r.push(It(a.cx * t, a.cy * t, 3.5 * i * .95 + n)), r.push(It(a.cx * t, a.cy * t, 2.3 * i - n, !0)), r.push(It(a.cx * t, a.cy * t, 1.4 * i + n));
+	for (let a of e.dots) r.push(Lt(a.cx * t, a.cy * t, i * .5 * .92 + n));
+	for (let a of e.finders) r.push(Lt(a.cx * t, a.cy * t, 3.5 * i * .95 + n)), r.push(Lt(a.cx * t, a.cy * t, 2.3 * i - n, !0)), r.push(Lt(a.cx * t, a.cy * t, 1.4 * i + n));
 	return r.join(" ");
 }
-var zt = /* @__PURE__ */ new WeakMap();
-function Bt(e, t, n = 0) {
-	let r = zt.get(e);
-	return r || zt.set(e, r = /* @__PURE__ */ new Map()), at(r, `${t}|${n}`, 2, () => [Rt(e, t, n)]);
+var Bt = /* @__PURE__ */ new WeakMap();
+function Vt(e, t, n = 0) {
+	let r = Bt.get(e);
+	return r || Bt.set(e, r = /* @__PURE__ */ new Map()), ot(r, `${t}|${n}`, 2, () => [zt(e, t, n)]);
 }
 // src/upc.ts
-var Vt = [
+var Ht = [
 	"0001101",
 	"0011001",
 	"0010011",
@@ -3442,7 +3461,7 @@ var Vt = [
 	"0110111",
 	"0001011"
 ];
-function Ht(e) {
+function Ut(e) {
 	let t = 0, n = 0;
 	for (let r = 0; r < 11; r++) {
 		let i = e.charCodeAt(r) - 48;
@@ -3450,24 +3469,24 @@ function Ht(e) {
 	}
 	return (10 - (t * 3 + n) % 10) % 10;
 }
-var Ut = (e) => e.replace(/[\s-]/g, "");
-function Wt(e) {
-	let t = Ut(e);
+var Wt = (e) => e.replace(/[\s-]/g, "");
+function Gt(e) {
+	let t = Wt(e);
 	if (!/^\d{12}$/.test(t)) return {
 		ok: !1,
-		error: N("{{value}} is not a valid UPC-A code (12 digits).", { value: `"${e}"` })
+		error: M("{{value}} is not a valid UPC-A code (12 digits).", { value: `"${e}"` })
 	};
-	let n = Ht(t.slice(0, 11));
+	let n = Ut(t.slice(0, 11));
 	return n === +t[11] ? { ok: !0 } : {
 		ok: !1,
-		error: N("UPC-A check digit does not match: check digit should be {{check}}.", { check: n })
+		error: M("UPC-A check digit does not match: check digit should be {{check}}.", { check: n })
 	};
 }
-function Gt(e) {
+function Kt(e) {
 	let t = "101";
-	for (let n = 0; n < 6; n++) t += Vt[e.charCodeAt(n) - 48];
+	for (let n = 0; n < 6; n++) t += Ht[e.charCodeAt(n) - 48];
 	t += "01010";
-	for (let n = 6; n < 12; n++) t += [...Vt[e.charCodeAt(n) - 48]].map((e) => e === "0" ? "1" : "0").join("");
+	for (let n = 6; n < 12; n++) t += [...Ht[e.charCodeAt(n) - 48]].map((e) => e === "0" ? "1" : "0").join("");
 	return t += "101", {
 		modules: t,
 		guards: [
@@ -3477,7 +3496,7 @@ function Gt(e) {
 		]
 	};
 }
-var Kt = [
+var qt = [
 	"LLLLLL",
 	"LLGLGG",
 	"LLGGLG",
@@ -3488,29 +3507,29 @@ var Kt = [
 	"LGLGLG",
 	"LGLGGL",
 	"LGGLGL"
-], qt = (e) => [...e].map((e) => e === "0" ? "1" : "0").join(""), Jt = (e) => qt([...e].reverse().join(""));
-function Yt(e) {
+], Jt = (e) => [...e].map((e) => e === "0" ? "1" : "0").join(""), Yt = (e) => Jt([...e].reverse().join(""));
+function Xt(e) {
 	let t = 0;
 	for (let n = 0; n < 12; n++) t += (e.charCodeAt(n) - 48) * (n % 2 == 0 ? 1 : 3);
 	return (10 - t % 10) % 10;
 }
-function Xt(e) {
-	return /^\d{13}$/.test(e) ? Yt(e.slice(0, 12)) === +e[12] ? { ok: !0 } : {
+function Zt(e) {
+	return /^\d{13}$/.test(e) ? Xt(e.slice(0, 12)) === +e[12] ? { ok: !0 } : {
 		ok: !1,
-		error: N("EAN-13 check digit does not match.")
+		error: M("EAN-13 check digit does not match.")
 	} : {
 		ok: !1,
-		error: N("{{value}} is not a valid EAN-13 code (13 digits).", { value: `"${e}"` })
+		error: M("{{value}} is not a valid EAN-13 code (13 digits).", { value: `"${e}"` })
 	};
 }
-function Zt(e) {
-	let t = Kt[e.charCodeAt(0) - 48], n = "101";
+function Qt(e) {
+	let t = qt[e.charCodeAt(0) - 48], n = "101";
 	for (let r = 1; r <= 6; r++) {
-		let i = Vt[e.charCodeAt(r) - 48];
-		n += t[r - 1] === "L" ? i : Jt(i);
+		let i = Ht[e.charCodeAt(r) - 48];
+		n += t[r - 1] === "L" ? i : Yt(i);
 	}
 	n += "01010";
-	for (let t = 7; t < 13; t++) n += qt(Vt[e.charCodeAt(t) - 48]);
+	for (let t = 7; t < 13; t++) n += Jt(Ht[e.charCodeAt(t) - 48]);
 	return n += "101", {
 		modules: n,
 		guards: [
@@ -3521,47 +3540,47 @@ function Zt(e) {
 	};
 }
 // src/code128.ts
-var Qt = /* @__PURE__ */ "212222.222122.222221.121223.121322.131222.122213.122312.132212.221213.221312.231212.112232.122132.122231.113222.123122.123221.223211.221132.221231.213212.223112.312131.311222.321122.321221.312212.322112.322211.212123.212321.232121.111323.131123.131321.112313.132113.132311.211313.231113.231311.112133.112331.132131.113123.113321.133121.313121.211331.231131.213113.213311.213131.311123.311321.331121.312113.312311.332111.314111.221411.431111.111224.111422.121124.121421.141122.141221.112214.112412.122114.122411.142112.142211.241211.221114.413111.241112.134111.111242.121142.121241.114212.124112.124211.411212.421112.421211.212141.214121.412121.111143.111341.131141.114113.114311.411113.411311.113141.114131.311141.411131.211412.211214.211232.233111".split("."), $t = "2331112", en = 104, tn = 105, nn = (e) => [...e].map((e, t) => (t % 2 == 0 ? "1" : "0").repeat(+e)).join("");
-function rn(e) {
+var $t = /* @__PURE__ */ "212222.222122.222221.121223.121322.131222.122213.122312.132212.221213.221312.231212.112232.122132.122231.113222.123122.123221.223211.221132.221231.213212.223112.312131.311222.321122.321221.312212.322112.322211.212123.212321.232121.111323.131123.131321.112313.132113.132311.211313.231113.231311.112133.112331.132131.113123.113321.133121.313121.211331.231131.213113.213311.213131.311123.311321.331121.312113.312311.332111.314111.221411.431111.111224.111422.121124.121421.141122.141221.112214.112412.122114.122411.142112.142211.241211.221114.413111.241112.134111.111242.121142.121241.114212.124112.124211.411212.421112.421211.212141.214121.412121.111143.111341.131141.114113.114311.411113.411311.113141.114131.311141.411131.211412.211214.211232.233111".split("."), en = "2331112", tn = 104, nn = 105, rn = (e) => [...e].map((e, t) => (t % 2 == 0 ? "1" : "0").repeat(+e)).join("");
+function an(e) {
 	return e.length === 0 ? {
 		ok: !1,
-		error: N("Code 128 value is empty.")
+		error: M("Code 128 value is empty.")
 	} : /^[\x20-\x7e]+$/.test(e) ? { ok: !0 } : {
 		ok: !1,
-		error: N("Code 128 supports printable ASCII only.")
+		error: M("Code 128 supports printable ASCII only.")
 	};
 }
-function an(e) {
-	let t = /^(\d\d)+$/.test(e), n = [t ? tn : en];
+function on(e) {
+	let t = /^(\d\d)+$/.test(e), n = [t ? nn : tn];
 	if (t) for (let t = 0; t < e.length; t += 2) n.push(+e.slice(t, t + 2));
 	else for (let t of e) n.push(t.charCodeAt(0) - 32);
 	let r = n[0];
 	for (let e = 1; e < n.length; e++) r += e * n[e];
 	return n.push(r % 103), {
-		modules: n.map((e) => nn(Qt[e])).join("") + nn($t),
+		modules: n.map((e) => rn($t[e])).join("") + rn(en),
 		guards: []
 	};
 }
 // src/barcode.ts
-function on(e, t) {
+function sn(e, t) {
+	switch (e) {
+		case "upc-a": return Kt(t);
+		case "ean-13": return Qt(t);
+		case "code-128": return on(t);
+	}
+}
+var cn = 10 / 15, ln = 4 / 15, un = 8, dn = 10;
+function fn(e) {
+	return e === "code-128" ? dn : un;
+}
+function pn(e, t) {
 	switch (e) {
 		case "upc-a": return Gt(t);
 		case "ean-13": return Zt(t);
 		case "code-128": return an(t);
 	}
 }
-var sn = 10 / 15, cn = 4 / 15, ln = 8, un = 10;
-function dn(e) {
-	return e === "code-128" ? un : ln;
-}
-function fn(e, t) {
-	switch (e) {
-		case "upc-a": return Wt(t);
-		case "ean-13": return Xt(t);
-		case "code-128": return rn(t);
-	}
-}
-function pn(e, t, n, r, i) {
+function mn(e, t, n, r, i) {
 	let a = (e, t, n) => ({
 		text: e,
 		x: 0,
@@ -3579,13 +3598,13 @@ function pn(e, t, n, r, i) {
 	];
 }
 // src/planLayers.ts
-var mn = (e, t) => t === "art" ? e.role === "background" : e.role === "mask", hn = {
+var hn = (e, t) => t === "art" ? e.role === "background" : e.role === "mask", gn = {
 	base: "regular",
 	bold: "semibold"
-}, gn = (e) => e.faces ?? hn, H = ie, _n = A, vn = (e) => e.kind === "text" && !!e.placeholder && e.lines.every((e) => !he(e.text).trim());
-function yn(e) {
+}, _n = (e) => e.faces ?? gn, V = ae, vn = k, yn = (e) => e.kind === "text" && !!e.placeholder && e.lines.every((e) => !ge(e.text).trim());
+function bn(e) {
 	let t = e.style, n = e.lines;
-	return vn(e) && (n = [{
+	return yn(e) && (n = [{
 		...n[0] ?? {
 			fill: t.fill,
 			layer: t.layer
@@ -3602,7 +3621,7 @@ function yn(e) {
 		...n,
 		fill: t.fill,
 		layer: n.layer === "white" ? "white" : t.layer,
-		text: he(Le(e) ? n.text.toUpperCase() : n.text),
+		text: ge(Re(e) ? n.text.toUpperCase() : n.text),
 		bold: !!n.bold || !!n.header,
 		stroke: t.stroke,
 		strokeLayer: t.strokeLayer,
@@ -3610,7 +3629,7 @@ function yn(e) {
 		letterSpacing: t.letterSpacing
 	}));
 }
-function bn(e, t, n) {
+function xn(e, t, n) {
 	return n === void 0 ? e.map((e) => ({
 		...e,
 		paragraphEnd: !0
@@ -3620,7 +3639,7 @@ function bn(e, t, n) {
 			paragraphEnd: !0
 		}];
 		let r = [], i = "";
-		for (let a of ge(e.text)) {
+		for (let a of _e(e.text)) {
 			let o = i ? `${i} ${a}` : a;
 			i && t({
 				...e,
@@ -3637,8 +3656,8 @@ function bn(e, t, n) {
 		}), r;
 	});
 }
-function xn(e, t, n, r, i, a, o) {
-	let s = me(t), c = t.letterSpacing ?? 0, l = oe(s, (e) => n(e.text, o, r(e)), c), u = Ce(t), d = i;
+function Sn(e, t, n, r, i, a, o) {
+	let s = he(t), c = t.letterSpacing ?? 0, l = se(s, (e) => n(e.text, o, r(e)), c), u = we(t), d = i;
 	return s.map((t, n) => {
 		let i = {
 			kind: "text",
@@ -3658,8 +3677,8 @@ function xn(e, t, n, r, i, a, o) {
 		return d += l[n], i;
 	});
 }
-function Sn(e, t) {
-	let n = (n, r, i) => t(n, r, i, e.fontFamily), r = e.id, i = gn(e), a = (e) => e.bold ? i.bold : i.base, o = e.style.letterSpacing ?? 0, s = (t) => t.header ? e.size * (e.headerScale ?? 1) : e.size, c = (e) => se(me(e), (t) => n(t.text, s(e), a(t)), o), l = bn(yn(e), c, e.width), u = l.map(c), d = l.length, f = (e.leading ?? 1.2) * e.size, p = d ? s(l[0]) : e.size, m = d ? s(l[d - 1]) : e.size, h = e.width ?? (d ? Math.max(...u) : 0), g = d ? H * p + (d - 1) * f + _n * m : 0, _ = e.rotation === 90;
+function Cn(e, t) {
+	let n = (n, r, i) => t(n, r, i, e.fontFamily), r = e.id, i = _n(e), a = (e) => e.bold ? i.bold : i.base, o = e.style.letterSpacing ?? 0, s = (t) => t.header ? e.size * (e.headerScale ?? 1) : e.size, c = (e) => ce(he(e), (t) => n(t.text, s(e), a(t)), o), l = xn(bn(e), c, e.width), u = l.map(c), d = l.length, f = (e.leading ?? 1.2) * e.size, p = d ? s(l[0]) : e.size, m = d ? s(l[d - 1]) : e.size, h = e.width ?? (d ? Math.max(...u) : 0), g = d ? V * p + (d - 1) * f + vn * m : 0, _ = e.rotation === 90;
 	return {
 		size: _ ? {
 			w: g,
@@ -3673,34 +3692,34 @@ function Sn(e, t) {
 			return l.forEach((l, d) => {
 				let m = s(l), g = u[d], v = e.align === "justify" && !l.paragraphEnd && l.text.includes(" ");
 				if (_) {
-					let a = t.x + H * p + d * f, s = t.y + t.h, c = {
+					let a = t.x + V * p + d * f, s = t.y + t.h, c = {
 						x: a,
 						size: m,
 						base: i.base,
 						boldFace: i.bold
 					};
-					if (v) o.push(...Te(r, l, l.text, n, {
+					if (v) o.push(...Ee(r, l, l.text, n, {
 						...c,
 						yStart: s,
 						maxLen: h
 					}));
 					else {
 						let i = e.align === "center" ? s - (h - g) / 2 : e.align === "right" ? t.y + g : s;
-						o.push(...we(r, l, l.text, n, {
+						o.push(...Te(r, l, l.text, n, {
 							...c,
 							yStart: i
 						}));
 					}
 					return;
 				}
-				let y = t.y + H * p + d * f;
+				let y = t.y + V * p + d * f;
 				if (v) {
-					let e = ge(l.text), i = e.map((e) => c({
+					let e = _e(l.text), i = e.map((e) => c({
 						...l,
 						text: e
 					})), s = (t.w - i.reduce((e, t) => e + t, 0)) / (e.length - 1), u = t.x;
 					e.forEach((e, t) => {
-						o.push(...xn(r, {
+						o.push(...Sn(r, {
 							...l,
 							text: e
 						}, n, a, u, y, m)), u += i[t] + s;
@@ -3708,7 +3727,7 @@ function Sn(e, t) {
 					return;
 				}
 				let b = e.align === "center" ? t.x + (t.w - g) / 2 : e.align === "right" ? t.x + t.w - g : t.x;
-				o.push(...xn(r, l, n, a, b, y, m));
+				o.push(...Sn(r, l, n, a, b, y, m));
 			}), e.fontFamily ? o.map((t) => ({
 				...t,
 				fontFamily: e.fontFamily
@@ -3716,7 +3735,7 @@ function Sn(e, t) {
 		}
 	};
 }
-function Cn(e, t) {
+function wn(e, t) {
 	let n = e.id;
 	if (!e.asset) return null;
 	if (e.role === "background" || e.role === "mask") {
@@ -3739,12 +3758,12 @@ function Cn(e, t) {
 	}
 	let r = t.custom?.[e.asset];
 	if (!r) return null;
-	let i = e.w, a = e.h ?? e.w / r.aspect, o = (t, n) => t.x + Xe(e.anchor) * (t.w - n), s = {
+	let i = e.w, a = e.h ?? e.w / r.aspect, o = (t, n) => t.x + Ze(e.anchor) * (t.w - n), s = {
 		w: i,
 		h: a
 	};
 	if (r.art?.kind === "svg") {
-		let t = ot(r.art.svg, i, a);
+		let t = st(r.art.svg, i, a);
 		return {
 			size: s,
 			emit: (r) => [{
@@ -3755,7 +3774,7 @@ function Cn(e, t) {
 				y: r.y,
 				fill: e.style.fill,
 				layer: e.style.layer,
-				stroke: Ce(e.style)
+				stroke: we(e.style)
 			}]
 		};
 	}
@@ -3774,12 +3793,12 @@ function Cn(e, t) {
 		}]
 	};
 }
-function wn(e, t) {
-	if (!fn(e.symbology, e.value).ok) return null;
+function Tn(e, t) {
+	if (!pn(e.symbology, e.value).ok) return null;
 	let n = e.symbology === "upc-a" ? {
 		...e,
-		value: Ut(e.value)
-	} : e, r = n.id, { modules: i, guards: a } = on(n.symbology, n.value), o = (e) => a.some(([t, n]) => e >= t && e < n), s = n.moduleW, c = dn(n.symbology), l = n.showDigits ?? !0, u = n.h * sn, d = n.h * cn, f = n.h + (l ? d + u : 0), p = l ? n.h + u / 2 + d : n.h, m = (i.length + 2 * c) * s, h = n.rotation === 90, g = (e) => t(e, u, "regular"), _ = n.style, v = _.stroke && _.stroke !== "none" ? (_.strokeWidth ?? 15) * j : 0, y = [];
+		value: Wt(e.value)
+	} : e, r = n.id, { modules: i, guards: a } = sn(n.symbology, n.value), o = (e) => a.some(([t, n]) => e >= t && e < n), s = n.moduleW, c = fn(n.symbology), l = n.showDigits ?? !0, u = n.h * cn, d = n.h * ln, f = n.h + (l ? d + u : 0), p = l ? n.h + u / 2 + d : n.h, m = (i.length + 2 * c) * s, h = n.rotation === 90, g = (e) => t(e, u, "regular"), _ = n.style, v = _.stroke && _.stroke !== "none" ? (_.strokeWidth ?? 15) * A : 0, y = [];
 	for (let e = 0; e < i.length;) {
 		if (i[e] !== "1") {
 			e++;
@@ -3789,7 +3808,7 @@ function wn(e, t) {
 		for (; t < i.length && i[t] === "1" && o(t) === o(e);) t++;
 		y.push([e, t]), e = t;
 	}
-	let b = l ? pn(n.symbology, n.value, i.length, c, (e) => g(e) / s) : [], x = (e, t, n) => ({
+	let b = l ? mn(n.symbology, n.value, i.length, c, (e) => g(e) / s) : [], x = (e, t, n) => ({
 		kind: "barcode",
 		id: r,
 		geo: e,
@@ -3798,7 +3817,7 @@ function wn(e, t) {
 		fill: _.fill,
 		stroke: _.stroke ?? "none",
 		fillLayer: _.layer,
-		strokeLayer: ve(_),
+		strokeLayer: ye(_),
 		textSize: u,
 		digits: t,
 		footprint: n
@@ -3855,9 +3874,9 @@ function wn(e, t) {
 			}), d = a.digits.map((e) => {
 				let n = g(e.text);
 				return {
-					x: e.x - H * u,
+					x: e.x - V * u,
 					yTop: t - e.center * s - n / 2,
-					w: (H + _n) * u,
+					w: (V + vn) * u,
 					h: n
 				};
 			});
@@ -3888,17 +3907,17 @@ function wn(e, t) {
 				y: e.y + n.h + d + u,
 				w: g(t.text)
 			})), l = a.map((e) => ({
-				x: Se(e, !1),
-				yTop: e.y - H * u,
+				x: Ce(e, !1),
+				yTop: e.y - V * u,
 				w: e.w,
-				h: (H + _n) * u
+				h: (V + vn) * u
 			}));
 			return S(x(i, a, [...r, ...l]));
 		}
 	};
 }
-function Tn(e) {
-	let t = e.id, n = jt(e.value, {
+function En(e) {
+	let t = e.id, n = Mt(e.value, {
 		style: e.qrStyle,
 		ecLevel: e.ecLevel,
 		rotation: e.rotation
@@ -3920,48 +3939,48 @@ function Tn(e) {
 				id: t,
 				...a,
 				stroke: null,
-				paths: Bt(n, e.size, (r.strokeWidth ?? 15) * j),
+				paths: Vt(n, e.size, (r.strokeWidth ?? 15) * A),
 				fill: r.stroke,
-				layer: ve(r)
+				layer: ye(r)
 			}), o.push({
 				kind: "paths",
 				id: t,
 				...a,
 				stroke: null,
-				paths: Bt(n, e.size),
+				paths: Vt(n, e.size),
 				fill: r.fill,
 				layer: r.layer
 			}), o;
 		}
 	};
 }
-function En(e, t, n) {
+function Dn(e, t, n) {
 	switch (e.kind) {
-		case "text": return Sn(e, t);
-		case "image": return Cn(e, n);
-		case "barcode": return wn(e, t);
-		case "qr": return Tn(e);
+		case "text": return Cn(e, t);
+		case "image": return wn(e, n);
+		case "barcode": return Tn(e, t);
+		case "qr": return En(e);
 	}
 }
-var U;
-function Dn(e, t, n) {
-	if (U?.layers === e && U.m === t && U.assets === n) return U;
-	let r = new Map(e.map((e) => [e.id, En(e, t, n)]));
-	return U = {
+var On;
+function kn(e, t, n) {
+	if (On?.layers === e && On.m === t && On.assets === n) return On;
+	let r = new Map(e.map((e) => [e.id, Dn(e, t, n)]));
+	return On = {
 		layers: e,
 		m: t,
 		assets: n,
 		prepared: r,
-		boxes: Ze(e, (e) => r.get(e.id)?.size ?? {
+		boxes: Qe(e, (e) => r.get(e.id)?.size ?? {
 			w: 0,
 			h: 0
 		}, n.guides)
-	}, U;
+	};
 }
-function On(e, t, n, r = {}) {
-	let { prepared: i, boxes: a } = Dn(e, t, n), o = [];
+function An(e, t, n, r = {}) {
+	let { prepared: i, boxes: a } = kn(e, t, n), o = [];
 	for (let t of e) {
-		if (r.skip?.has(t.id) || r.output && vn(t)) continue;
+		if (r.skip?.has(t.id) || r.output && yn(t)) continue;
 		let e = i.get(t.id);
 		e && o.push(...e.emit(a.get(t.id)));
 	}
@@ -3970,73 +3989,73 @@ function On(e, t, n, r = {}) {
 		boxes: a
 	};
 }
-function kn(e, t, n, r = {}) {
-	return On(e, t, n, r).items;
+function jn(e, t, n, r = {}) {
+	return An(e, t, n, r).items;
 }
 // src/canvas/draw.ts
-var An = typeof document > "u" || "letterSpacing" in (document.createElement("canvas").getContext("2d") ?? {}), jn = /* @__PURE__ */ new WeakMap(), Mn = (e) => {
-	let t = jn.get(e);
-	return t || jn.set(e, t = e.map((e) => new Path2D(e))), t;
-}, Nn = /* @__PURE__ */ new WeakMap();
-function Pn(e, t, n, r) {
-	let i = `${t.x},${t.y},${t.w},${t.h},${n},${r}`, a = Nn.get(e);
+var Mn = typeof document > "u" || "letterSpacing" in (document.createElement("canvas").getContext("2d") ?? {}), Nn = /* @__PURE__ */ new WeakMap(), Pn = (e) => {
+	let t = Nn.get(e);
+	return t || Nn.set(e, t = e.map((e) => new Path2D(e))), t;
+}, Fn = /* @__PURE__ */ new WeakMap();
+function In(e, t, n, r) {
+	let i = `${t.x},${t.y},${t.w},${t.h},${n},${r}`, a = Fn.get(e);
 	if (!a || a.key !== i) {
 		let o = a?.canvas ?? document.createElement("canvas");
 		o.width = n, o.height = r;
 		let s = o.getContext("2d"), c = n / v.w;
-		s.setTransform(c, 0, 0, c, 0, 0), s.drawImage(e, t.x, t.y, t.w, t.h), Nn.set(e, a = {
+		s.setTransform(c, 0, 0, c, 0, 0), s.drawImage(e, t.x, t.y, t.w, t.h), Fn.set(e, a = {
 			key: i,
 			canvas: o
 		});
 	}
 	return a.canvas;
 }
-var Fn = (e) => e === "metallic" ? T : w, W = (e, t, n) => e === "art" ? k(t) : Fn(n), In = {
+var Ln = (e) => e === "metallic" ? T : w, H = (e, t, n) => e === "art" ? ie(t) : Ln(n), Rn = {
 	art: /* @__PURE__ */ new WeakMap(),
 	mask: /* @__PURE__ */ new WeakMap()
 };
-function Ln(e, t, n) {
-	let r = In[n], i = r.get(e);
+function zn(e, t, n) {
+	let r = Rn[n], i = r.get(e);
 	if (i?.fill === t) return i.canvas;
 	let a = i?.canvas ?? document.createElement("canvas");
 	a.width = e.width, a.height = e.height;
 	let o = a.getContext("2d");
-	return o.drawImage(e, 0, 0), o.globalCompositeOperation = "source-in", o.fillStyle = k(t), o.fillRect(0, 0, a.width, a.height), r.set(e, {
+	return o.drawImage(e, 0, 0), o.globalCompositeOperation = "source-in", o.fillStyle = ie(t), o.fillRect(0, 0, a.width, a.height), r.set(e, {
 		fill: t,
 		canvas: a
 	}), a;
 }
-function Rn(e, t, n, r, i) {
+function Bn(e, t, n, r, i) {
 	let a = e, o = a.canvas.width / v.w;
 	a.setTransform(o, 0, 0, o, 0, 0), a.lineJoin = "round", a.lineCap = "round", a.textAlign = "left", a.textBaseline = "alphabetic", a.fontKerning = "none", a.fillStyle = T, a.fillRect(0, 0, v.w, v.h);
 	let s = (e) => n.images?.[e] ?? null, c = t.some((e) => e.kind === "page" && e.role === "mask" && s(e.asset));
 	r === "mask" && !c && (a.fillStyle = w, a.fillRect(0, 0, v.w, v.h)), a.translate(h, h);
-	let l = (e) => xe(e, 1 / o);
-	for (let e of t) if (e.kind === "text") zn(a, e, r, i, l);
+	let l = (e) => Se(e, 1 / o);
+	for (let e of t) if (e.kind === "text") Vn(a, e, r, i, l);
 	else if (e.kind === "paths") {
 		a.save(), a.translate(e.x, e.y);
-		let t = Mn(e.paths);
+		let t = Pn(e.paths);
 		if (e.stroke) {
-			a.strokeStyle = W(r, e.stroke.fill, e.stroke.layer), a.lineWidth = 2 * e.stroke.w;
+			a.strokeStyle = H(r, e.stroke.fill, e.stroke.layer), a.lineWidth = 2 * e.stroke.w;
 			for (let e of t) a.stroke(e);
 		}
-		a.fillStyle = W(r, e.fill, e.layer);
+		a.fillStyle = H(r, e.fill, e.layer);
 		for (let e of t) a.fill(e);
 		a.restore();
 	} else if (e.kind === "page") {
-		let t = mn(e, r) ? s(e.asset) : null;
+		let t = hn(e, r) ? s(e.asset) : null;
 		if (!t) continue;
-		a.save(), typeof document > "u" ? (a.translate(-h, -h), a.drawImage(t, e.x, e.y, e.w, e.h)) : (a.setTransform(1, 0, 0, 1, 0, 0), a.drawImage(Pn(t, e, a.canvas.width, a.canvas.height), 0, 0)), a.restore();
+		a.save(), typeof document > "u" ? (a.translate(-h, -h), a.drawImage(t, e.x, e.y, e.w, e.h)) : (a.setTransform(1, 0, 0, 1, 0, 0), a.drawImage(In(t, e, a.canvas.width, a.canvas.height), 0, 0)), a.restore();
 	} else if (e.kind === "image") {
 		let t = e.asset ? s(e.asset) : null;
 		if (!t) continue;
 		let n = r === "art" ? e.tint : w;
-		a.drawImage(n ? Ln(t, n, r) : t, e.x, e.y, e.w, e.h);
-	} else Bn(a, e, r, i, l);
+		a.drawImage(n ? zn(t, n, r) : t, e.x, e.y, e.w, e.h);
+	} else Hn(a, e, r, i, l);
 }
-function zn(e, t, n, r, i) {
-	e.font = `${De[t.face]} ${t.size}px ${t.fontFamily ? Oe(t.fontFamily) : r}`, e.letterSpacing = `${t.tracking}px`;
-	let a = 0, o = !An && t.tracking ? [...t.text].map((n) => {
+function Vn(e, t, n, r, i) {
+	e.font = `${Oe[t.face]} ${t.size}px ${t.fontFamily ? ke(t.fontFamily) : r}`, e.letterSpacing = `${t.tracking}px`;
+	let a = 0, o = !Mn && t.tracking ? [...t.text].map((n) => {
 		let r = {
 			ch: n,
 			x: a
@@ -4047,23 +4066,23 @@ function zn(e, t, n, r, i) {
 		for (let t of o) e[n](t.ch, r + t.x, i);
 	};
 	if (e.save(), e.translate(t.x, t.y), t.rotated && e.rotate(-Math.PI / 2), t.stroke) {
-		e.fillStyle = e.strokeStyle = W(n, t.stroke.fill, t.stroke.layer);
+		e.fillStyle = e.strokeStyle = H(n, t.stroke.fill, t.stroke.layer);
 		for (let { dx: e, dy: n } of i(t.stroke.w)) s("fillText", e, n);
 		e.lineWidth = 2 * t.stroke.w, s("strokeText");
 	}
-	e.fillStyle = W(n, t.fill, t.layer), s("fillText"), e.restore(), e.letterSpacing = "0px";
+	e.fillStyle = H(n, t.fill, t.layer), s("fillText"), e.restore(), e.letterSpacing = "0px";
 }
-function Bn(e, t, n, r, i) {
+function Hn(e, t, n, r, i) {
 	let a = (n, r, i = []) => {
-		if (e.save(), e.translate(Se(n, t.rotated), n.y), t.rotated && e.rotate(-Math.PI / 2), r === "fill") e.fillText(n.text, 0, 0);
+		if (e.save(), e.translate(Ce(n, t.rotated), n.y), t.rotated && e.rotate(-Math.PI / 2), r === "fill") e.fillText(n.text, 0, 0);
 		else {
 			for (let { dx: t, dy: r } of i) e.fillText(n.text, t, r);
 			e.strokeText(n.text, 0, 0);
 		}
 		e.restore();
 	};
-	e.font = `${De.regular} ${t.textSize}px ${r}`, e.letterSpacing = "0px";
-	let o = t.geo.bars, s = W(n, t.stroke, t.strokeLayer), c = W(n, t.fill, t.fillLayer);
+	e.font = `${Oe.regular} ${t.textSize}px ${r}`, e.letterSpacing = "0px";
+	let o = t.geo.bars, s = H(n, t.stroke, t.strokeLayer), c = H(n, t.fill, t.fillLayer);
 	if (t.S > 0 && t.stroke !== "none") {
 		e.fillStyle = e.strokeStyle = s, e.lineWidth = 2 * t.S;
 		for (let t of o) e.strokeRect(t.x, t.yTop, t.w, t.h);
@@ -4075,7 +4094,7 @@ function Bn(e, t, n, r, i) {
 	for (let e of t.digits) a(e, "fill");
 }
 // src/model/convert.ts
-function Vn(e) {
+function Un(e) {
 	let t = e.physical.bleedIn * 72, n = e.physical.labelWidthIn * 72, r = e.physical.labelHeightIn * 72, i = e.guides;
 	return {
 		left: t + (i.left ?? 0),
@@ -4086,7 +4105,7 @@ function Vn(e) {
 	};
 }
 // node_modules/fflate/esm/browser.js
-var G = Uint8Array, K = Uint16Array, Hn = Int32Array, Un = new G([
+var U = Uint8Array, W = Uint16Array, Wn = Int32Array, Gn = new U([
 	0,
 	0,
 	0,
@@ -4119,7 +4138,7 @@ var G = Uint8Array, K = Uint16Array, Hn = Int32Array, Un = new G([
 	0,
 	0,
 	0
-]), Wn = new G([
+]), Kn = new U([
 	0,
 	0,
 	0,
@@ -4152,7 +4171,7 @@ var G = Uint8Array, K = Uint16Array, Hn = Int32Array, Un = new G([
 	13,
 	0,
 	0
-]), Gn = new G([
+]), qn = new U([
 	16,
 	17,
 	18,
@@ -4172,51 +4191,51 @@ var G = Uint8Array, K = Uint16Array, Hn = Int32Array, Un = new G([
 	14,
 	1,
 	15
-]), Kn = function(e, t) {
-	for (var n = new K(31), r = 0; r < 31; ++r) n[r] = t += 1 << e[r - 1];
-	for (var i = new Hn(n[30]), r = 1; r < 30; ++r) for (var a = n[r]; a < n[r + 1]; ++a) i[a] = a - n[r] << 5 | r;
+]), Jn = function(e, t) {
+	for (var n = new W(31), r = 0; r < 31; ++r) n[r] = t += 1 << e[r - 1];
+	for (var i = new Wn(n[30]), r = 1; r < 30; ++r) for (var a = n[r]; a < n[r + 1]; ++a) i[a] = a - n[r] << 5 | r;
 	return {
 		b: n,
 		r: i
 	};
-}, qn = Kn(Un, 2), Jn = qn.b, Yn = qn.r;
-Jn[28] = 258, Yn[258] = 28;
-var Xn = Kn(Wn, 0), Zn = Xn.b;
-Xn.r;
-for (var Qn = new K(32768), q = 0; q < 32768; ++q) {
-	var J = (q & 43690) >> 1 | (q & 21845) << 1;
-	J = (J & 52428) >> 2 | (J & 13107) << 2, J = (J & 61680) >> 4 | (J & 3855) << 4, Qn[q] = ((J & 65280) >> 8 | (J & 255) << 8) >> 1;
+}, Yn = Jn(Gn, 2), Xn = Yn.b, Zn = Yn.r;
+Xn[28] = 258, Zn[258] = 28;
+var Qn = Jn(Kn, 0), $n = Qn.b;
+Qn.r;
+for (var er = new W(32768), G = 0; G < 32768; ++G) {
+	var K = (G & 43690) >> 1 | (G & 21845) << 1;
+	K = (K & 52428) >> 2 | (K & 13107) << 2, K = (K & 61680) >> 4 | (K & 3855) << 4, er[G] = ((K & 65280) >> 8 | (K & 255) << 8) >> 1;
 }
-for (var $n = (function(e, t, n) {
-	for (var r = e.length, i = 0, a = new K(t); i < r; ++i) e[i] && ++a[e[i] - 1];
-	var o = new K(t);
+for (var tr = (function(e, t, n) {
+	for (var r = e.length, i = 0, a = new W(t); i < r; ++i) e[i] && ++a[e[i] - 1];
+	var o = new W(t);
 	for (i = 1; i < t; ++i) o[i] = o[i - 1] + a[i - 1] << 1;
 	var s;
 	if (n) {
-		s = new K(1 << t);
+		s = new W(1 << t);
 		var c = 15 - t;
-		for (i = 0; i < r; ++i) if (e[i]) for (var l = i << 4 | e[i], u = t - e[i], d = o[e[i] - 1]++ << u, f = d | (1 << u) - 1; d <= f; ++d) s[Qn[d] >> c] = l;
-	} else for (s = new K(r), i = 0; i < r; ++i) e[i] && (s[i] = Qn[o[e[i] - 1]++] >> 15 - e[i]);
+		for (i = 0; i < r; ++i) if (e[i]) for (var l = i << 4 | e[i], u = t - e[i], d = o[e[i] - 1]++ << u, f = d | (1 << u) - 1; d <= f; ++d) s[er[d] >> c] = l;
+	} else for (s = new W(r), i = 0; i < r; ++i) e[i] && (s[i] = er[o[e[i] - 1]++] >> 15 - e[i]);
 	return s;
-}), er = new G(288), q = 0; q < 144; ++q) er[q] = 8;
-for (var q = 144; q < 256; ++q) er[q] = 9;
-for (var q = 256; q < 280; ++q) er[q] = 7;
-for (var q = 280; q < 288; ++q) er[q] = 8;
-for (var tr = new G(32), q = 0; q < 32; ++q) tr[q] = 5;
-var nr = /*#__PURE__*/ $n(er, 9, 1), rr = /*#__PURE__*/ $n(tr, 5, 1), ir = function(e) {
+}), nr = new U(288), G = 0; G < 144; ++G) nr[G] = 8;
+for (var G = 144; G < 256; ++G) nr[G] = 9;
+for (var G = 256; G < 280; ++G) nr[G] = 7;
+for (var G = 280; G < 288; ++G) nr[G] = 8;
+for (var rr = new U(32), G = 0; G < 32; ++G) rr[G] = 5;
+var ir = /*#__PURE__*/ tr(nr, 9, 1), ar = /*#__PURE__*/ tr(rr, 5, 1), or = function(e) {
 	for (var t = e[0], n = 1; n < e.length; ++n) e[n] > t && (t = e[n]);
 	return t;
-}, Y = function(e, t, n) {
+}, q = function(e, t, n) {
 	var r = t / 8 | 0;
 	return (e[r] | e[r + 1] << 8) >> (t & 7) & n;
-}, ar = function(e, t) {
+}, sr = function(e, t) {
 	var n = t / 8 | 0;
 	return (e[n] | e[n + 1] << 8 | e[n + 2] << 16) >> (t & 7);
-}, or = function(e) {
+}, cr = function(e) {
 	return (e + 7) / 8 | 0;
-}, sr = function(e, t, n) {
-	return (t == null || t < 0) && (t = 0), (n == null || n > e.length) && (n = e.length), new G(e.subarray(t, n));
-}, cr = [
+}, lr = function(e, t, n) {
+	return (t == null || t < 0) && (t = 0), (n == null || n > e.length) && (n = e.length), new U(e.subarray(t, n));
+}, ur = [
 	"unexpected EOF",
 	"invalid block type",
 	"invalid length/literal",
@@ -4226,181 +4245,188 @@ var nr = /*#__PURE__*/ $n(er, 9, 1), rr = /*#__PURE__*/ $n(tr, 5, 1), ir = funct
 	,
 	"no callback",
 	"invalid UTF-8 data",
-	"extra field too long",
+	"invalid extra field",
 	"date not in range 1980-2099",
 	"filename too long",
 	"stream finishing",
-	"invalid zip data"
-], X = function(e, t, n) {
-	var r = Error(t || cr[e]);
-	if (r.code = e, Error.captureStackTrace && Error.captureStackTrace(r, X), !n) throw r;
+	"invalid zip data",
+	"comment too long"
+], J = function(e, t, n) {
+	var r = Error(t || ur[e]);
+	if (r.code = e, Error.captureStackTrace && Error.captureStackTrace(r, J), !n) throw r;
 	return r;
-}, lr = function(e, t, n, r) {
-	var i = e.length, a = r ? r.length : 0;
-	if (!i || t.f && !t.l) return n || new G(0);
-	var o = !n, s = o || t.i != 2, c = t.i;
-	o && (n = new G(i * 3));
-	var l = function(e) {
+}, dr = function(e, t, n, r) {
+	var i = e.length, a = r ? r.length : 0, o = i * 8, s = !n, c = t.i, l = s || c != 2, u = t.f || 0, d = t.p || 0, f = t.b || 0, p = t.l, m = t.d, h = t.m, g = t.n;
+	if (!i || u && !p) return s ? new U(0) : n.subarray(0, t.b || 0);
+	s && (n = new U(i * 3));
+	var _ = function(e) {
 		var t = n.length;
 		if (e > t) {
-			var r = new G(Math.max(t * 2, e));
+			var r = new U(Math.max(t * 2, e));
 			r.set(n), n = r;
 		}
-	}, u = t.f || 0, d = t.p || 0, f = t.b || 0, p = t.l, m = t.d, h = t.m, g = t.n, _ = i * 8;
+	};
 	do {
 		if (!p) {
-			u = Y(e, d, 1);
-			var v = Y(e, d + 1, 3);
+			u = q(e, d, 1);
+			var v = q(e, d + 1, 3);
 			if (d += 3, !v) {
-				var y = or(d) + 4, b = e[y - 4] | e[y - 3] << 8, x = y + b;
+				var y = cr(d) + 4, b = e[y - 4] | e[y - 3] << 8, x = y + b;
 				if (x > i) {
-					c && X(0);
+					c && J(0);
 					break;
 				}
-				s && l(f + b), n.set(e.subarray(y, x), f), t.b = f += b, t.p = d = x * 8, t.f = u;
+				l && _(f + b), n.set(e.subarray(y, Math.min(x, y + n.length - f)), f), t.b = f += b, t.p = d = x * 8, t.f = u;
 				continue;
 			}
-			if (v == 1) p = nr, m = rr, h = 9, g = 5;
+			if (v == 1) p = ir, m = ar, h = 9, g = 5;
 			else if (v == 2) {
-				var S = Y(e, d, 31) + 257, C = Y(e, d + 10, 15) + 4, w = S + Y(e, d + 5, 31) + 1;
+				var S = q(e, d, 31) + 257, C = q(e, d + 10, 15) + 4, w = S + q(e, d + 5, 31) + 1;
 				d += 14;
-				for (var T = new G(w), ee = new G(19), E = 0; E < C; ++E) ee[Gn[E]] = Y(e, d + E * 3, 7);
+				for (var T = new U(w), ee = new U(19), E = 0; E < C; ++E) ee[qn[E]] = q(e, d + E * 3, 7);
 				d += C * 3;
-				for (var D = ir(ee), te = (1 << D) - 1, ne = $n(ee, D, 1), E = 0; E < w;) {
-					var re = ne[Y(e, d, te)];
+				for (var D = or(ee), te = (1 << D) - 1, ne = tr(ee, D, 1), E = 0; E < w;) {
+					var re = ne[q(e, d, te)];
 					d += re & 15;
 					var y = re >> 4;
 					if (y < 16) T[E++] = y;
 					else {
-						var O = 0, k = 0;
-						for (y == 16 ? (k = 3 + Y(e, d, 3), d += 2, O = T[E - 1]) : y == 17 ? (k = 3 + Y(e, d, 7), d += 3) : y == 18 && (k = 11 + Y(e, d, 127), d += 7); k--;) T[E++] = O;
+						var O = 0, ie = 0;
+						for (y == 16 ? (ie = 3 + q(e, d, 3), d += 2, O = T[E - 1]) : y == 17 ? (ie = 3 + q(e, d, 7), d += 3) : y == 18 && (ie = 11 + q(e, d, 127), d += 7); ie--;) T[E++] = O;
 					}
 				}
-				var ie = T.subarray(0, S), A = T.subarray(S);
-				h = ir(ie), g = ir(A), p = $n(ie, h, 1), m = $n(A, g, 1);
-			} else X(1);
-			if (d > _) {
-				c && X(0);
+				var ae = T.subarray(0, S), k = T.subarray(S);
+				h = or(ae), g = or(k), p = tr(ae, h, 1), m = tr(k, g, 1);
+			} else J(1);
+			if (d > o) {
+				c && J(0);
 				break;
 			}
 		}
-		s && l(f + 131072);
-		for (var ae = (1 << h) - 1, oe = (1 << g) - 1, se = d;; se = d) {
-			var O = p[ar(e, d) & ae], j = O >> 4;
-			if (d += O & 15, d > _) {
-				c && X(0);
+		l && _(f + 131072);
+		for (var oe = (1 << h) - 1, se = (1 << g) - 1, ce = d;; ce = d) {
+			var O = p[sr(e, d) & oe], A = O >> 4;
+			if (d += O & 15, d > o) {
+				c && J(0);
 				break;
 			}
-			if (O || X(2), j < 256) n[f++] = j;
-			else if (j == 256) {
-				se = d, p = null;
+			if (O || J(2), A < 256) n[f++] = A;
+			else if (A == 256) {
+				ce = d, p = null;
 				break;
 			} else {
-				var M = j - 254;
-				if (j > 264) {
-					var E = j - 257, ce = Un[E];
-					M = Y(e, d, (1 << ce) - 1) + Jn[E], d += ce;
+				var j = A - 254;
+				if (A > 264) {
+					var E = A - 257, le = Gn[E];
+					j = q(e, d, (1 << le) - 1) + Xn[E], d += le;
 				}
-				var le = m[ar(e, d) & oe], ue = le >> 4;
-				le || X(3), d += le & 15;
-				var A = Zn[ue];
-				if (ue > 3) {
-					var ce = Wn[ue];
-					A += ar(e, d) & (1 << ce) - 1, d += ce;
+				var ue = m[sr(e, d) & se], de = ue >> 4;
+				ue || J(3), d += ue & 15;
+				var k = $n[de];
+				if (de > 3) {
+					var le = Kn[de];
+					k += sr(e, d) & (1 << le) - 1, d += le;
 				}
-				if (d > _) {
-					c && X(0);
+				if (d > o) {
+					c && J(0);
 					break;
 				}
-				s && l(f + 131072);
-				var de = f + M;
-				if (f < A) {
-					var fe = a - A, pe = Math.min(A, de);
-					for (fe + f < 0 && X(3); f < pe; ++f) n[f] = r[fe + f];
+				l && _(f + 131072);
+				var fe = f + j;
+				if (f < k) {
+					var pe = a - k, me = Math.min(k, fe);
+					for (pe + f < 0 && J(3); f < me; ++f) n[f] = r[pe + f];
 				}
-				for (; f < de; ++f) n[f] = n[f - A];
+				for (; f < fe; ++f) n[f] = n[f - k];
 			}
 		}
-		t.l = p, t.p = se, t.b = f, t.f = u, p && (u = 1, t.m = h, t.d = m, t.n = g);
-	} while (!u);
-	return f != n.length && o ? sr(n, 0, f) : n.subarray(0, f);
-}, ur = /*#__PURE__*/ new G(0), dr = function(e, t) {
+		t.l = p, t.p = ce, t.b = f, t.f = u, p && (u = 1, t.m = h, t.d = m, t.n = g);
+	} while (!u && (l || f < n.length));
+	return f != n.length && s ? lr(n, 0, f) : n.subarray(0, f);
+}, fr = /*#__PURE__*/ new U(0), pr = function(e, t) {
 	return e[t] | e[t + 1] << 8;
-}, fr = function(e, t) {
+}, Y = function(e, t) {
 	return (e[t] | e[t + 1] << 8 | e[t + 2] << 16 | e[t + 3] << 24) >>> 0;
-}, pr = function(e, t) {
-	return fr(e, t) + fr(e, t + 4) * 4294967296;
-}, mr = /* @__PURE__ */ function() {
+}, mr = function(e, t) {
+	return Y(e, t) + Y(e, t + 4) * 4294967296;
+}, hr = /* @__PURE__ */ function() {
 	function e(e, t) {
 		typeof e == "function" && (t = e, e = {}), this.ondata = t;
 		var n = e && e.dictionary && e.dictionary.subarray(-32768);
 		this.s = {
 			i: 0,
 			b: n ? n.length : 0
-		}, this.o = new G(32768), this.p = new G(0), n && this.o.set(n);
+		}, this.o = new U(32768), this.p = new U(0), n && this.o.set(n);
 	}
 	return e.prototype.e = function(e) {
-		if (this.ondata || X(5), this.d && X(4), !this.p.length) this.p = e;
+		if (this.ondata || J(5), this.d && J(4), !this.p.length) this.p = e;
 		else if (e.length) {
-			var t = new G(this.p.length + e.length);
+			var t = new U(this.p.length + e.length);
 			t.set(this.p), t.set(e, this.p.length), this.p = t;
 		}
 	}, e.prototype.c = function(e) {
 		this.s.i = +(this.d = e || !1);
-		var t = this.s.b, n = lr(this.p, this.s, this.o);
-		this.ondata(sr(n, t, this.s.b), this.d), this.o = sr(n, this.s.b - 32768), this.s.b = this.o.length, this.p = sr(this.p, this.s.p / 8 | 0), this.s.p &= 7;
+		var t = this.s.b, n = dr(this.p, this.s, this.o);
+		if (this.ondata(lr(n, t, this.s.b), this.d), this.o = new U(n.buffer, n.byteOffset), this.s.b > 262144) {
+			var r = this.o.subarray(this.s.b - 32768, this.s.b);
+			this.o.length > 0xfffff && (this.o = new U(524288)), this.o.set(r), this.s.b = 32768;
+		}
+		this.p = lr(this.p, this.s.p / 8 | 0), this.s.p &= 7;
 	}, e.prototype.push = function(e, t) {
 		this.e(e), this.c(t);
 	}, e;
-}(), hr = typeof TextDecoder < "u" && /*#__PURE__*/ new TextDecoder();
+}(), gr = typeof TextDecoder < "u" && /*#__PURE__*/ new TextDecoder();
 try {
-	hr.decode(ur, { stream: !0 });
+	gr.decode(fr, { stream: !0 });
 } catch {}
-var gr = function(e) {
+var _r = function(e) {
 	for (var t = "", n = 0;;) {
 		var r = e[n++], i = (r > 127) + (r > 223) + (r > 239);
 		if (n + i > e.length) return {
 			s: t,
-			r: sr(e, n - 1)
+			r: lr(e, n - 1)
 		};
 		i ? i == 3 ? (r = ((r & 15) << 18 | (e[n++] & 63) << 12 | (e[n++] & 63) << 6 | e[n++] & 63) - 65536, t += String.fromCharCode(55296 | r >> 10, 56320 | r & 1023)) : i & 1 ? t += String.fromCharCode((r & 31) << 6 | e[n++] & 63) : t += String.fromCharCode((r & 15) << 12 | (e[n++] & 63) << 6 | e[n++] & 63) : t += String.fromCharCode(r);
 	}
 };
-function _r(e, t) {
+function X(e, t) {
 	if (t) {
 		for (var n = "", r = 0; r < e.length; r += 16384) n += String.fromCharCode.apply(null, e.subarray(r, r + 16384));
 		return n;
 	}
-	if (hr) return hr.decode(e);
-	var i = gr(e), a = i.s, n = i.r;
-	return n.length && X(8), a;
+	if (gr) return gr.decode(e);
+	var i = _r(e), a = i.s, n = i.r;
+	return n.length && J(8), a;
 }
-var vr = function(e, t, n, r, i, a, o) {
-	var s = i == 4294967295, c = a == 4294967295, l = o == 4294967295, u = t + n, d = s + c + l;
-	if (r && d) {
-		for (; t + 4 < u; t += 4 + dr(e, t + 2)) if (dr(e, t) == 1) return [
-			s ? pr(e, t + 4 + 8 * c) : i,
-			c ? pr(e, t + 4) : a,
-			l ? pr(e, t + 4 + 8 * (c + s)) : o,
+var vr = function(e, t, n) {
+	return t ? X(e) : n ? n(e) : X(e, !0);
+}, yr = function(e) {
+	return new Date((e >> 25) + 1980, (e >> 21 & 15) - 1, e >> 16 & 31, e >> 11 & 31, e >> 5 & 63, (e & 31) << 1);
+}, br = function(e, t, n, r, i, a) {
+	var o = r == 0xffffffff, s = i == 0xffffffff, c = a == 0xffffffff, l = t + n;
+	if (o + s + c) {
+		for (; t + 4 < l; t += 4 + pr(e, t + 2)) if (pr(e, t) == 1) return [
+			o ? mr(e, t + 4 + 8 * s) : r,
+			s ? mr(e, t + 4) : i,
+			c ? mr(e, t + 4 + 8 * (s + o)) : a,
 			1
 		];
-		r < 2 && X(13);
 	}
 	return [
+		r,
 		i,
 		a,
-		o,
 		0
 	];
-}, yr = /* @__PURE__ */ function() {
+}, xr = /* @__PURE__ */ function() {
 	function e() {}
 	return e.prototype.push = function(e, t) {
 		this.ondata(null, e, t);
 	}, e.compression = 0, e;
-}(), br = /* @__PURE__ */ function() {
+}(), Sr = /* @__PURE__ */ function() {
 	function e() {
 		var e = this;
-		this.i = new mr(function(t, n) {
+		this.i = new hr(function(t, n) {
 			e.ondata(null, t, n);
 		});
 	}
@@ -4408,69 +4434,72 @@ var vr = function(e, t, n, r, i, a, o) {
 		try {
 			this.i.push(e, t);
 		} catch (e) {
-			this.ondata(e, null, t);
+			this.ondata(e, null, null);
 		}
 	}, e.compression = 8, e;
-}(), xr = /* @__PURE__ */ function() {
+}(), Cr = /* @__PURE__ */ function() {
 	function e(e) {
-		this.onfile = e, this.k = [], this.o = { 0: yr }, this.p = ur;
+		this.onfile = e, this.k = [[]], this.o = { 0: xr }, this.c = 0, this.p = fr;
 	}
 	return e.prototype.push = function(e, t) {
 		var n = this;
-		if (this.onfile || X(5), this.p || X(4), this.c > 0) {
+		for (this.onfile || J(5), this.p || J(4);;) if (this.c > 0) {
 			var r = Math.min(this.c, e.length), i = e.subarray(0, r);
-			if (this.c -= r, this.d ? this.d.push(i, !this.c) : this.k[0].push(i), e = e.subarray(r), e.length) return this.push(e, t);
+			if (this.c -= r, this.d ? this.d.push(i, !this.c) : this.k[0].push(i), e = e.subarray(r), !e.length) break;
 		} else {
 			var a = 0, o = 0, s = void 0, c = void 0;
-			this.p.length ? e.length ? (c = new G(this.p.length + e.length), c.set(this.p), c.set(e, this.p.length)) : c = this.p : c = e;
+			this.p.length ? e.length ? (c = new U(this.p.length + e.length), c.set(this.p), c.set(e, this.p.length)) : c = this.p : c = e;
 			for (var l = c.length, u = this.c, d = u && this.d, f = function() {
-				var e = fr(c, o);
+				var e = Y(c, o);
 				if (e == 67324752) {
 					a = 1, s = o, p.d = null, p.c = 0;
-					var t = dr(c, o + 6), r = dr(c, o + 8), i = t & 2048, d = t & 8, f = dr(c, o + 26), m = dr(c, o + 28);
+					var t = pr(c, o + 6), r = pr(c, o + 8), i = t & 2048, d = t & 8, f = pr(c, o + 26), m = pr(c, o + 28);
 					if (l > o + 30 + f + m) {
 						var h = [];
-						p.k.unshift(h), a = 2;
-						var g = fr(c, o + 18), _ = fr(c, o + 22), v = _r(c.subarray(o + 30, o += 30 + f), !i), y = vr(c, o, m, 2, g, _, 0), b = y[0], x = y[1], S = y[3];
-						d && (b = -1 - S), o += m, p.c = b;
-						var C, w = {
-							name: v,
+						p.k[1] = p.k[0], p.k[0] = h, a = 2;
+						var g = yr(Y(c, o + 10)), _ = Y(c, o + 18), v = Y(c, o + 22), y = vr(c.subarray(o + 30, o += 30 + f), i, p.filenameDecoder), b = br(c, o, m, _, v, 0), x = b[0], S = b[1], C = b[3];
+						d && (x = -1 - C), o += m, p.c = x;
+						var w, T = {
+							name: y,
 							compression: r,
+							mtime: g,
 							start: function() {
-								if (w.ondata || X(5), !b) w.ondata(null, ur, !0);
+								if (T.ondata || J(5), !x) T.ondata(null, fr, !0);
 								else {
 									var e = n.o[r];
-									e || w.ondata(X(14, "unknown compression type " + r, 1), null, !1), C = b < 0 ? new e(v) : new e(v, b, x), C.ondata = function(e, t, n) {
-										w.ondata(e, t, n);
+									e || T.ondata(J(14, "unknown compression type " + r, 1), null, null), w = x < 0 ? new e(y) : new e(y, x, S), w.ondata = function(e, t, n) {
+										T.ondata(e, t, n);
 									};
 									for (var t = 0, i = h; t < i.length; t++) {
 										var a = i[t];
-										C.push(a, !1);
+										w.push(a, !1);
 									}
-									n.k[0] == h && n.c ? n.d = C : C.push(ur, !0);
+									n.k[0] == h && n.c ? n.d = w : w.push(fr, !0);
 								}
 							},
 							terminate: function() {
-								C && C.terminate && C.terminate();
+								w && w.terminate && w.terminate();
 							}
 						};
-						b >= 0 && (w.size = b, w.originalSize = x), p.onfile(w);
+						x >= 0 && (T.size = x, T.originalSize = S), p.onfile(T);
 					}
 					return "break";
 				}
 				if (u) {
-					if (e == 134695760) return s = o += 12 + (u == -2 && 8), a = 3, p.c = 0, "break";
-					if (e == 33639248) return s = o -= 4, a = 3, p.c = 0, "break";
+					if (e == 0x8074b50) return s = o += 12 + (u == -2 && 8), a = 3, p.c = 0, "break";
+					if (e == 33639248) return s = o, a = 3, p.c = 0, "break";
 				}
 			}, p = this; o < l - 4 && f() !== "break"; ++o);
-			if (this.p = ur, u < 0) {
-				var m = a ? c.subarray(0, s - 12 - (u == -2 && 8) - (fr(c, s - 16) == 134695760 && 4)) : c.subarray(0, o);
+			if (this.p = fr, u < 0) {
+				var m = a ? c.subarray(0, s - 12 - (u == -2 && 8) - (Y(c, s - 16) == 0x8074b50 && 4)) : c.subarray(0, o);
 				d ? d.push(m, !!a) : this.k[+(a == 2)].push(m);
 			}
-			if (a & 2) return this.push(c.subarray(o), t);
-			this.p = c.subarray(o);
+			if (e = c.subarray(o), a < 2) {
+				this.p = e;
+				break;
+			}
 		}
-		t && (this.c && X(13), this.p = null);
+		t && (this.c && J(13), this.p = null);
 	}, e.prototype.register = function(e) {
 		this.o[e.compression] = e;
 	}, e;
@@ -4478,29 +4507,29 @@ var vr = function(e, t, n, r, i, a, o) {
 	ok: !1,
 	error: e
 });
-function Sr(e, t) {
+function wr(e, t) {
 	switch (e.kind) {
-		case "text": return typeof t == "string" ? Z : Q(N("Expected text."));
+		case "text": return typeof t == "string" ? Z : Q(M("Expected text."));
 		case "number": {
-			if (typeof t == "boolean") return Q(N("Expected a number."));
+			if (typeof t == "boolean") return Q(M("Expected a number."));
 			let n = String(t).trim();
 			if (!n) return Z;
 			let r = Number(n);
-			return (typeof t == "string" ? !/^-?\d+(\.\d+)?$/.test(n) : !Number.isFinite(r)) ? Q(N("Expected a number.")) : e.min !== void 0 && r < e.min ? Q(N("Must be at least {{min}}.", { min: e.min })) : e.max !== void 0 && r > e.max ? Q(N("Must be at most {{max}}.", { max: e.max })) : Z;
+			return (typeof t == "string" ? !/^-?\d+(\.\d+)?$/.test(n) : !Number.isFinite(r)) ? Q(M("Expected a number.")) : e.min !== void 0 && r < e.min ? Q(M("Must be at least {{min}}.", { min: e.min })) : e.max !== void 0 && r > e.max ? Q(M("Must be at most {{max}}.", { max: e.max })) : Z;
 		}
-		case "image": return typeof t == "string" ? Z : Q(N("Expected an image."));
+		case "image": return typeof t == "string" ? Z : Q(M("Expected an image."));
 		case "code": {
-			if (typeof t != "string") return Q(N("Expected a code value."));
-			let n = (e.symbology === "ean-13" ? Xt : e.symbology === "code-128" ? rn : Wt)(t);
+			if (typeof t != "string") return Q(M("Expected a code value."));
+			let n = (e.symbology === "ean-13" ? Zt : e.symbology === "code-128" ? an : Gt)(t);
 			return n.ok ? Z : Q(n.error);
 		}
-		case "select": return e.options?.includes(String(t)) ? Z : Q(N("Must be one of: {{options}}.", { options: e.options?.join(", ") ?? "" }));
-		case "toggle": return typeof t == "boolean" ? Z : Q(N("Expected on/off."));
-		default: return Q(N("Unknown field kind {{kind}}.", { kind: e.kind }));
+		case "select": return e.options?.includes(String(t)) ? Z : Q(M("Must be one of: {{options}}.", { options: e.options?.join(", ") ?? "" }));
+		case "toggle": return typeof t == "boolean" ? Z : Q(M("Expected on/off."));
+		default: return Q(M("Unknown field kind {{kind}}.", { kind: e.kind }));
 	}
 }
-function Cr(e, t) {
-	return e.input ? Sr({
+function Tr(e, t) {
+	return e.input ? wr({
 		id: e.id,
 		label: e.name,
 		kind: e.input,
@@ -4511,39 +4540,39 @@ function Cr(e, t) {
 	}, t) : Z;
 }
 // src/model/format.ts
-var wr = {
-	slug: Ot,
+var Er = {
+	slug: kt,
 	upper: (e) => e.toUpperCase(),
 	lower: (e) => e.toLowerCase(),
 	trim: (e) => e.trim()
-}, Tr = /\{([a-zA-Z][\w-]*)(?:\|([a-z]+))?\}/g;
-function Er(e) {
-	return [...e.matchAll(Tr)].map((e) => e[1]);
+}, Dr = /\{([a-zA-Z][\w-]*)(?:\|([a-z]+))?\}/g;
+function Or(e) {
+	return [...e.matchAll(Dr)].map((e) => e[1]);
 }
-function Dr(e, t) {
+function kr(e, t) {
 	let n = [];
 	return {
-		text: e.replace(Tr, (e, r, i) => {
+		text: e.replace(Dr, (e, r, i) => {
 			let a = t[r];
-			return a === void 0 ? (n.push(r), e) : i && wr[i] ? wr[i](a) : a;
+			return a === void 0 ? (n.push(r), e) : i && Er[i] ? Er[i](a) : a;
 		}),
 		missing: n
 	};
 }
 // src/model/resolveLayers.ts
-var Or = (e, t) => e.kind === "text" && typeof t == "string" ? [{
+var Ar = (e, t) => e.kind === "text" && typeof t == "string" ? [{
 	text: t,
 	fill: e.style.fill,
 	layer: e.style.layer
 }] : t;
-function kr(e, t) {
+function jr(e, t) {
 	if (e.kind === "text") {
-		let n = Or(e, t);
+		let n = Ar(e, t);
 		return Array.isArray(n) ? {
 			...e,
 			lines: n.map((e) => typeof e?.text == "string" ? {
 				...e,
-				text: he(e.text)
+				text: ge(e.text)
 			} : e)
 		} : void 0;
 	}
@@ -4555,35 +4584,35 @@ function kr(e, t) {
 		value: t
 	};
 }
-function Ar(e, t) {
-	let n = kr(e, t);
+function Mr(e, t) {
+	let n = jr(e, t);
 	if (!n) return { error: e.kind === "text" ? "Expected text." : e.kind === "image" ? "Expected an image." : "Expected a code value." };
-	if (n.kind === "text") {
-		let e = Cr(n, jr(n.lines));
+	if (n.kind === "text" && n.enabled !== !1) {
+		let e = Tr(n, Nr(n.lines));
 		if (!e.ok) return { error: e.error };
 	}
-	if (n.kind === "barcode" && n.enabled !== !1 && n.value.trim() && !Er(n.value).length) {
-		let e = fn(n.symbology, n.value);
+	if (n.kind === "barcode" && n.enabled !== !1 && n.value.trim() && !Or(n.value).length) {
+		let e = pn(n.symbology, n.value);
 		if (!e.ok) return { error: e.error };
 	}
 	return { layer: n };
 }
-var jr = (e) => e.map((e) => me(e).map((e) => e.text).join("")).join(" ");
-function Mr(e) {
-	let t = jr(e.lines).trim() || e.placeholder || "";
-	return Le(e) ? t.toUpperCase() : t;
+var Nr = (e) => e.map((e) => he(e).map((e) => e.text).join("")).join(" ");
+function Pr(e) {
+	let t = Nr(e.lines).trim() || e.placeholder || "";
+	return Re(e) ? t.toUpperCase() : t;
 }
-function Nr(e, t) {
-	let n = Me(e, t);
-	return Pr(n, t), n;
+function Fr(e, t) {
+	let n = Ne(e, t);
+	return Ir(n, t), n;
 }
-function Pr(e, t) {
-	for (let [n, r] of Object.entries(t)) r === null ? delete e[n] : r && typeof r == "object" && !Array.isArray(r) && e[n] && typeof e[n] == "object" && !Array.isArray(e[n]) && Pr(e[n], r);
+function Ir(e, t) {
+	for (let [n, r] of Object.entries(t)) r === null ? delete e[n] : r && typeof r == "object" && !Array.isArray(r) && e[n] && typeof e[n] == "object" && !Array.isArray(e[n]) && Ir(e[n], r);
 }
-function Fr(e, t, n, r, i = {}) {
+function Lr(e, t, n, r, i = {}) {
 	let a = [], o = {}, s = e.layers.map((e) => structuredClone(e)), c = (e, t, n) => {
 		let r = s.findIndex((t) => t.id === e);
-		r >= 0 ? s[r] = Nr(s[r], t) : t.kind ? s.push(Nr({}, t)) : a.push(`${n} overrides unknown layer "${e}"; skipped.`);
+		r >= 0 ? s[r] = Fr(s[r], t) : t.kind ? s.push(Fr({}, t)) : a.push(`${n} overrides unknown layer "${e}"; skipped.`);
 	};
 	for (let n of t) {
 		let t = e.variants.find((e) => e.id === n);
@@ -4594,14 +4623,14 @@ function Fr(e, t, n, r, i = {}) {
 	for (let [e, t] of Object.entries(n)) {
 		let n = s.findIndex((t) => t.id === e);
 		if (n < 0) continue;
-		let r = Ar(s[n], t);
+		let r = Mr(s[n], t);
 		"error" in r ? o[e] = r.error : s[n] = r.layer;
 	}
 	let l = {};
-	for (let e of s) e.kind === "text" && (l[e.id] = Mr(e));
+	for (let e of s) e.kind === "text" && (l[e.id] = Pr(e));
 	s = s.map((e) => {
-		if (e.kind !== "barcode" && e.kind !== "qr" || !Er(e.value).length) return e;
-		let { text: t, missing: n } = Dr(e.value, l);
+		if (e.kind !== "barcode" && e.kind !== "qr" || !Or(e.value).length) return e;
+		let { text: t, missing: n } = kr(e.value, l);
 		return n.length && a.push(`Layer "${e.id}" value refers to missing layers: ${n.join(", ")}.`), {
 			...e,
 			value: t,
@@ -4610,7 +4639,7 @@ function Fr(e, t, n, r, i = {}) {
 	});
 	for (let e of s) {
 		if (e.kind !== "barcode" || e.enabled === !1 || !e.value.trim() || o[e.id]) continue;
-		let t = fn(e.symbology, e.value);
+		let t = pn(e.symbology, e.value);
 		t.ok || (o[e.id] = t.error);
 	}
 	return {
@@ -4619,13 +4648,13 @@ function Fr(e, t, n, r, i = {}) {
 		errors: o
 	};
 }
-function Ir(e, t) {
+function Rr(e, t) {
 	let n = Object.entries(e.overrides ?? {}).filter(([, e]) => "scale" in e);
 	if (!n.length) return e;
-	let { layers: r } = Fr(t, e.enabledVariants, e.values, void 0, { keepDisabled: !0 }), i = structuredClone(e.overrides);
+	let { layers: r } = Lr(t, e.enabledVariants, e.values, void 0, { keepDisabled: !0 }), i = structuredClone(e.overrides);
 	for (let [e] of n) {
 		let t = i[e], n = r.find((t) => t.id === e);
-		(n ?? t).kind === "image" && Je(t, n);
+		(n ?? t).kind === "image" && Ye(t, n);
 	}
 	return {
 		...e,
@@ -4633,7 +4662,7 @@ function Ir(e, t) {
 	};
 }
 // src/model/labelfile.ts
-function Lr(e) {
+function zr(e) {
 	if (!e || typeof e != "object") return;
 	let t = e;
 	return {
@@ -4641,11 +4670,11 @@ function Lr(e) {
 		variants: Array.isArray(t.variants) ? t.variants : []
 	};
 }
-function Rr(e) {
-	if (!e || typeof e != "object") throw Error(N("Not a label file."));
+function Br(e) {
+	if (!e || typeof e != "object") throw Error(M("Not a label file."));
 	let t = e;
 	if (t.formatVersion !== 2) return { legacy: e };
-	if (typeof t.masterId != "string" || !t.masterId) throw Error(N("Label file is missing its masterId."));
+	if (typeof t.masterId != "string" || !t.masterId) throw Error(M("Label file is missing its masterId."));
 	return {
 		formatVersion: 2,
 		masterId: t.masterId,
@@ -4653,57 +4682,57 @@ function Rr(e) {
 		enabledVariants: Array.isArray(t.enabledVariants) ? t.enabledVariants : [],
 		values: t.values && typeof t.values == "object" ? t.values : {},
 		overrides: t.overrides && typeof t.overrides == "object" ? t.overrides : void 0,
-		dormant: Lr(t.dormant)
+		dormant: zr(t.dormant)
 	};
 }
 // src/labelfile.ts
-var zr = {
+var Vr = {
 	texture: "texture",
 	mask: "mask",
 	collabLeft: "collab-left",
 	collabCenter: "collab-center"
-}, Br = "fonts", Vr = "imported:", Hr = [
+}, Hr = "fonts", Ur = "imported:", Wr = [
 	"regular",
 	"semibold",
 	"bold"
-], Ur = (e) => e === ".DS_Store" || e.startsWith("._") || /^(?:thumbs\.db|desktop\.ini)$/i.test(e), Wr = (e) => /^(?:(?:texture|mask|collab-left|collab-center)\/[^/]+|custom\/[^/]+\/[^/]+|fonts\/[^/]+\/(?:family\.txt|(?:regular|semibold|bold)\/[^/]+))$/.test(e) && e.split("/").every((e) => e !== "." && e !== ".." && !Ur(e)), Gr = 134217728, Kr = 268435456, qr = (e, t, n) => Error(N("Archive is malformed: {{directory}} holds two images ({{first}} and {{second}}), but each image slot holds exactly one. Remove one and re-zip.", {
+], Gr = (e) => e === ".DS_Store" || e.startsWith("._") || /^(?:thumbs\.db|desktop\.ini)$/i.test(e), Kr = (e) => /^(?:(?:texture|mask|collab-left|collab-center)\/[^/]+|custom\/[^/]+\/[^/]+|fonts\/[^/]+\/(?:family\.txt|(?:regular|semibold|bold)\/[^/]+))$/.test(e) && e.split("/").every((e) => e !== "." && e !== ".." && !Gr(e)), qr = 0x8000000, Jr = 268435456, Yr = (e, t, n) => Error(M("Archive is malformed: {{directory}} holds two images ({{first}} and {{second}}), but each image slot holds exactly one. Remove one and re-zip.", {
 	directory: `"${e}"`,
 	first: `"${t}"`,
 	second: `"${n}"`
-})), Jr = (e) => Error(N("Archive is malformed: {{directory}} must hold family.txt and one font file in each of regular/, semibold/ and bold/.", { directory: `"${e}"` })), Yr = (e) => Error(N("Archive is too large: {{name}} exceeds the 128 MiB file or 256 MiB total limit.", { name: `"${e}"` }));
-function Xr(e) {
-	let t = {}, n = 0, r = new xr((e) => {
-		if (!/^(?:master|label|config)\.json$/.test(e.name) && !Wr(e.name)) return;
+})), Xr = (e) => Error(M("Archive is malformed: {{directory}} must hold family.txt and one font file in each of regular/, semibold/ and bold/.", { directory: `"${e}"` })), Zr = (e) => Error(M("Archive is too large: {{name}} exceeds the 128 MiB file or 256 MiB total limit.", { name: `"${e}"` }));
+function Qr(e) {
+	let t = {}, n = 0, r = new Cr((e) => {
+		if (!/^(?:master|label|config)\.json$/.test(e.name) && !Kr(e.name)) return;
 		let r = [], i = 0;
 		if (e.ondata = (a, o, s) => {
 			if (a) throw a;
-			if (i += o.length, n += o.length, i > Gr || n > Kr || e.originalSize !== void 0 && i > e.originalSize) throw Yr(e.name);
-			r.push(o), s && (t[e.name] = r.length === 1 ? r[0] : Zr(r, i));
-		}, (e.originalSize ?? 0) > Gr) throw Yr(e.name);
+			if (i += o.length, n += o.length, i > qr || n > Jr || e.originalSize !== void 0 && i > e.originalSize) throw Zr(e.name);
+			r.push(o), s && (t[e.name] = r.length === 1 ? r[0] : $r(r, i));
+		}, (e.originalSize ?? 0) > qr) throw Zr(e.name);
 		e.start();
 	});
-	r.register(br);
+	r.register(Sr);
 	for (let t = 0; t < e.length; t += 65536) r.push(e.subarray(t, t + 65536), t + 65536 >= e.length);
 	return t;
 }
-function Zr(e, t) {
+function $r(e, t) {
 	let n = new Uint8Array(t), r = 0;
 	for (let t of e) n.set(t, r), r += t.length;
 	return n;
 }
-function Qr(e) {
-	let t = {}, n = {}, r = /* @__PURE__ */ new Map(), i = new Map(Object.entries(zr).map(([e, t]) => [t, e])), a = /* @__PURE__ */ new Map();
-	for (let o of Object.keys(e).filter(Wr)) {
+function ei(e) {
+	let t = {}, n = {}, r = /* @__PURE__ */ new Map(), i = new Map(Object.entries(Vr).map(([e, t]) => [t, e])), a = /* @__PURE__ */ new Map();
+	for (let o of Object.keys(e).filter(Kr)) {
 		let s = o.lastIndexOf("/"), c = o.slice(0, s), l = o.slice(s + 1), u = a.get(c);
-		if (u !== void 0) throw qr(`${c}/`, u, l);
+		if (u !== void 0) throw Yr(`${c}/`, u, l);
 		a.set(c, l);
 		let d = {
 			name: l,
 			bytes: e[o]
 		};
-		if (c.startsWith(`${Br}/`)) {
+		if (c.startsWith(`${Hr}/`)) {
 			let [, e, t] = c.split("/"), n = r.get(e) ?? { faces: {} };
-			r.set(e, n), t ? n.faces[t] = d : n.family = _r(d.bytes);
+			r.set(e, n), t ? n.faces[t] = d : n.family = X(d.bytes);
 			continue;
 		}
 		let f = i.get(c);
@@ -4712,8 +4741,8 @@ function Qr(e) {
 	if (Object.keys(n).length && (t.customImages = n), r.size) {
 		let e = {};
 		for (let [t, { family: n, faces: i }] of r) {
-			if (!/^[0-9a-f]{32}$/.test(t) || !n || !Hr.every((e) => i[e])) throw Jr(`${Br}/${t}/`);
-			e[`${Vr}${t}`] = {
+			if (!/^[0-9a-f]{32}$/.test(t) || !n || !Wr.every((e) => i[e])) throw Xr(`${Hr}/${t}/`);
+			e[`${Ur}${t}`] = {
 				family: n,
 				faces: i
 			};
@@ -4722,57 +4751,57 @@ function Qr(e) {
 	}
 	return t;
 }
-function $r(e) {
+function ti(e) {
 	let t = e[0] === 239 && e[1] === 187 && e[2] === 191 ? 3 : 0;
 	for (; e[t] === 32 || e[t] === 9 || e[t] === 10 || e[t] === 13;) t++;
-	return e[t] === 123 ? _r(e.subarray(t)) : void 0;
+	return e[t] === 123 ? X(e.subarray(t)) : void 0;
 }
 // src/model/files.ts
-var ei = 3;
-function ti(e, t) {
-	if (typeof e == "number" && e > ei) throw Error(N("This {{kind}} was made by a newer version of Captiva (format {{version}}). Update Captiva to open it.", {
+var ni = 3;
+function ri(e, t) {
+	if (typeof e == "number" && e > ni) throw Error(M("This {{kind}} was made by a newer version of Captiva (format {{version}}). Update Captiva to open it.", {
 		kind: t,
 		version: e
 	}));
 }
-function ni(e, t) {
+function ii(e, t) {
 	let n = e?.formatVersion;
-	if (n === 1) throw Error(N("This master is from Label Lab 0.1.36 or earlier. Open it in Label Lab 0.1.116 and save it to update it."));
-	return ti(n, "master"), Ye(e, t);
+	if (n === 1) throw Error(M("This master is from Label Lab 0.1.36 or earlier. Open it in Label Lab 0.1.116 and save it to update it."));
+	return ri(n, "master"), Xe(e, t);
 }
-function ri(e) {
-	let t = $r(e);
+function ai(e) {
+	let t = ti(e);
 	if (t !== void 0) return {
-		master: ni(JSON.parse(t)),
+		master: ii(JSON.parse(t)),
 		assets: {}
 	};
-	let n = Xr(e), r = n["master.json"];
-	if (!r) throw Error(N("Not a .master file: missing master.json"));
-	let i = Qr(n);
+	let n = Qr(e), r = n["master.json"];
+	if (!r) throw Error(M("Not a .master file: missing master.json"));
+	let i = ei(n);
 	return {
-		master: ni(JSON.parse(_r(r)), new Set(Object.keys(i.fonts ?? {}))),
+		master: ii(JSON.parse(X(r)), new Set(Object.keys(i.fonts ?? {}))),
 		assets: i
 	};
 }
 function $(e) {
-	throw Error(N("Invalid label file: {{message}}", { message: e }));
+	throw Error(M("Invalid label file: {{message}}", { message: e }));
 }
-var ii = (e) => !!e && typeof e == "object" && !Array.isArray(e), ai = (e) => Array.isArray(e) ? e.filter((e) => typeof e == "string") : [];
-function oi(e) {
-	if (typeof e != "string") return Array.isArray(e) ? We(e) : N("is not text or a string");
+var oi = (e) => !!e && typeof e == "object" && !Array.isArray(e), si = (e) => Array.isArray(e) ? e.filter((e) => typeof e == "string") : [];
+function ci(e) {
+	if (typeof e != "string") return Array.isArray(e) ? Ge(e) : M("is not text or a string");
 }
-function si(e) {
-	if (!ii(e)) return {};
+function li(e) {
+	if (!oi(e)) return {};
 	for (let [t, n] of Object.entries(e)) {
-		let e = oi(n);
-		e && $(N("value for \"{{id}}\" {{problem}}", {
+		let e = ci(n);
+		e && $(M("value for \"{{id}}\" {{problem}}", {
 			id: t,
 			problem: e
 		}));
 	}
 	return e;
 }
-var ci = [
+var ui = [
 	"x",
 	"size",
 	"leading",
@@ -4785,76 +4814,76 @@ var ci = [
 	"scale",
 	"moduleW"
 ];
-function li(e) {
+function di(e) {
 	if (e != null) {
-		ii(e) || $(N("overrides is not an object"));
+		oi(e) || $(M("overrides is not an object"));
 		for (let [t, n] of Object.entries(e)) {
-			ii(n) || $(N("override \"{{id}}\" is not an object", { id: t }));
+			oi(n) || $(M("override \"{{id}}\" is not an object", { id: t }));
 			let e = n.fontFamily;
-			if (e != null && (typeof e != "string" || !(Object.hasOwn(Ee, e) || ke(e)))) throw Error(N("Unknown label font family: {{family}}", { family: e }));
-			let r = Ue(n);
-			if (r && $(N("override \"{{id}}\" {{problem}}", {
+			if (e != null && (typeof e != "string" || !(Object.hasOwn(De, e) || Ae(e)))) throw Error(M("Unknown label font family: {{family}}", { family: e }));
+			let r = We(n);
+			if (r && $(M("override \"{{id}}\" {{problem}}", {
 				id: t,
 				problem: r
 			})), n.kind !== void 0) {
-				n.id !== t && $(N("added layer \"{{id}}\" has a mismatched id", { id: t }));
+				n.id !== t && $(M("added layer \"{{id}}\" has a mismatched id", { id: t }));
 				try {
-					Ke(Nr({}, {
+					qe(Fr({}, {
 						...n,
 						fontFamily: void 0
 					}), "label override");
 				} catch (e) {
-					let t = N("Invalid master file: {{message}}", { message: "" }), n = e.message;
+					let t = M("Invalid master file: {{message}}", { message: "" }), n = e.message;
 					$(n.startsWith(t) ? n.slice(t.length) : n);
 				}
 				continue;
 			}
-			for (let e of ci) n[e] != null && !Number.isFinite(n[e]) && $(N("override \"{{id}}\" has invalid {{key}}", {
+			for (let e of ui) n[e] != null && !Number.isFinite(n[e]) && $(M("override \"{{id}}\" has invalid {{key}}", {
 				id: t,
 				key: e
 			}));
 			let i = n.y;
-			i != null && !Number.isFinite(i) && !(ii(i) && typeof i.below == "string" && Number.isFinite(i.gap)) && $(N("override \"{{id}}\" has invalid y", { id: t }));
+			i != null && !Number.isFinite(i) && !(oi(i) && typeof i.below == "string" && Number.isFinite(i.gap)) && $(M("override \"{{id}}\" has invalid y", { id: t }));
 		}
 		return e;
 	}
 }
-function ui(e) {
+function fi(e) {
 	if (!e || typeof e != "object") return;
 	let t = e;
 	return {
-		values: ii(t.values) ? Object.fromEntries(Object.entries(t.values).filter(([, e]) => !oi(e))) : {},
-		variants: ai(t.variants),
+		values: oi(t.values) ? Object.fromEntries(Object.entries(t.values).filter(([, e]) => !ci(e))) : {},
+		variants: si(t.variants),
 		...Array.isArray(t.variantOrder) && t.variantOrder.every((e) => typeof e == "string") ? { variantOrder: t.variantOrder } : {}
 	};
 }
-function di(e) {
-	if (!e || typeof e != "object") throw Error(N("Not a label file."));
+function pi(e) {
+	if (!e || typeof e != "object") throw Error(M("Not a label file."));
 	let t = e;
-	if (t.formatVersion === 2) return { v2: Rr(e) };
+	if (t.formatVersion === 2) return { v2: Br(e) };
 	if (t.formatVersion === void 0 || t.formatVersion === 1) return { legacy: e };
-	if (ti(t.formatVersion, "label"), t.formatVersion !== 3) throw Error(N("Unsupported label formatVersion: {{version}}", { version: JSON.stringify(t.formatVersion) }));
-	if (typeof t.masterId != "string" || !t.masterId) throw Error(N("Label file is missing its masterId."));
-	let n = ui(t.dormant), r = li(t.overrides);
+	if (ri(t.formatVersion, "label"), t.formatVersion !== 3) throw Error(M("Unsupported label formatVersion: {{version}}", { version: JSON.stringify(t.formatVersion) }));
+	if (typeof t.masterId != "string" || !t.masterId) throw Error(M("Label file is missing its masterId."));
+	let n = fi(t.dormant), r = di(t.overrides);
 	return {
 		formatVersion: 3,
 		masterId: t.masterId,
 		...typeof t.masterHint == "string" ? { masterHint: t.masterHint } : {},
-		enabledVariants: ai(t.enabledVariants),
-		values: si(t.values),
+		enabledVariants: si(t.enabledVariants),
+		values: li(t.values),
 		...r ? { overrides: r } : {},
 		...n ? { dormant: n } : {}
 	};
 }
-function fi(e) {
-	let t = Xr(e), n = t["config.json"], r = t["label.json"];
-	if (!n && !r) throw Error(N("Not a .label file: missing label.json/config.json"));
-	let i = Qr(t);
+function mi(e) {
+	let t = Qr(e), n = t["config.json"], r = t["label.json"];
+	if (!n && !r) throw Error(M("Not a .label file: missing label.json/config.json"));
+	let i = ei(t);
 	if (!r) return {
-		legacy: _r(n),
+		legacy: X(n),
 		assets: i
 	};
-	let a = _r(r), o = di(JSON.parse(a));
+	let a = X(r), o = pi(JSON.parse(a));
 	return "v2" in o ? {
 		v2: o.v2,
 		assets: i
@@ -4867,32 +4896,32 @@ function fi(e) {
 	};
 }
 // src/model/rebindLayers.ts
-function pi(e) {
+function hi(e) {
 	return e.filter((t, n) => e.indexOf(t) === n);
 }
-function mi(e) {
+function gi(e) {
 	let t = /* @__PURE__ */ new Map();
 	for (let n of e.layers) t.set(n.id, n.kind);
 	for (let n of e.variants) for (let [r, i] of Object.entries(n.layers)) t.has(r) || t.set(r, i.kind ?? e.layers.find((e) => e.id === r)?.kind);
 	return t;
 }
-var hi = (e, t) => typeof t == "string" || e === "text" && Array.isArray(t);
-function gi(e, t, n) {
+var _i = (e, t) => typeof t == "string" || e === "text" && Array.isArray(t);
+function vi(e, t, n) {
 	let r = {
 		...e.dormant?.values,
 		...e.values
-	}, i = e.dormant?.variantOrder, a = i ? [...e.enabledVariants] : pi([...e.dormant?.variants ?? [], ...e.enabledVariants]);
-	if (i) for (let t of pi([...i, ...e.dormant?.variants ?? []])) {
+	}, i = e.dormant?.variantOrder, a = i ? [...e.enabledVariants] : hi([...e.dormant?.variants ?? [], ...e.enabledVariants]);
+	if (i) for (let t of hi([...i, ...e.dormant?.variants ?? []])) {
 		if (!e.dormant?.variants.includes(t) || a.includes(t)) continue;
 		let n = i.slice(i.indexOf(t) + 1).map((e) => a.indexOf(e)).filter((e) => e >= 0);
 		a.splice(n.length && i.includes(t) ? Math.min(...n) : a.length, 0, t);
 	}
-	let o = mi(n);
+	let o = gi(n);
 	for (let [t, n] of Object.entries(e.overrides ?? {})) n.kind && !o.has(t) && o.set(t, n.kind);
 	let s = Object.entries(r).map(([e, t]) => [
 		e,
 		t,
-		o.has(e) && hi(o.get(e), t)
+		o.has(e) && _i(o.get(e), t)
 	]), c = Object.fromEntries(s.filter(([, , e]) => e).map(([e, t]) => [e, t])), l = Object.fromEntries(s.filter(([, , e]) => !e).map(([e, t]) => [e, t])), u = new Set(n.variants.map((e) => e.id)), d = a.filter((e) => u.has(e)), f = a.filter((e) => !u.has(e)), p = {
 		values: Object.keys(l),
 		variants: f
@@ -4913,24 +4942,24 @@ function gi(e, t, n) {
 	};
 }
 // src/render/plates.ts
-var _i = 300 / 72;
-function vi(e) {
-	let t = fi(e);
+var yi = 300 / 72;
+function bi(e) {
+	let t = mi(e);
 	return (t.label ?? t.v2)?.masterId;
 }
-async function yi(e) {
-	let t = fi(e.label);
+async function xi(e) {
+	let t = mi(e.label);
 	if (!t.label || t.assets.collabLeft || t.assets.collabCenter) throw Error("Open and save this label in Label Lab first");
-	let { master: n, assets: r } = ri(e.master), i = t.assets.texture ?? r.texture, a = t.assets.mask ?? r.mask, o = {
+	let { master: n, assets: r } = ai(e.master), i = t.assets.texture ?? r.texture, a = t.assets.mask ?? r.mask, o = {
 		...r.customImages,
 		...t.assets.customImages
 	}, s = {
 		...r.fonts,
 		...t.assets.fonts
-	}, c = bi(gi(Ir(t.label, n), void 0, n).label, n, !!i, !!a), u = Fr(n, c.enabledVariants, c.values, c.overrides), d = Object.entries(u.errors);
+	}, c = Si(vi(Rr(t.label, n), void 0, n).label, n, !!i, !!a), u = Lr(n, c.enabledVariants, c.values, c.overrides), d = Object.entries(u.errors);
 	if (d.length) throw Error(d.map(([e, t]) => `${e}: ${t}`).join("\n"));
-	let f = n.fontFamily ?? "poppins", p = Ae(f, u.layers), m = (t) => {
-		if (ke(t)) {
+	let f = n.fontFamily ?? "poppins", p = je(f, u.layers), m = (t) => {
+		if (Ae(t)) {
 			let e = s[t];
 			if (e) return {
 				regular: e.faces.regular.bytes,
@@ -4941,18 +4970,18 @@ async function yi(e) {
 		throw Error(`font family ${t} is not in the label, the master or the fonts given`);
 	}, h = {
 		...o,
-		[Ne.background]: i,
-		[Ne.mask]: a
+		[Pe.background]: i,
+		[Pe.mask]: a
 	}, g = new Set(u.layers.flatMap((e) => e.kind === "image" && e.asset ? [e.asset] : []));
 	for (let e of g) if (!h[e]) throw Error(`missing image asset "${e}"`);
 	let _ = {}, y = {}, b = l(), x = [];
 	try {
-		let t = await Promise.allSettled([...p.map(async (e) => x.push(...await xi(e, m(e)))), ...[...g].map(async (e) => {
+		let t = await Promise.allSettled([...p.map(async (e) => x.push(...await Ci(e, m(e)))), ...[...g].map(async (e) => {
 			let t = h[e];
 			if (/\.svg$/i.test(t.name)) {
 				let n = new TextDecoder().decode(t.bytes);
 				_[e] = {
-					aspect: ut(n),
+					aspect: dt(n),
 					art: {
 						kind: "svg",
 						svg: n
@@ -4964,17 +4993,17 @@ async function yi(e) {
 			_[e] = { aspect: n.width / n.height };
 		})]);
 		for (let e of t) if (e.status === "rejected") throw e.reason;
-		let r = Si(f), i = { images: y };
-		return fe({
+		let r = wi(f), i = { images: y };
+		return pe({
 			bleedIn: n.physical.bleedIn,
-			dpi: de().dpi
+			dpi: fe().dpi
 		}, () => {
-			let t = kn(u.layers, r, {
-				guides: Vn(n),
+			let t = jn(u.layers, r, {
+				guides: Un(n),
 				custom: _
-			}, { output: !0 }), a = Math.min(_i, Math.sqrt(e.maxArea / (v.w * v.h))), o = (e) => {
+			}, { output: !0 }), a = Math.min(yi, Math.sqrt(e.maxArea / (v.w * v.h))), o = (e) => {
 				let n = new OffscreenCanvas(Math.floor(v.w * a), Math.floor(v.h * a));
-				return Rn(n.getContext("2d"), t, i, e, Oe(f)), n;
+				return Bn(n.getContext("2d"), t, i, e, ke(f)), n;
 			};
 			return {
 				art: o("art"),
@@ -4986,13 +5015,13 @@ async function yi(e) {
 		b.retain([]);
 	}
 }
-function bi(e, t, n, r) {
+function Si(e, t, n, r) {
 	let i = { ...e.overrides };
 	for (let [e, a] of [["background", n], ["mask", r]]) {
 		let n = t.layers.find((t) => t.kind === "image" && t.role === e)?.id;
 		n && (i[n] = {
 			...i[n],
-			asset: a ? Ne[e] : ""
+			asset: a ? Pe[e] : ""
 		});
 	}
 	return {
@@ -5000,17 +5029,17 @@ function bi(e, t, n, r) {
 		overrides: i
 	};
 }
-async function xi(e, t) {
-	let n = Oe(e), r = await Promise.all([
+async function Ci(e, t) {
+	let n = ke(e), r = await Promise.all([
 		"regular",
 		"semibold",
 		"bold"
-	].map((e) => new FontFace(n, t[e], { weight: String(De[e]) }).load()));
+	].map((e) => new FontFace(n, t[e], { weight: String(Oe[e]) }).load()));
 	for (let e of r) document.fonts.add(e);
 	return r;
 }
-function Si(e) {
+function wi(e) {
 	let t = new OffscreenCanvas(1, 1).getContext("2d");
-	return t.fontKerning = "none", (n, r, i, a = e) => (t.font = `${De[i]} ${r}px ${Oe(a)}`, t.measureText(n).width);
+	return t.fontKerning = "none", (n, r, i, a = e) => (t.font = `${Oe[i]} ${r}px ${ke(a)}`, t.measureText(n).width);
 }
-export { vi as labelMasterId, yi as renderLabelPlates };
+export { bi as labelMasterId, xi as renderLabelPlates, ai as unpackMaster };

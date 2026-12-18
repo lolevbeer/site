@@ -17,6 +17,8 @@ export interface LabelValues {
   style?: string
   hops?: string
   upc?: string
+  /** An omitted barcode inherits the master; a deliberately empty one does not. */
+  inheritsBarcode?: boolean
   /** Things the reader could not use, for the editor to show. */
   notes: string[]
 }
@@ -61,18 +63,31 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value)
 }
 
-/** The parsed JSON object at `entry` in a zip, or undefined when it is not a zip, lacks the entry, or isn't an object. */
+// Match Label Lab's legacy image slots, not directory entries or OS metadata.
+const LEGACY_COLLAB = /^collab-(?:left|center)\/([^/]+)$/
+
+/** Check the archive directory before a fill, even when there is no master to render on. */
 function readZipJson(bytes: Uint8Array, entry: string): Record<string, unknown> | undefined {
+  let hasLegacyArt = false
+  let json: unknown
   try {
     const files = unzipSync(bytes, {
-      filter: (f) => f.name === entry && f.originalSize < MAX_JSON_BYTES,
+      filter: (f) => {
+        if (entry === 'label.json') {
+          const asset = LEGACY_COLLAB.exec(f.name)?.[1]
+          if (asset && !/^(\.{1,2}|\.DS_Store|\._.*|thumbs\.db|desktop\.ini)$/i.test(asset)) {
+            hasLegacyArt = true
+          }
+        }
+        return f.name === entry && f.originalSize < MAX_JSON_BYTES
+      },
     })
-    const json: unknown = JSON.parse(strFromU8(files[entry]))
-    if (isRecord(json)) return json
+    json = JSON.parse(strFromU8(files[entry]))
   } catch {
-    // Not a zip, no (or an oversized) entry, or not JSON: all the same to the caller.
+    return undefined
   }
-  return undefined
+  if (hasLegacyArt) throw new Error(RESAVE_LABEL)
+  return isRecord(json) ? json : undefined
 }
 
 /**
@@ -130,7 +145,9 @@ export function readMasterFile(bytes: Uint8Array): { id: string; name: string; u
     (l): l is { value?: unknown; enabled?: unknown } =>
       isRecord(l) && l.id === 'barcode' && l.kind === 'barcode',
   )
-  const upc = barcode?.enabled !== false ? textOf(barcode?.value) : undefined
+  const upc = barcode?.enabled !== false && typeof barcode?.value === 'string'
+    ? barcode.value.trim()
+    : undefined
   return upc ? { id, name, upc } : { id, name }
 }
 
@@ -171,13 +188,9 @@ function runText(run: Run | null | undefined): string {
   return typeof run?.text === 'string' ? withoutMarkers(run.text).trim() : ''
 }
 
-/**
- * A value as one line of text: a plain string as it is, or a text value's runs
- * (Label Lab prints each run on its own line) joined with spaces. Trimmed;
- * undefined when empty.
- */
+/** Label Lab treats a plain string in a text layer as a single run. */
 function textOf(value: unknown): string | undefined {
-  if (typeof value === 'string') return value.trim() || undefined
+  if (typeof value === 'string') return withoutMarkers(value).trim() || undefined
   if (!Array.isArray(value)) return undefined
   return (value as Run[]).map(runText).filter(Boolean).join(' ') || undefined
 }
@@ -214,15 +227,22 @@ export function readLabelFile(bytes: Uint8Array, masterUpc?: string): LabelValue
   if (!abvText) {
     notes.push('The label has no ABV')
   } else {
-    const match = abvText.match(/\d+(\.\d+)?/)
-    if (match) result.abv = Number(match[0])
-    else notes.push(`The label's ABV "${abvText}" is not a number`)
+    const match = /^(?:ABV\s*:?\s*)?(\d+(?:\.\d+)?|\.\d+)\s*%?(?:\s*ABV)?$/i.exec(abvText)
+    const abv = Number(match?.[1])
+    if (!match) notes.push(`The label's ABV "${abvText}" is not a number`)
+    else if (abv > 20) notes.push(`The label's ABV "${abvText}" exceeds 20%`)
+    else result.abv = abv
   }
 
   result.style = textOf(values.styleLine)
   if (!result.style) notes.push('The label has no style')
 
-  result.upc = textOf(values.barcode) ?? masterUpc
+  if (Object.hasOwn(values, 'barcode')) {
+    if (typeof values.barcode === 'string') result.upc = values.barcode.trim() || undefined
+  } else {
+    result.upc = masterUpc
+    if (!masterUpc) result.inheritsBarcode = true
+  }
   if (!result.upc) notes.push('The label has no UPC')
 
   result.hops = readHops(values.description)

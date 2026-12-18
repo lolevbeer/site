@@ -18,13 +18,18 @@
  * Files are named after the beer's slug, else its name, else "beer".
  */
 import { useEffect, useRef } from 'react'
-import { useDocumentInfo, useField } from '@payloadcms/ui'
+import { useField, useForm } from '@payloadcms/ui'
 import { slugify } from '@/src/collections/utils/generateUniqueSlug'
 import { canvasToWebpBlob } from './pdf-label-textures'
 
-// Latest run number per beer (unsaved beers share one key): a remounted field
-// can start a run while an earlier one is still uploading, and only the latest applies.
-const latestRun = new Map<number | string, number>()
+// Both tabs share a form dispatch. Reserve at the user action, before any file or master read.
+const latestRun = new WeakMap<object, symbol>()
+
+export function reserveLabelRun(form: object): () => boolean {
+  const run = Symbol()
+  latestRun.set(form, run)
+  return () => latestRun.get(form) !== run
+}
 
 /** Create a media doc from a blob; returns the new doc id. */
 async function uploadMedia(blob: Blob, filename: string, alt: string): Promise<string> {
@@ -50,20 +55,18 @@ export interface GenerateOptions {
   /** True when the run should stop mid-render because its field unmounted
    *  (the PDF tool); LabelFill passes a constant false. */
   tabLeft: () => boolean
-  /** True once the caller has started something newer (a newer run for the
-   *  beer counts without it): the run stops mid-render (throwing an error the
-   *  caller can ignore), or applies nothing if its render had already finished. */
+  /** A label pick reserves its turn before lookup. PDFs start immediately. */
   superseded?: () => boolean
 }
 
 /**
- * Returns `generateLabelFiles(makeTextures, options)`: claims the beer's latest
- * run, makes the textures, then renders, uploads and applies the four files.
+ * Returns `generateLabelFiles(makeTextures, options)`: makes the textures,
+ * then renders, uploads and applies the four files.
  * Resolves true when the files were applied, false when a newer run won.
  * Throws on a failed render or upload (nothing applied).
  */
 export function useGenerateLabelFiles() {
-  const { id } = useDocumentInfo()
+  const { dispatchFields } = useForm()
   const { value: slug } = useField<string>({ path: 'slug' })
   const { value: beerName } = useField<string>({ path: 'name' })
   // The latest slug and name, read when a run starts: LabelFill fills the
@@ -81,18 +84,13 @@ export function useGenerateLabelFiles() {
 
   return async function generateLabelFiles(
     makeTextures: () => Promise<LabelTextures>,
-    { onProgress, tabLeft, superseded = () => false }: GenerateOptions,
+    { onProgress, tabLeft, superseded = reserveLabelRun(dispatchFields) }: GenerateOptions,
   ): Promise<boolean> {
-    // Claimed before the textures are made, so the run started last wins.
-    const runKey = id ?? 'unsaved'
-    const run = (latestRun.get(runKey) ?? 0) + 1
-    latestRun.set(runKey, run)
-    /** True once the caller, or either tool, has started a newer run for this beer. */
-    const outrun = () => latestRun.get(runKey) !== run || superseded()
+    if (superseded()) return false
     /** Abandon a run whose tab was left, or that was superseded, while it is still rendering. */
     const stopIfAbandoned = () => {
       if (tabLeft()) throw new Error('Label generation stopped: its tab was left.')
-      if (outrun()) throw new Error('Label generation stopped: a newer one started.')
+      if (superseded()) throw new Error('Label generation stopped: a newer one started.')
     }
     const name = naming.current.slug || slugify(naming.current.beerName ?? '') || 'beer'
     const { baseCanvas, metalnessCanvas } = await makeTextures()
@@ -114,11 +112,13 @@ export function useGenerateLabelFiles() {
         })
       },
     )
+    if (superseded()) return false
     onProgress({ pct: 85, label: 'Uploading label files…' })
     // The sprite sheet goes first, alone: it is the largest file and the one
     // likeliest to hit Vercel's 413, and if it fails nothing else has been
     // uploaded to orphan (media docs and their Blob files are never cleaned up).
     const spriteId = await uploadMedia(sprite, `${name}-can-sprite.webp`, `${name} can rotation`)
+    if (superseded()) return false
     const [baseId, metalnessId, imageId] = await Promise.all([
       uploadWebp(baseCanvas, `${name}-label-base`),
       uploadWebp(metalnessCanvas, `${name}-label-metalness`),
@@ -127,7 +127,7 @@ export function useGenerateLabelFiles() {
     // All four together, even if the tab was left once the render finished
     // (the form outlives the tab), unless a newer run for this beer started
     // since: its files win, and this run's uploads are left orphaned.
-    if (outrun()) return false
+    if (superseded()) return false
     setBase(baseId)
     setMetalness(metalnessId)
     setImage(imageId)

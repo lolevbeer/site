@@ -45,9 +45,12 @@ vi.mock('@payloadcms/ui', () => ({
     createElement('div', { role: 'status', 'data-type': type }, children),
   Button: ({ children, onClick }: { children: ReactNode; onClick?: () => void }) =>
     createElement('button', { onClick, type: 'button' }, children),
+  Dropzone: ({ children }: { children: ReactNode }) => createElement('div', null, children),
   useDocumentInfo: () => docInfo,
-  useFormFields: (select: (context: [unknown, () => void]) => unknown) =>
-    select([{}, form.dispatch]),
+  useForm: () => ({
+    dispatchFields: form.dispatch,
+    getField: (path: string) => ({ value: formValues[path] }),
+  }),
   useFormModified: () => form.modified,
   toast,
   FieldDescription: ({ description }: { description: string }) =>
@@ -90,7 +93,8 @@ vi.mock('@/src/components/admin/label-plate-textures', () => ({
   labelMasterIdOf: images.labelMasterIdOf,
   renderLabelTextures: images.renderLabelTextures,
 }))
-vi.mock('@/src/components/admin/generate-label-files', () => ({
+vi.mock(import('@/src/components/admin/generate-label-files'), async (importOriginal) => ({
+  ...(await importOriginal()),
   useGenerateLabelFiles: () => images.generateLabelFiles,
 }))
 
@@ -228,6 +232,43 @@ describe('LabelFill', () => {
     expect(url).toContain('/api/styles')
     expect(url).toContain(encodeURIComponent('Ultra Hopped Ale'))
     expect(init.credentials).toBe('include')
+  })
+
+  it('keeps edits made while looking up styles and does not apply a stale tier', async () => {
+    let finish!: () => void
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (url.startsWith('/api/styles')) await new Promise<void>((resolve) => (finish = resolve))
+      return { ok: true, json: async () => ({ docs: [] }) }
+    })
+    formValues.name = 'Amethyst'
+    const view = pick(amethystFile())
+    await waitFor(() => expect(finish).toBeTypeOf('function'))
+    formValues.name = 'My edit'
+    formValues.upc = '850051366040'
+    formValues.abv = 9
+    view.rerender(createElement(LabelFill))
+    await act(async () => finish())
+
+    expect(setters.hops).toHaveBeenCalled()
+    for (const path of ['name', 'abv', 'upc', 'glass', 'draftPrice', 'fourPack'] as const) {
+      expect(setters[path]).not.toHaveBeenCalled()
+    }
+    expect(screen.getByText(/Name left unchanged/)).toBeTruthy()
+    expect(screen.getByText(/You edited the UPC/)).toBeTruthy()
+    expect(screen.queryByText(/already matches/)).toBeNull()
+  })
+
+  it.each(['collab-left', 'collab-center'])('rejects %s art before filling any fields', async (slot) => {
+    const fetchMock = stubStyles([], MASTERS)
+    const archive = zipSync({
+      'label.json': strToU8(JSON.stringify(fixture)),
+      [`${slot}/logo.svg`]: strToU8('<svg/>'),
+    })
+    pick(label(archive))
+    expect((await screen.findByRole('alert')).textContent).toContain('Open and save this label')
+    for (const setter of Object.values(setters)) expect(setter).not.toHaveBeenCalled()
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(images.generateLabelFiles).not.toHaveBeenCalled()
   })
 
   it('shows what a changed field was before', async () => {
@@ -387,7 +428,10 @@ describe('LabelFill', () => {
       expect(screen.getAllByText(/Not saved yet/)).toHaveLength(1)
       const urls = fetchMock.mock.calls.map(([url]) => url as string)
       expect(urls).toContain('/api/label-masters?sort=-createdAt&depth=0&limit=0')
-      expect(urls).toContain('/files/lolev.master')
+      expect(fetchMock).toHaveBeenCalledWith('/files/lolev.master', {
+        credentials: 'include',
+        cache: 'no-store',
+      })
       expect(images.renderLabelTextures).toHaveBeenCalledTimes(1)
     })
 

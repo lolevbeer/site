@@ -21,3 +21,6 @@ export declare function renderLabelPlates(input: {
   fonts: FontBytes;
   maxArea: number;
 }): Promise<{ art: OffscreenCanvas; mask: OffscreenCanvas }>;
+
+/** Validates a master exactly as renderLabelPlates does. */
+export declare function unpackMaster(bytes: Uint8Array): { master: { id: string; name: string } };

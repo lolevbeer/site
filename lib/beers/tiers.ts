@@ -37,10 +37,10 @@ export const TIERS: readonly Tier[] = [
   { tier: 8, upc: '860009737600', draftPrice: 11, fourPack: 29, glass: 'uha' },
 ]
 
-/** The tier whose UPC this is, ignoring surrounding spaces; undefined when none matches. */
+/** Label Lab ignores spaces and hyphens when printing UPC-A. */
 export function tierForUpc(upc: string | null | undefined): Tier | undefined {
-  const trimmed = upc?.trim()
-  return trimmed ? TIERS.find((t) => t.upc === trimmed) : undefined
+  const digits = upc?.replace(/[\s-]/g, '')
+  return digits ? TIERS.find((t) => t.upc === digits) : undefined
 }
 
 /** "Tier 7 · Dart frogs & minerals", or "Tier 1" when the tier has no series. */

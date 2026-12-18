@@ -11,7 +11,7 @@
 #
 # Usage: scripts/vendor-label-render.sh <art-files checkout>
 # The checkout must be clean (so SOURCE names exactly what was built) and have
-# its dependencies installed (the script runs `npm run build:render` there).
+# its dependencies installed (the script uses the same Vite config as build:render).
 # tests/int/label-render-vendor.int.spec.ts fails if the bundle names a font
 # that is not in public/label-fonts.
 set -euo pipefail
@@ -28,10 +28,26 @@ if [ -n "$(git -C "$art" status --porcelain)" ]; then
   exit 1
 fi
 
-(cd "$art" && npm run build:render)
+# Re-export the renderer's own master parser for server-side upload validation.
+# Extend the entry in memory, never patch the upstream checkout or minified names.
+(cd "$art" && node --input-type=module -e '
+  import { build } from "vite"
+  await build({
+    configFile: "vite.render.config.ts",
+    plugins: [{
+      name: "export-master-parser",
+      transform(code, id) {
+        if (id.endsWith("/src/render/plates.ts")) {
+          return code + "\nexport { unpackMaster } from \"../model/files\";\n"
+        }
+      },
+    }],
+  })
+')
 
 mkdir -p "$site/vendor/label-render" "$site/public/label-fonts"
 cp "$art/dist-render/label-render.js" "$art/dist-render/label-render.d.ts" "$site/vendor/label-render/"
+printf '\n/** Validates a master exactly as renderLabelPlates does. */\nexport declare function unpackMaster(bytes: Uint8Array): { master: { id: string; name: string } };\n' >> "$site/vendor/label-render/label-render.d.ts"
 
 # Drop faces and notices from earlier runs so a face that left the catalog does not linger.
 rm -f "$site"/public/label-fonts/*.ttf "$site"/public/label-fonts/*-OFL.txt
