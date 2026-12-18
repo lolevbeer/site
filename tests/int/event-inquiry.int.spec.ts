@@ -354,11 +354,29 @@ describe('buildEventInquirySlackMessage', () => {
     expect(Array.from(notes.text.text).length).toBeLessThanOrEqual(3000)
   })
 
-  it('escapes visitor text so it cannot ping the channel or fake a link', () => {
-    const body = JSON.stringify(
-      buildEventInquirySlackMessage(inquiry({ message: 'Hi <!channel> <https://x.test|click>' })),
+  it('disables automatic mentions and links as well as explicit Slack markup', () => {
+    const { blocks, parse } = buildEventInquirySlackMessage(
+      inquiry({
+        name: 'Alex https://x.test',
+        phone: '412-555-0100 @here',
+        companyName: 'Team @everyone <!here>',
+        message: 'Hi @channel <!channel> <https://x.test|click>',
+      }),
     )
-    expect(body).not.toContain('<!channel>')
-    expect(body).toContain('&lt;!channel&gt;')
+    expect(parse).toBe('none')
+    expect(blocks[1].text).toMatchObject({
+      type: 'plain_text',
+      text: expect.stringContaining('@here'),
+    })
+    expect(blocks[2].fields).toContainEqual(
+      expect.objectContaining({
+        verbatim: true,
+        text: '*Company paying*\nTeam @everyone &lt;!here&gt;',
+      }),
+    )
+    expect(blocks[3].text).toMatchObject({
+      verbatim: true,
+      text: '*Notes*\nHi @channel &lt;!channel&gt; &lt;https://x.test|click&gt;',
+    })
   })
 })

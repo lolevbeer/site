@@ -64,6 +64,7 @@ export async function sendSlackTestMessage(
 
   const [label, fallback] = FORMS[form]
   const target = typed || fallback()
+  if (!target) return { ok: false, reason: 'invalid' }
   const posted = await slackApi('chat.postMessage', {
     channel: target,
     text: `Test from lolev.beer: the bot can post ${label} pings here.`,

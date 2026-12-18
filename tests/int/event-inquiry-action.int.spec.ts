@@ -76,7 +76,10 @@ describe('submitEventInquiry', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(`${TODAY}T12:00:00-04:00`))
   })
-  afterEach(() => vi.useRealTimers())
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllEnvs()
+  })
 
   beforeEach(() => {
     afterFns.length = 0
@@ -112,7 +115,9 @@ describe('submitEventInquiry', () => {
     expect(create).not.toHaveBeenCalled()
   })
 
-  it('stores the inquiry with the taproom ID, then posts Slack in after()', async () => {
+  it('stores the inquiry and sends guest details only to the inquiry destination in after()', async () => {
+    vi.stubEnv('SLACK_EVENT_INQUIRY_CHANNEL', undefined)
+    vi.stubEnv('SLACK_DONATION_CHANNEL', '#fundraising')
     const result = await submitEventInquiry({
       ...valid(),
       occasion: 'work',
@@ -145,11 +150,25 @@ describe('submitEventInquiry', () => {
     await afterFns[0]()
     expect(slackApi).toHaveBeenCalledWith(
       'chat.postMessage',
-      expect.objectContaining({ channel: '#events', unfurl_links: false }),
+      expect.objectContaining({ channel: '#events', unfurl_links: false, unfurl_media: false }),
     )
+    const post = JSON.stringify(slackApi.mock.calls[0][1].blocks)
+    expect(post).toContain('alex@example.org')
+    expect(post).toContain('/admin/collections/event-inquiries/inq-1')
     expect(update).toHaveBeenCalledWith(
       expect.objectContaining({ collection: 'event-inquiries', id: 'inq-1' }),
     )
+  })
+
+  it('keeps the inbox and email working when the inquiry Slack channel is invalid', async () => {
+    vi.stubEnv('SLACK_EVENT_INQUIRY_CHANNEL', 'D0123456789')
+    expect(await submitEventInquiry(valid())).toEqual({ ok: true })
+    await Promise.all(afterFns.map((fn) => fn()))
+    expect(slackApi).not.toHaveBeenCalled()
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'inq-1', data: { slackError: expect.stringMatching(/channel/i) } }),
+    )
+    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: 'events@lolev.beer' }))
   })
 
   it('emails events@ the full request and the visitor a receipt in after()', async () => {

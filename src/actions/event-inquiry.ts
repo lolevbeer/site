@@ -92,28 +92,18 @@ export async function submitEventInquiry(input: unknown): Promise<SubmitEventInq
     )
     if (saved.status === 'limited') return fail(PUBLIC_FORM_IP_LIMIT_MESSAGE)
     if (saved.status === 'duplicate') return { ok: true }
-    const created = saved.doc
+    const inquiry = { ...value, id: saved.doc.id, taproomName: taproom.name || value.taproom }
 
     after(() =>
       notifyCollectionOnSlack(payload, {
         collection: 'event-inquiries',
-        id: created.id,
+        id: inquiry.id,
         channel: eventInquirySlackChannel(),
-        message: buildEventInquirySlackMessage({
-          ...value,
-          id: created.id,
-          taproomName: taproom.name || value.taproom,
-        }),
+        message: buildEventInquirySlackMessage(inquiry),
         failLog: 'Event inquiry Slack ping failed',
       }),
     )
-    after(() =>
-      sendEventInquiryEmails(payload, {
-        ...value,
-        id: created.id,
-        taproomName: taproom.name || value.taproom,
-      }),
-    )
+    after(() => sendEventInquiryEmails(payload, inquiry))
 
     return { ok: true }
   } catch (error) {

@@ -12,7 +12,7 @@ import {
   DEFAULT_SLACK_CHANNEL,
   escapeMrkdwn,
   field,
-  resolveSlackChannel,
+  isSlackChannel,
   slackPlainText,
 } from '@/lib/slack/mrkdwn'
 import {
@@ -25,16 +25,10 @@ import {
 import { eventInquiryAdminUrl, type EventInquiryNotice } from '@/lib/events/inquiry-email'
 import { formatTime } from '@/lib/utils/formatters'
 
-/**
- * Channel for inquiry pings (`SLACK_EVENT_INQUIRY_CHANNEL`, else the donation
- * channel, else `#events`). Admin → Content → Slack Channels overrides it
- * in `notifyCollectionOnSlack`.
- */
-export function eventInquirySlackChannel(): string {
-  return resolveSlackChannel(
-    process.env.SLACK_EVENT_INQUIRY_CHANNEL || process.env.SLACK_DONATION_CHANNEL,
-    DEFAULT_SLACK_CHANNEL,
-  )
+/** Admin overrides this. Never send guest details to the donation channel by inheritance. */
+export function eventInquirySlackChannel(): string | null {
+  const channel = process.env.SLACK_EVENT_INQUIRY_CHANNEL?.trim() || DEFAULT_SLACK_CHANNEL
+  return isSlackChannel(channel) ? channel : null
 }
 
 /** Section text is capped at 3000 characters; leave room for the label. */
@@ -57,15 +51,15 @@ function formatSlackDay(ymd: string): string {
 /** chat.postMessage body (minus channel) for a new private-event inquiry. */
 export function buildEventInquirySlackMessage(input: EventInquiryNotice): {
   text: string
+  parse: 'none'
   blocks: Array<Record<string, unknown>>
 } {
   const { name, message } = input
   const day = formatSlackDay(input.preferredDate)
   const date = input.flexibleDate ? `${day} (flexible)` : day
-  const occasion = input.occasion ? occasionAdminLabel(input.occasion) : undefined
-  const start = input.startTime ? formatTime(input.startTime) : ''
+  const occasion = occasionAdminLabel(input.occasion)
   const length = optionLabel(EVENT_INQUIRY_DURATIONS, input.duration)
-  const time = [start, length].filter(Boolean).join(' for ')
+  const time = `${formatTime(input.startTime)} for ${length}`
 
   // Short answers fill a two-column grid, paired so related answers sit side
   // by side; a blank answer drops out and the rest close up.
@@ -80,13 +74,13 @@ export function buildEventInquirySlackMessage(input: EventInquiryNotice): {
     ['Company paying', input.companyName],
     ['Also works', input.otherDates.map(formatSlackDay).join(' · ')],
   ]
-  // Section fields cap at 10; the list above is 9.
+  // Escaping blocks explicit mentions like <!here>; verbatim also stops Slack
+  // from converting bare @here and URLs in visitor answers.
   const fields = answers
     .filter((entry): entry is [string, string] => Boolean(entry[1]))
-    .map(([label, value]) => field(label, value))
+    .map(([label, value]) => ({ ...field(label, value), verbatim: true }))
 
-  // The validator has already trimmed every answer.
-  const contact = [input.email, input.phone].filter(Boolean).map(escapeMrkdwn).join('   ·   ')
+  const contact = input.phone ? `${input.email}   ·   ${input.phone}` : input.email
   const adminUrl = eventInquiryAdminUrl(input.id)
 
   const summary = [name, occasion, input.taproomName, date, `${input.headcount} guests`]
@@ -95,6 +89,7 @@ export function buildEventInquirySlackMessage(input: EventInquiryNotice): {
 
   return {
     text: escapeMrkdwn(clip(`Private event inquiry: ${summary}`, 280)),
+    parse: 'none',
     blocks: [
       {
         type: 'header',
@@ -103,7 +98,7 @@ export function buildEventInquirySlackMessage(input: EventInquiryNotice): {
           text: slackPlainText(`Private event inquiry: ${name}`, 140),
         },
       },
-      ...(contact ? [{ type: 'section', text: { type: 'mrkdwn', text: contact } }] : []),
+      { type: 'section', text: { type: 'plain_text', text: contact } },
       { type: 'section', fields },
       ...(message
         ? [
@@ -111,7 +106,11 @@ export function buildEventInquirySlackMessage(input: EventInquiryNotice): {
               type: 'section',
               // Clip after escaping: `&` becomes `&amp;`, so clipping first
               // could still push the block past Slack's limit.
-              text: { type: 'mrkdwn', text: `*Notes*\n${clip(escapeMrkdwn(message), NOTES_MAX)}` },
+              text: {
+                type: 'mrkdwn',
+                verbatim: true,
+                text: `*Notes*\n${clip(escapeMrkdwn(message), NOTES_MAX)}`,
+              },
             },
           ]
         : []),

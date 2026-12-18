@@ -59,8 +59,9 @@ export default function PrivacyPage() {
             </li>
             <li>
               <strong>Private-event inquiries.</strong> Name, email, phone, preferred and other
-              dates, start time and length, number of guests, taproom, how drinks and food are
-              handled, the paying company&apos;s name if a company is paying, and your note.
+              dates, event type, start time and length, number of guests, taproom, how drinks
+              and food are handled, the paying company&apos;s name if a company is paying, and
+              your note.
             </li>
             <li>
               <strong>Job applications.</strong> Name, email, phone, and your note. We do not
@@ -87,7 +88,7 @@ export default function PrivacyPage() {
           <h2>How we use it</h2>
           <p>
             We use this information to run the site, see which pages work, answer donation
-            and job messages, and keep forms from being spammed. We do not sell your
+            requests, event inquiries and job applications, and prevent spam. We do not sell your
             information.
           </p>
         </section>
@@ -111,17 +112,17 @@ export default function PrivacyPage() {
               Square, not this site.
             </li>
             <li>
-              Slack, to tell staff a donation request, job application, or private-event inquiry
-              arrived. Private-event pings include everything you entered, contact details
-              included, so our events team can quote and reply. Donation and job pings do not
-              include your email or phone.
+              Slack, to notify staff about form submissions. For private events, we send your
+              answers, including your name, email, phone number and note, so our events team
+              can prepare a quote and reply. Donation and job notifications do not include
+              your email or phone.
             </li>
             <li>Our hosting provider, to serve the website.</li>
             <li>Anyone we must tell if the law requires it.</li>
           </ul>
           <p>
-            Donation requests and job applications are stored in our staff inbox so we can
-            reply.
+            We store donation requests, private-event inquiries and job applications in our
+            staff inbox so we can reply.
           </p>
         </section>
 
@@ -135,8 +136,8 @@ export default function PrivacyPage() {
           <p>
             Email{' '}
             <a href="mailto:info@lolev.beer">info@lolev.beer</a> to ask what we have, to
-            correct it, or to ask us to delete a donation request or job application. You can
-            also block Analytics cookies in your browser.
+            correct it, or to ask us to delete a donation request, private-event inquiry or
+            job application. You can also block Analytics cookies in your browser.
           </p>
         </section>
 
