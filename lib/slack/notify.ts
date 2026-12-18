@@ -5,13 +5,12 @@
  * `slackChannelFor` reads the channel set in Admin → Content → Slack Channels;
  * the nightly Google hours check (`src/jobs/check-google-hours.ts`) uses it too.
  * `notifyCollectionOnSlack` records success or failure on the inbox row, with
- * unfurls off so submitted text cannot fetch arbitrary URLs in Slack; a blank
- * or invalid channel setting falls back to `args.channel` (env var or `#events`).
+ * unfurls off so submitted text cannot fetch arbitrary URLs in Slack.
  */
 
 import type { Payload } from 'payload'
 import { logger } from '@/lib/utils/logger'
-import { resolveSlackChannel } from '@/lib/slack/mrkdwn'
+import { DEFAULT_SLACK_CHANNEL, isSlackChannel } from '@/lib/slack/mrkdwn'
 import { slackApi } from '@/src/utils/slack-api'
 
 const ADMIN_CHANNEL_FIELD = {
@@ -21,14 +20,14 @@ const ADMIN_CHANNEL_FIELD = {
 } as const
 
 /**
- * The channel set in Admin → Content → Slack Channels for `field`; when that
- * is blank, invalid or unreadable, `fallback`, which defaults to `#events`.
+ * A blank Admin field explicitly selects the fallback. If we can't determine
+ * the intended channel, never redirect an inquiry containing contact details.
  */
 export async function slackChannelFor(
   payload: Payload,
   field: (typeof ADMIN_CHANNEL_FIELD)[keyof typeof ADMIN_CHANNEL_FIELD] | 'hours',
-  fallback?: string,
-): Promise<string> {
+  fallback: string | null = DEFAULT_SLACK_CHANNEL,
+): Promise<string | null> {
   try {
     const settings = await payload.findGlobal({
       slug: 'site-content',
@@ -36,11 +35,13 @@ export async function slackChannelFor(
       select: { slackChannels: true },
       overrideAccess: true,
     })
-    return resolveSlackChannel(settings.slackChannels?.[field] ?? undefined, fallback)
+    const channel = settings.slackChannels?.[field]?.trim()
+    if (!channel) return fallback
+    if (isSlackChannel(channel)) return channel
   } catch (error) {
     logger.error('Slack channel settings read failed', error)
-    return resolveSlackChannel(undefined, fallback)
   }
+  return field === 'eventInquiries' ? null : fallback
 }
 
 export async function notifyCollectionOnSlack(
@@ -48,7 +49,7 @@ export async function notifyCollectionOnSlack(
   args: {
     collection: keyof typeof ADMIN_CHANNEL_FIELD
     id: string | number
-    channel: string
+    channel: string | null
     message: { text: string; blocks: Array<Record<string, unknown>> }
     failLog: string
   },
@@ -59,21 +60,25 @@ export async function notifyCollectionOnSlack(
       ADMIN_CHANNEL_FIELD[args.collection],
       args.channel,
     )
-    const posted = await slackApi('chat.postMessage', {
-      channel,
-      unfurl_links: false,
-      unfurl_media: false,
-      ...args.message,
-    })
+    let slackError: string | null = null
+    if (!channel) {
+      slackError = 'Slack channel invalid or unreadable'
+    } else {
+      const posted = await slackApi('chat.postMessage', {
+        channel,
+        unfurl_links: false,
+        unfurl_media: false,
+        ...args.message,
+      })
+      if (!posted) slackError = `Slack ping to ${channel} failed`
+    }
     await payload.update({
       collection: args.collection,
       id: args.id,
       overrideAccess: true,
-      data: posted
-        ? { slackNotifiedAt: new Date().toISOString(), slackError: null }
-        : { slackError: `Slack ping to ${channel} failed` },
+      data: slackError ? { slackError } : { slackNotifiedAt: new Date().toISOString(), slackError: null },
     })
-    if (!posted) logger.error(`${args.failLog} (${channel})`)
+    if (slackError) logger.error(`${args.failLog}: ${slackError}`)
   } catch (error) {
     logger.error(`${args.failLog} after()`, error)
   }

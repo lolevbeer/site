@@ -411,16 +411,18 @@ an email typed into the command.
 Slack app setup (one-time, at api.slack.com/apps):
 
 Donation requests at `/donate`, job applications at `/jobs/[slug]`, and
-private-event inquiries from the form on `/private-events` post a summary to Slack
-`#events` via `chat.postMessage` (same bot token). Invite the **Lolev Beer**
-bot into `#events` or the ping fails with `not_in_channel`. Admins set each
-form's channel in Admin → Content → Slack Channels (`#name` or a channel
-ID); a blank field falls back to `SLACK_DONATION_CHANNEL`, `SLACK_JOBS_CHANNEL`,
-or `SLACK_EVENT_INQUIRY_CHANNEL` (the job and inquiry channels fall back to the
-donation channel), then `#events`. Invite the bot to any channel you pick, then press **Send test message** under
-the field to confirm it can post there (admins only; it tests the typed value,
-so save afterwards). Inquiries
-land in Admin → Event Inquiries; they never create an Event. Show only
+private-event inquiries at `/private-events` notify staff via `chat.postMessage`.
+Admins set each form's channel in Admin → Content → Slack Channels (`#name`
+or a channel ID). A blank field uses `SLACK_DONATION_CHANNEL`, `SLACK_JOBS_CHANNEL`
+or `SLACK_EVENT_INQUIRY_CHANNEL`, respectively, then `#events`. Only jobs also
+fall back to the donation channel before `#events`.
+**Private-event notifications include guest contact details and notes.** Choose
+a channel restricted to the events team. An invalid or unreadable inquiry
+channel stops the Slack post rather than sending the details elsewhere; check
+the inbox row for the error. Invite the **Lolev Beer** bot to the channel, then
+press **Send test message** under the field to confirm it can post there
+(admins only; it tests the typed value, so save afterwards).
+Inquiries land in Admin → Event Inquiries; they never create an Event. Show only
 company-paid inquiries with Filters → "Company paying" is "Yes" (set when the
 visitor fills in the optional company name). Each inquiry is
 also emailed (see [Email](#email)).

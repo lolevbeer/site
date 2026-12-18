@@ -1,8 +1,7 @@
 /**
  * Public-form Slack pings post to the channel set in Admin → Content →
  * Slack Channels when one is set, else the env/default channel the caller
- * passes. An invalid admin value (a typo, a user or DM id) is ignored so PII never
- * lands in a DM.
+ * passes. An invalid or unreadable setting must not redirect private inquiries.
  */
 import { findPayloadField } from '../helpers/payload-fields'
 import type { Payload } from 'payload'
@@ -54,18 +53,36 @@ describe('notifyCollectionOnSlack channel', () => {
     expect(await postedChannel('event-inquiries', set)).toBe('C0123456789')
   })
 
-  it('falls back to the passed channel when Admin is blank or invalid', async () => {
+  it('uses the fallback for blank settings and invalid non-inquiry channels', async () => {
     expect(await postedChannel('donation-requests', undefined)).toBe('#env-channel')
     slackApi.mockClear()
     expect(await postedChannel('job-applications', { jobs: '' })).toBe('#env-channel')
     slackApi.mockClear()
-    expect(await postedChannel('event-inquiries', { eventInquiries: 'U0123456789' })).toBe(
-      '#env-channel',
-    )
+    expect(await postedChannel('event-inquiries', { eventInquiries: '  ' })).toBe('#env-channel')
     slackApi.mockClear()
     // A DM conversation id is not a channel.
     expect(await postedChannel('donation-requests', { donations: 'D0123456789' })).toBe(
       '#env-channel',
+    )
+  })
+
+  it.each(['invalid', 'unreadable'])('does not reroute guest details when Admin is %s', async (problem) => {
+    const payload = fakePayload({ eventInquiries: 'U0123456789' })
+    if (problem === 'unreadable') payload.findGlobal.mockRejectedValueOnce(new Error('db down'))
+    await notifyCollectionOnSlack(payload, {
+      collection: 'event-inquiries',
+      id: '1',
+      channel: '#env-channel',
+      message,
+      failLog: 'Inquiry notification failed',
+    })
+    expect(slackApi).not.toHaveBeenCalled()
+    expect(payload.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: 'event-inquiries',
+        id: '1',
+        data: { slackError: expect.stringMatching(/channel/i) },
+      }),
     )
   })
 
