@@ -142,6 +142,9 @@ describe('readLabelFile', () => {
       readLabelFile(zipWith({ name: lines.map((line) => run(line)) })).name
     expect(nameOf('BLUE AGATE')).toBe('Blue Agate')
     expect(nameOf('ball python')).toBe('Ball Python')
+    // The label prints "RED FOX" whichever way it was typed.
+    expect(nameOf('RED FOX')).toBe('Red Fox')
+    expect(nameOf('red fox')).toBe('Red Fox')
     expect(nameOf('BLUE', 'AGATE')).toBe('Blue Agate')
     expect(nameOf('McKenzie Pils')).toBe('McKenzie Pils')
     expect(nameOf('Lupula DDH')).toBe('Lupula DDH')
