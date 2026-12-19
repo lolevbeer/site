@@ -185,14 +185,12 @@ global), and Job
 Openings (`jobs`) do not rename collection slugs or API fields. Background Jobs
 is the system queue, separate from hiring.
 
-- **Fields:** Content and scheduling inputs stay in the main form. Identifiers,
-  SEO, contacts and notification diagnostics use disclosures. Unnamed layout
-  containers preserve stored paths, access rules, validation and save behavior.
-  Existing saved list columns are not reset. Short fields share a row. A row is
-  side by side when the column it sits in (main form or sidebar) is at least
-  30rem wide and stacked below that, whatever the window width
-  (`src/app/(payload)/custom.scss`); Payload alone stacks every row at a
-  1024px window.
+- **Fields:** Related fields share rows that stack when the form gets narrow,
+  including beside live preview. Short pairs such as start and end times stay
+  together on phones. FAQ visibility, job publication and review approval sit
+  beside the text they control. Staff roles and assigned taprooms are together.
+  Open the labeled sections for less frequent tasks such as changing page URLs,
+  editing event contacts or setting up Google hours sync.
 - **Beer and menus:** The beer editor groups **Details & pricing** on the first
   tab, followed by **Label & images** and **Untappd & reviews**. Catalog visibility
   is beside the public description; hiding a beer leaves it on menus. The recipe
@@ -228,8 +226,8 @@ is the system queue, separate from hiring.
   uploading a second copy. On Vercel the admin sends a master from the browser
   straight to Blob storage, so one bigger than Vercel's 4.5 MB request limit
   still uploads (up to 50 MB). Price
-  labels identify serving size and dollars. Menus use required Menu name as their
-  title, with Menu items first and Display settings separate. Each item is one
+  labels identify serving size and dollars. Menu name, taproom and menu type
+  sit above **Menu items** and **Display settings**. Each item is one
   line that doesn't collapse (`MenuItemsField`): drag handle, number, picker, a
   closed **Price & promotion** toggle (**Price** on draft and other menus) whose
   label lists any value set, and the row's ⋯ menu (move, add, duplicate,
@@ -272,8 +270,8 @@ is the system queue, separate from hiring.
   page's own heading). The homepage introduction takes h2 and h3 under the
   page's h1, with the same skipped-level check, and has alignment buttons; text
   with no alignment picked is centred, on the site and in the editor.
-- **Applications on a job:** A job opening lists its applications at the bottom
-  of the form (admins only; nobody else gets rows).
+- **Applications on a job:** Once saved, a job opening lists its applications
+  at the bottom of the form (admins only; nobody else gets rows).
 - **Saved filters:** Event Inquiries, Donations and Job
   Applications have query presets: save a list's filters, columns and sort,
   keep it private or share it with everyone or named people. Only people who
@@ -293,9 +291,10 @@ is the system queue, separate from hiring.
   beside the editor, following edits before they are saved. It loads
   `/m/<url>/preview`, a staff-only page (404 when signed out) and the only page
   the site allows inside a frame.
-- **Hours:** Locations puts all seven existing weekday open/close pairs before
-  images alongside timezone, separate from visitor information and website
-  content. Existing field permissions remain unchanged.
+- **Hours:** In Locations, **Hours & operations** puts each day's opening and
+  closing times together, including on a phone. Save a new taproom before
+  assigning its menus or using **Mark Lines Cleaned Today**. Set the timezone
+  under **Visitor information → Address & map**.
 - **Event privacy:** Staff notes (`description`) remain signed-in-only; Booking
   notes and contacts remain admin/event-manager-only. A dated event matching a
   series' name, location and date replaces the whole occurrence, not individual
@@ -305,8 +304,9 @@ is the system queue, separate from hiring.
   conflicts stay visible. A failed load shows an error rather than claiming no
   active locations. One-off bookings do not replace recurring food automatically:
   skip the recurring date explicitly.
-- **Inboxes:** Changing inquiry or donation status does not send a reply or create
-  a booking. On a donation request, the sidebar **Email requester** button opens
+- **Inboxes:** Review status sits beside the requester, organization or applicant
+  name. Changing status does not send a reply or create a booking.
+  On a donation request, the sidebar **Email requester** button opens
   your own email app with a summary of the request filled in. The dashboard
   **Inbox** widget lists new inquiries, donation requests and job applications
   with the same **Email** link on each row. Job applications have a **Review

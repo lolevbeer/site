@@ -37,6 +37,7 @@ describe('Distributors collection', () => {
   async function field(name: string) {
     const { Distributors } = await import('@/src/collections/Distributors')
     return findPayloadField(Distributors.fields, name) as {
+      required?: boolean
       defaultValue?: unknown
       validate?: (value: unknown) => true | string
     }
@@ -66,11 +67,7 @@ describe('Distributors collection', () => {
   })
 
   it('does not require region, so a non-US venue saves without one', async () => {
-    const { Distributors } = await import('@/src/collections/Distributors')
-    const region = Distributors.fields.find((f) => 'name' in f && f.name === 'region') as {
-      required?: boolean
-    }
-    expect(region.required).toBeFalsy()
+    expect((await field('region')).required).toBeFalsy()
   })
 })
 

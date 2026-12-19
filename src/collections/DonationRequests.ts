@@ -20,6 +20,7 @@ const longText = (overrides: Record<string, unknown> = {}) => ({
   type: 'textarea' as const,
   required: true,
   maxLength: DONATION_MAX_TEXT,
+  admin: { rows: 3 },
   ...overrides,
 })
 
@@ -47,20 +48,47 @@ export const DonationRequests: CollectionConfig = {
   fields: [
     { name: 'submissionKey', type: 'text', unique: true, admin: { hidden: true } },
     {
-      name: 'status',
-      type: 'select',
-      defaultValue: 'new',
-      options: [
-        { label: 'New', value: 'new' },
-        { label: 'Approved', value: 'approved' },
-        { label: 'Declined', value: 'declined' },
+      type: 'row',
+      fields: [
+        { name: 'organizationName', ...text() },
+        {
+          name: 'status',
+          type: 'select',
+          defaultValue: 'new',
+          options: [
+            { label: 'New', value: 'new' },
+            { label: 'Approved', value: 'approved' },
+            { label: 'Declined', value: 'declined' },
+          ],
+          admin: {
+            description: 'Decision only; no reply is sent. Use Email requester to write one.',
+          },
+          label: 'Decision status',
+        },
       ],
-      admin: {
-        position: 'sidebar',
-        description:
-          'Records the staff decision only; does not send a reply. Use Email requester to write one.',
-      },
-      label: 'Decision status',
+    },
+    {
+      type: 'row',
+      fields: [
+        { name: 'contactName', ...text() },
+        { name: 'email', type: 'email', required: true, label: 'Contact email' },
+      ],
+    },
+    {
+      type: 'row',
+      fields: [
+        { name: 'phone', ...text({ maxLength: 32 }) },
+        {
+          name: 'pickupName',
+          ...text({
+            required: false,
+            admin: {
+              condition: (_: unknown, sibling: { askType?: string }) =>
+                sibling?.askType === 'product',
+            },
+          }),
+        },
+      ],
     },
     {
       name: 'emailRequester',
@@ -73,7 +101,6 @@ export const DonationRequests: CollectionConfig = {
     {
       type: 'row',
       fields: [
-        { name: 'organizationName', ...text() },
         {
           name: 'askType',
           type: 'select',
@@ -83,6 +110,16 @@ export const DonationRequests: CollectionConfig = {
             { label: 'Taproom fundraiser night', value: 'taproom-night' },
           ],
           label: 'Request type',
+        },
+        {
+          name: 'taproom',
+          type: 'text',
+          maxLength: 80,
+          admin: {
+            description: 'Location slug for a taproom fundraiser night.',
+            condition: (_: unknown, sibling: { askType?: string }) =>
+              sibling?.askType === 'taproom-night',
+          },
         },
       ],
     },
@@ -110,16 +147,6 @@ export const DonationRequests: CollectionConfig = {
           max: DONATION_MAX_ATTENDEES,
           label: 'Estimated attendance',
         },
-        {
-          name: 'taproom',
-          type: 'text',
-          maxLength: 80,
-          admin: {
-            description: 'Location slug from the public form, when the ask is a taproom night.',
-            condition: (_: unknown, sibling: { askType?: string }) =>
-              sibling?.askType === 'taproom-night',
-          },
-        },
       ],
     },
     { name: 'requestDetails', ...longText() },
@@ -128,26 +155,10 @@ export const DonationRequests: CollectionConfig = {
       ...longText({
         required: false,
         admin: {
+          rows: 3,
           condition: (_: unknown, sibling: { askType?: string }) => sibling?.askType === 'product',
         },
       }),
-    },
-    {
-      name: 'pickupName',
-      ...text({
-        required: false,
-        admin: {
-          condition: (_: unknown, sibling: { askType?: string }) => sibling?.askType === 'product',
-        },
-      }),
-    },
-    {
-      type: 'row',
-      fields: [
-        { name: 'contactName', ...text() },
-        { name: 'email', type: 'email', required: true, label: 'Contact email' },
-        { name: 'phone', ...text({ maxLength: 32 }) },
-      ],
     },
     {
       type: 'collapsible',

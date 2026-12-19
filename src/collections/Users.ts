@@ -97,52 +97,51 @@ export const Users: CollectionConfig = {
       label: 'Staff name',
     },
     {
-      name: 'roles',
-      type: 'select',
-      hasMany: true,
-      required: true,
-      defaultValue: ['bartender'],
-      options: [
-        { label: 'Admin', value: 'admin' },
-        { label: 'Event Manager', value: 'event-manager' },
-        { label: 'Beer Manager', value: 'beer-manager' },
-        { label: 'Food Manager', value: 'food-manager' },
-        { label: 'Lead Bartender', value: 'lead-bartender' },
-        { label: 'Bartender', value: 'bartender' },
+      type: 'row',
+      fields: [
+        {
+          name: 'roles',
+          label: 'Staff roles',
+          type: 'select',
+          hasMany: true,
+          required: true,
+          defaultValue: ['bartender'],
+          options: [
+            { label: 'Admin', value: 'admin' },
+            { label: 'Event Manager', value: 'event-manager' },
+            { label: 'Beer Manager', value: 'beer-manager' },
+            { label: 'Food Manager', value: 'food-manager' },
+            { label: 'Lead Bartender', value: 'lead-bartender' },
+            { label: 'Bartender', value: 'bartender' },
+          ],
+          admin: {
+            description:
+              'Lead bartenders can invite bartenders. Only admins can change existing roles.',
+          },
+          access: {
+            read: adminOrSelfFieldAccess,
+            create: leadBartenderFieldAccess,
+            update: adminFieldAccess,
+          },
+        },
+        {
+          name: 'locations',
+          label: 'Assigned taprooms',
+          type: 'relationship',
+          relationTo: 'locations',
+          hasMany: true,
+          access: {
+            read: adminOrSelfFieldAccess,
+            create: leadBartenderFieldAccess,
+            update: adminFieldAccess,
+          },
+          admin: {
+            description: 'Bartenders can access menu drafts only at assigned taprooms.',
+            condition: (data) =>
+              data?.roles?.includes('bartender') || data?.roles?.includes('lead-bartender'),
+          },
+        },
       ],
-      admin: {
-        description:
-          'Multiple roles are allowed. Admins change existing roles/assignments. Lead bartenders can invite bartenders for their own taprooms and record line cleaning; managers edit their respective content.',
-      },
-      access: {
-        read: adminOrSelfFieldAccess,
-        // Lead bartenders can set roles on create (validated by hook to only allow 'bartender')
-        // Only admins can change roles on existing users
-        create: leadBartenderFieldAccess,
-        update: adminFieldAccess,
-      },
-      label: 'Staff roles',
-    },
-    {
-      name: 'locations',
-      type: 'relationship',
-      relationTo: 'locations',
-      hasMany: true,
-      access: {
-        read: adminOrSelfFieldAccess,
-        // Lead bartenders may scope the bartenders they invite (capped by the
-        // beforeChange hook to their own locations); only admins may re-scope
-        // an existing user.
-        create: leadBartenderFieldAccess,
-        update: adminFieldAccess,
-      },
-      admin: {
-        description:
-          'Assign bartenders to the locations whose menus they may access. Users without an assignment cannot access menu drafts.',
-        condition: (data) =>
-          data?.roles?.includes('bartender') || data?.roles?.includes('lead-bartender'),
-      },
-      label: 'Assigned taprooms',
     },
     {
       type: 'collapsible',
@@ -159,8 +158,8 @@ export const Users: CollectionConfig = {
           unique: true,
           index: true,
           admin: {
-            description:
-              'Slack member ID (e.g. U01ABCDEF). Filled in automatically when the Slack profile email matches this account — set it manually only if the emails differ.',
+            placeholder: 'e.g. U01ABCDEF',
+            description: 'Set manually only if the Slack and sign-in emails differ.',
           },
           access: {
             read: adminOrSelfFieldAccess,

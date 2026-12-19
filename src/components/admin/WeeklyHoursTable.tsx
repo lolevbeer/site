@@ -20,11 +20,6 @@ import { capitalizeName, formatOpenHours } from '@/lib/utils/formatters'
 import { describeFailure, useGooglePlace } from './google-place-lookup'
 
 const NOTE = { margin: '4px 0 0' }
-const CELL = {
-  padding: '2px 12px 2px 0',
-  textAlign: 'left' as const,
-  whiteSpace: 'nowrap' as const,
-}
 const ERROR = { color: 'var(--color-text-danger)' }
 
 /**
@@ -35,7 +30,7 @@ const ERROR = { color: 'var(--color-text-danger)' }
 function TimeInput({ path, timezone, label }: { path: string; timezone: string; label: string }) {
   const { value, setValue } = useField<string | null>({ path })
   return (
-    <div style={{ width: 130 }} aria-label={label} role="group">
+    <div className="weekly-hours__time" aria-label={label} role="group">
       <DatePicker
         pickerAppearance="timeOnly"
         displayFormat="h:mm a"
@@ -56,16 +51,14 @@ function DayRow(props: { day: Weekday; timezone: string; site: string; google?: 
   const differs = google !== undefined && google !== site
   return (
     <tr>
-      <th scope="row" style={CELL}>
-        {name}
-      </th>
-      <td style={CELL}>
+      <th scope="row">{name}</th>
+      <td>
         <TimeInput path={`${day}.open`} timezone={timezone} label={`${name} opens`} />
       </td>
-      <td style={CELL}>
+      <td>
         <TimeInput path={`${day}.close`} timezone={timezone} label={`${name} closes`} />
       </td>
-      <td style={CELL}>
+      <td className="weekly-hours__status">
         {site === 'Closed' ? (
           'Closed'
         ) : (
@@ -88,7 +81,7 @@ function DayRow(props: { day: Weekday; timezone: string; site: string; google?: 
         )}
       </td>
       {google !== undefined && (
-        <td style={{ ...CELL, ...(differs ? ERROR : undefined) }}>
+        <td className="weekly-hours__google" style={differs ? ERROR : undefined}>
           {google}
           {differs && <span aria-label="differs from this page"> ✗</span>}
         </td>
@@ -143,15 +136,15 @@ export function WeeklyHoursTable() {
   }
 
   return (
-    <div style={{ marginBottom: 16, overflowX: 'auto' }}>
-      <table style={{ borderCollapse: 'collapse' }}>
+    <div className="weekly-hours">
+      <table>
         <thead>
           <tr>
-            <th style={CELL}>Day</th>
-            <th style={CELL}>Opens</th>
-            <th style={CELL}>Closes</th>
-            <th style={CELL} aria-label="Closed" />
-            {week && <th style={CELL}>Google</th>}
+            <th>Day</th>
+            <th>Opens</th>
+            <th>Closes</th>
+            <th aria-label="Closed" />
+            {week && <th>Google</th>}
           </tr>
         </thead>
         <tbody>

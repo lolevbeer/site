@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { CollectionBeforeChangeHook } from 'payload'
 import type { User } from '@/src/payload-types'
 import { LabelMasters, labelMasterClientUploads } from '@/src/collections/LabelMasters'
+import { findPayloadField } from '../helpers/payload-fields'
 
 const NOT_A_MASTER = "This isn't a Label Lab master"
 
@@ -120,7 +121,7 @@ describe('label master access', () => {
 
 describe('label master admin', () => {
   const field = (name: string) =>
-    LabelMasters.fields.find((f) => 'name' in f && f.name === name) as unknown as {
+    findPayloadField(LabelMasters.fields, name) as {
       required?: boolean
       access?: Record<string, () => boolean>
       admin?: { readOnly?: boolean }

@@ -42,15 +42,8 @@ export const FoodVendors: CollectionConfig = {
       ],
     },
     {
-      name: 'logo',
-      type: 'upload',
-      relationTo: 'media',
-      label: 'Public logo',
-    },
-    {
       type: 'collapsible',
       label: 'Staff contact details',
-      admin: { initCollapsed: true },
       fields: [
         {
           type: 'row',
@@ -61,10 +54,6 @@ export const FoodVendors: CollectionConfig = {
               access: {
                 read: authenticatedFieldAccess,
               },
-              admin: {
-                width: '50%',
-                description: 'Signed-in staff only.',
-              },
               label: 'Staff contact email',
             },
             {
@@ -73,15 +62,17 @@ export const FoodVendors: CollectionConfig = {
               access: {
                 read: authenticatedFieldAccess,
               },
-              admin: {
-                width: '50%',
-                description: 'Signed-in staff only.',
-              },
               label: 'Staff contact phone',
             },
           ],
         },
       ],
+    },
+    {
+      name: 'logo',
+      type: 'upload',
+      relationTo: 'media',
+      label: 'Public logo',
     },
   ],
 }

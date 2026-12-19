@@ -23,21 +23,24 @@ export const Distributors: CollectionConfig = {
       defaultLimit: 100,
     },
     description:
-      'Public beer-map locations. Bulk import in Tools > Sync > Distributor CSV; preview with Dry run first.',
+      'Public beer-map locations. Bulk import: Tools > Sync > Distributor CSV. Preview with Dry run first.',
   },
   fields: [
     {
       type: 'row',
       fields: [
         {
-          name: 'name',
-          type: 'text',
-          required: true,
-          label: 'Business name',
+          type: 'row',
+          admin: { className: 'inline-checkbox' },
+          fields: [
+            { name: 'name', type: 'text', required: true, label: 'Business name' },
+            { name: 'active', type: 'checkbox', defaultValue: true, label: 'Show in directory' },
+          ],
         },
         {
           name: 'customerType',
           type: 'select',
+          admin: { width: '35%' },
           options: [...CUSTOMER_TYPES],
           index: true,
           label: 'Customer type',
@@ -45,31 +48,9 @@ export const Distributors: CollectionConfig = {
       ],
     },
     {
-      type: 'row',
-      fields: [
-        {
-          name: 'address',
-          type: 'text',
-          required: true,
-          admin: { width: '70%' },
-        },
-        {
-          name: 'country',
-          type: 'text',
-          index: true,
-          // Enforced here, not only in the CSV parser, so admin edits obey it too
-          validate: (value: string | null | undefined) =>
-            !value ||
-            isCountryCode(value) ||
-            'Country must be a two-letter ISO code, e.g. NL, JP, GB',
-          admin: {
-            width: '30%',
-            description:
-              'Two-letter ISO country code (e.g., NL, JP, GB). Leave blank for the United States.',
-          },
-          label: 'Country code',
-        },
-      ],
+      name: 'address',
+      type: 'text',
+      required: true,
     },
     {
       type: 'row',
@@ -82,7 +63,7 @@ export const Distributors: CollectionConfig = {
           name: 'state',
           type: 'text',
           admin: {
-            description: 'US state abbreviation (e.g., PA, NY); free text outside the US',
+            description: 'Use two letters for US states.',
           },
           label: 'State / province',
         },
@@ -94,34 +75,33 @@ export const Distributors: CollectionConfig = {
       ],
     },
     {
-      name: 'region',
-      type: 'select',
-      options: [...US_STATES],
-      index: true,
-      admin: {
-        description:
-          'US venues only: the state or DC. The CSV import defaults it to the state. Leave blank outside the US; those venues group by country.',
-      },
-      label: 'US directory state',
-    },
-    {
       type: 'row',
+      admin: { className: 'compact-pair' },
       fields: [
         {
-          name: 'phone',
+          name: 'country',
           type: 'text',
-          label: 'Public phone',
-        },
-        {
-          name: 'website',
-          type: 'text',
+          index: true,
           // Enforced here, not only in the CSV parser, so admin edits obey it too
           validate: (value: string | null | undefined) =>
-            !value || /^https?:\/\//i.test(value) || 'Website must start with http:// or https://',
+            !value ||
+            isCountryCode(value) ||
+            'Country must be a two-letter ISO code, e.g. NL, JP, GB',
           admin: {
-            description: 'Website URL, starting with http:// or https://',
+            placeholder: 'e.g. NL, JP, GB',
+            description: 'Blank means US.',
           },
-          label: 'Public website',
+          label: 'Country code',
+        },
+        {
+          name: 'region',
+          type: 'select',
+          options: [...US_STATES],
+          index: true,
+          admin: {
+            description: 'Leave blank outside the US.',
+          },
+          label: 'US directory state',
         },
       ],
     },
@@ -130,19 +110,39 @@ export const Distributors: CollectionConfig = {
       type: 'point',
       required: true,
       admin: {
-        description: 'Geographic coordinates [longitude, latitude]',
+        description: 'Required for the beer map.',
       },
-      label: 'Map coordinates',
+      label: 'Map',
     },
     {
-      name: 'active',
-      type: 'checkbox',
-      defaultValue: true,
-      admin: {
-        description: 'Whether this location is currently active',
-        position: 'sidebar',
-      },
-      label: 'Show in directory',
+      type: 'collapsible',
+      label: 'Public contact',
+      admin: { initCollapsed: true },
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'phone',
+              type: 'text',
+              label: 'Public phone',
+            },
+            {
+              name: 'website',
+              type: 'text',
+              // Enforced here, not only in the CSV parser, so admin edits obey it too
+              validate: (value: string | null | undefined) =>
+                !value ||
+                /^https?:\/\//i.test(value) ||
+                'Website must start with http:// or https://',
+              admin: {
+                description: 'Start with http:// or https://.',
+              },
+              label: 'Public website',
+            },
+          ],
+        },
+      ],
     },
   ],
   labels: { singular: 'Distributor', plural: 'Distributors' },

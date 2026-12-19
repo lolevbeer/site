@@ -29,56 +29,44 @@ export const Products: CollectionConfig = {
           type: 'select',
           options: [...OTHER_MENU_CATEGORIES],
           admin: {
-            description:
-              'Optional grouping on Other Things menus. Uncategorized items remain visible.',
+            description: 'Items without a category still appear on the menu.',
           },
         },
       ],
     },
     {
       type: 'row',
+      admin: { className: 'compact-pair' },
       fields: [
         {
           name: 'price',
           label: 'Display price',
           type: 'text',
-          admin: { description: 'Price text shown on menus, e.g. "$5.00".' },
+          admin: { placeholder: 'e.g. $5.00' },
         },
         {
           name: 'abv',
           label: 'ABV (%)',
           type: 'number',
-          admin: { description: 'Alcohol by volume, if applicable.', step: 0.1 },
+          admin: { step: 0.1 },
         },
       ],
     },
-    { name: 'description', type: 'textarea' },
+    {
+      type: 'row',
+      admin: { className: 'compact-pair' },
+      fields: [
+        { name: 'guestTap', label: 'Guest Tap badge', type: 'checkbox', defaultValue: false },
+        { name: 'collab', label: 'Collab badge', type: 'checkbox', defaultValue: false },
+      ],
+    },
     {
       name: 'options',
       label: 'Menu options',
       type: 'text',
       hasMany: true,
-      admin: { description: 'Choices shown with this item. Press Enter or Tab after each option.' },
+      admin: { description: 'Press Enter or Tab after each choice.' },
     },
-    {
-      name: 'guestTap',
-      label: 'Guest tap',
-      type: 'checkbox',
-      defaultValue: false,
-      admin: {
-        position: 'sidebar',
-        description: 'Product from another brewery. Shows "Guest Tap" badge on menu.',
-      },
-    },
-    {
-      name: 'collab',
-      label: 'Collaboration',
-      type: 'checkbox',
-      defaultValue: false,
-      admin: {
-        position: 'sidebar',
-        description: 'Collaboration product. Shows "Collab" badge on menu.',
-      },
-    },
+    { name: 'description', type: 'textarea', admin: { rows: 3 } },
   ],
 }

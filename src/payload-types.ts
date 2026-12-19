@@ -15,74 +15,74 @@ export type UploadTransforms = {
    * Time range on the original, in milliseconds. Start inclusive, end exclusive.
    */
   clip?: {
-    endMs: number
-    startMs: number
-  }
+    endMs: number;
+    startMs: number;
+  };
   /**
    * Rectangle in original-file pixels, applied before resize and encoding.
    */
   crop?: {
-    height: number
-    width: number
-    x: number
-    y: number
-  }
+    height: number;
+    width: number;
+    x: number;
+    y: number;
+  };
   /**
    * Encoding settings for the output format. Does not select the format.
    */
   encoding?: {
-    [k: string]: unknown
-  }
+    [k: string]: unknown;
+  };
   /**
    * Mirror the image on one or both axes.
    */
   flip?: {
-    horizontal?: boolean
-    vertical?: boolean
-  }
+    horizontal?: boolean;
+    vertical?: boolean;
+  };
   /**
    * Preferred point as percentages of the original, from 0 to 100.
    */
   focalPoint?: {
-    x: number
-    y: number
-  }
+    x: number;
+    y: number;
+  };
   /**
    * Keep or remove metadata embedded in the output file.
    */
   metadataPolicy?: {
-    mode: 'preserve' | 'strip'
-  }
+    mode: 'preserve' | 'strip';
+  };
   /**
    * One-based, inclusive page range on the original document.
    */
   pageRange?: {
-    endPage: number
-    startPage: number
-  }
+    endPage: number;
+    startPage: number;
+  };
   /**
    * Video frame to use as the poster, in milliseconds on the original.
    */
   posterFrame?: {
-    timestampMs: number
-  }
+    timestampMs: number;
+  };
   /**
    * Target size for visual media.
    */
   resize?: {
-    fit?: 'contain' | 'cover' | 'fill' | 'inside' | 'outside'
-    height?: number
-    width?: number
-    withoutEnlargement?: boolean
-  }
+    fit?: 'contain' | 'cover' | 'fill' | 'inside' | 'outside';
+    height?: number;
+    width?: number;
+    withoutEnlargement?: boolean;
+  };
   /**
    * Clockwise rotation in degrees.
    */
   rotate?: {
-    angle: number
-  }
-  [k: string]: unknown
-} | null
+    angle: number;
+  };
+  [k: string]: unknown;
+} | null;
 /**
  * Supported timezones in IANA format.
  *
@@ -136,7 +136,7 @@ export type SupportedTimezones =
   | 'Pacific/Guam'
   | 'Pacific/Noumea'
   | 'Pacific/Auckland'
-  | 'Pacific/Fiji'
+  | 'Pacific/Fiji';
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "LexicalNodes_9D695663".
@@ -150,7 +150,7 @@ export type LexicalNodes_9D695663 =
   | SerializedListItemNode<LexicalNodes_9D695663>
   | SerializedAutoLinkNode<LexicalNodes_9D695663, LexicalLinkFields>
   | SerializedLinkNode<LexicalNodes_9D695663, LexicalLinkFields>
-  | SerializedHeadingNode<LexicalNodes_9D695663, 'h2' | 'h3'>
+  | SerializedHeadingNode<LexicalNodes_9D695663, 'h2' | 'h3'>;
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "LexicalNodes_C8E2B098".
@@ -163,7 +163,7 @@ export type LexicalNodes_C8E2B098 =
   | SerializedListNode<LexicalNodes_C8E2B098>
   | SerializedListItemNode<LexicalNodes_C8E2B098>
   | SerializedAutoLinkNode<LexicalNodes_C8E2B098, LexicalLinkFields>
-  | SerializedLinkNode<LexicalNodes_C8E2B098, LexicalLinkFields>
+  | SerializedLinkNode<LexicalNodes_C8E2B098, LexicalLinkFields>;
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "LexicalNodes_C2C1C366".
@@ -177,224 +177,221 @@ export type LexicalNodes_C2C1C366 =
   | SerializedListItemNode<LexicalNodes_C2C1C366>
   | SerializedAutoLinkNode<LexicalNodes_C2C1C366, LexicalLinkFields>
   | SerializedLinkNode<LexicalNodes_C2C1C366, LexicalLinkFields>
-  | SerializedHeadingNode<LexicalNodes_C2C1C366, 'h4'>
+  | SerializedHeadingNode<LexicalNodes_C2C1C366, 'h4'>;
 
 export interface Config {
   auth: {
-    users: UserAuthOperations
-  }
-  blocks: {}
+    users: UserAuthOperations;
+  };
+  blocks: {};
   collections: {
-    beers: Beer
-    'beer-reviews': BeerReview
-    styles: Style
-    tags: Tag
-    'label-masters': LabelMaster
-    menus: Menu
-    products: Product
-    'holiday-hours': HolidayHour
-    'donation-requests': DonationRequest
-    events: Event
-    'event-inquiries': EventInquiry
-    'recurring-events': RecurringEvent
-    food: Food
-    'food-vendors': FoodVendor
-    jobs: Job
-    'job-applications': JobApplication
-    distributors: Distributor
-    faqs: Faq
-    users: User
-    locations: Location
-    'recurring-food-schedules': RecurringFoodSchedule
-    'recurring-food-exclusions': RecurringFoodExclusion
-    media: Media
-    'payload-kv': PayloadKv
-    'payload-jobs': PayloadJob
-    'payload-locked-documents': PayloadLockedDocument
-    'payload-preferences': PayloadPreference
-    'payload-migrations': PayloadMigration
-    'payload-query-presets': PayloadQueryPreset
-  }
+    beers: Beer;
+    'beer-reviews': BeerReview;
+    styles: Style;
+    tags: Tag;
+    'label-masters': LabelMaster;
+    menus: Menu;
+    products: Product;
+    'holiday-hours': HolidayHour;
+    'donation-requests': DonationRequest;
+    events: Event;
+    'event-inquiries': EventInquiry;
+    'recurring-events': RecurringEvent;
+    food: Food;
+    'food-vendors': FoodVendor;
+    jobs: Job;
+    'job-applications': JobApplication;
+    distributors: Distributor;
+    faqs: Faq;
+    users: User;
+    locations: Location;
+    'recurring-food-schedules': RecurringFoodSchedule;
+    'recurring-food-exclusions': RecurringFoodExclusion;
+    media: Media;
+    'payload-kv': PayloadKv;
+    'payload-jobs': PayloadJob;
+    'payload-locked-documents': PayloadLockedDocument;
+    'payload-preferences': PayloadPreference;
+    'payload-migrations': PayloadMigration;
+    'payload-query-presets': PayloadQueryPreset;
+  };
   collectionsJoins: {
     beers: {
-      reviews: 'beer-reviews'
-    }
+      reviews: 'beer-reviews';
+    };
     jobs: {
-      applications: 'job-applications'
-    }
-  }
+      applications: 'job-applications';
+    };
+  };
   collectionsSelect: {
-    beers: BeersSelect<false> | BeersSelect<true>
-    'beer-reviews': BeerReviewsSelect<false> | BeerReviewsSelect<true>
-    styles: StylesSelect<false> | StylesSelect<true>
-    tags: TagsSelect<false> | TagsSelect<true>
-    'label-masters': LabelMastersSelect<false> | LabelMastersSelect<true>
-    menus: MenusSelect<false> | MenusSelect<true>
-    products: ProductsSelect<false> | ProductsSelect<true>
-    'holiday-hours': HolidayHoursSelect<false> | HolidayHoursSelect<true>
-    'donation-requests': DonationRequestsSelect<false> | DonationRequestsSelect<true>
-    events: EventsSelect<false> | EventsSelect<true>
-    'event-inquiries': EventInquiriesSelect<false> | EventInquiriesSelect<true>
-    'recurring-events': RecurringEventsSelect<false> | RecurringEventsSelect<true>
-    food: FoodSelect<false> | FoodSelect<true>
-    'food-vendors': FoodVendorsSelect<false> | FoodVendorsSelect<true>
-    jobs: JobsSelect<false> | JobsSelect<true>
-    'job-applications': JobApplicationsSelect<false> | JobApplicationsSelect<true>
-    distributors: DistributorsSelect<false> | DistributorsSelect<true>
-    faqs: FaqsSelect<false> | FaqsSelect<true>
-    users: UsersSelect<false> | UsersSelect<true>
-    locations: LocationsSelect<false> | LocationsSelect<true>
-    'recurring-food-schedules':
-      RecurringFoodSchedulesSelect<false> | RecurringFoodSchedulesSelect<true>
-    'recurring-food-exclusions':
-      RecurringFoodExclusionsSelect<false> | RecurringFoodExclusionsSelect<true>
-    media: MediaSelect<false> | MediaSelect<true>
-    'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>
-    'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>
-    'payload-locked-documents':
-      PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>
-    'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>
-    'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>
-    'payload-query-presets': PayloadQueryPresetsSelect<false> | PayloadQueryPresetsSelect<true>
-  }
+    beers: BeersSelect<false> | BeersSelect<true>;
+    'beer-reviews': BeerReviewsSelect<false> | BeerReviewsSelect<true>;
+    styles: StylesSelect<false> | StylesSelect<true>;
+    tags: TagsSelect<false> | TagsSelect<true>;
+    'label-masters': LabelMastersSelect<false> | LabelMastersSelect<true>;
+    menus: MenusSelect<false> | MenusSelect<true>;
+    products: ProductsSelect<false> | ProductsSelect<true>;
+    'holiday-hours': HolidayHoursSelect<false> | HolidayHoursSelect<true>;
+    'donation-requests': DonationRequestsSelect<false> | DonationRequestsSelect<true>;
+    events: EventsSelect<false> | EventsSelect<true>;
+    'event-inquiries': EventInquiriesSelect<false> | EventInquiriesSelect<true>;
+    'recurring-events': RecurringEventsSelect<false> | RecurringEventsSelect<true>;
+    food: FoodSelect<false> | FoodSelect<true>;
+    'food-vendors': FoodVendorsSelect<false> | FoodVendorsSelect<true>;
+    jobs: JobsSelect<false> | JobsSelect<true>;
+    'job-applications': JobApplicationsSelect<false> | JobApplicationsSelect<true>;
+    distributors: DistributorsSelect<false> | DistributorsSelect<true>;
+    faqs: FaqsSelect<false> | FaqsSelect<true>;
+    users: UsersSelect<false> | UsersSelect<true>;
+    locations: LocationsSelect<false> | LocationsSelect<true>;
+    'recurring-food-schedules': RecurringFoodSchedulesSelect<false> | RecurringFoodSchedulesSelect<true>;
+    'recurring-food-exclusions': RecurringFoodExclusionsSelect<false> | RecurringFoodExclusionsSelect<true>;
+    media: MediaSelect<false> | MediaSelect<true>;
+    'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
+    'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
+    'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
+    'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
+    'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
+    'payload-query-presets': PayloadQueryPresetsSelect<false> | PayloadQueryPresetsSelect<true>;
+  };
   db: {
-    defaultIDType: string
-  }
-  fallbackLocale: null
+    defaultIDType: string;
+  };
+  fallbackLocale: null;
   globals: {
-    'coming-soon': ComingSoon
-    'recurring-food': RecurringFood
-    'site-content': SiteContent
-    'site-seo': SiteSeo
-    'payload-jobs-stats': PayloadJobsStat
-  }
+    'coming-soon': ComingSoon;
+    'recurring-food': RecurringFood;
+    'site-content': SiteContent;
+    'site-seo': SiteSeo;
+    'payload-jobs-stats': PayloadJobsStat;
+  };
   globalsSelect: {
-    'coming-soon': ComingSoonSelect<false> | ComingSoonSelect<true>
-    'recurring-food': RecurringFoodSelect<false> | RecurringFoodSelect<true>
-    'site-content': SiteContentSelect<false> | SiteContentSelect<true>
-    'site-seo': SiteSeoSelect<false> | SiteSeoSelect<true>
-    'payload-jobs-stats': PayloadJobsStatsSelect<false> | PayloadJobsStatsSelect<true>
-  }
-  locale: null
+    'coming-soon': ComingSoonSelect<false> | ComingSoonSelect<true>;
+    'recurring-food': RecurringFoodSelect<false> | RecurringFoodSelect<true>;
+    'site-content': SiteContentSelect<false> | SiteContentSelect<true>;
+    'site-seo': SiteSeoSelect<false> | SiteSeoSelect<true>;
+    'payload-jobs-stats': PayloadJobsStatsSelect<false> | PayloadJobsStatsSelect<true>;
+  };
+  locale: null;
   widgets: {
-    'schedule-heatmap': ScheduleHeatmapWidget
-    'needs-attention': NeedsAttentionWidget
-    inbox: InboxWidget
-    'donation-requests': DonationRequestsWidget
-    'menu-target-history': MenuTargetHistoryWidget
-    'menu-items': MenuItemsWidget
-    welcome: WelcomeWidget
-    collections: CollectionsWidget
-    'collection-query': CollectionQueryWidget
-    activity: ActivityWidget
-    'upload-dropzone': UploadDropzoneWidget
-  }
-  user: User
+    'schedule-heatmap': ScheduleHeatmapWidget;
+    'needs-attention': NeedsAttentionWidget;
+    inbox: InboxWidget;
+    'donation-requests': DonationRequestsWidget;
+    'menu-target-history': MenuTargetHistoryWidget;
+    'menu-items': MenuItemsWidget;
+    welcome: WelcomeWidget;
+    collections: CollectionsWidget;
+    'collection-query': CollectionQueryWidget;
+    activity: ActivityWidget;
+    'upload-dropzone': UploadDropzoneWidget;
+  };
+  user: User;
   jobs: {
     tasks: {
-      syncUntappdRatings: TaskSyncUntappdRatings
-      checkGoogleHours: TaskCheckGoogleHours
-      schedulePublish: TaskSchedulePublish
+      syncUntappdRatings: TaskSyncUntappdRatings;
+      checkGoogleHours: TaskCheckGoogleHours;
+      schedulePublish: TaskSchedulePublish;
       inline: {
-        input: unknown
-        output: unknown
-      }
-    }
-    workflows: unknown
-  }
+        input: unknown;
+        output: unknown;
+      };
+    };
+    workflows: unknown;
+  };
 }
 export interface UserAuthOperations {
   forgotPassword: {
-    email: string
-    password: string
-  }
+    email: string;
+    password: string;
+  };
   login: {
-    email: string
-    password: string
-  }
+    email: string;
+    password: string;
+  };
   registerFirstUser: {
-    email: string
-    password: string
-  }
+    email: string;
+    password: string;
+  };
   unlock: {
-    email: string
-    password: string
-  }
+    email: string;
+    password: string;
+  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "beers".
  */
 export interface Beer {
-  id: string
-  name: string
-  style: string | Style
-  glass: 'pint' | 'stein' | 'teku' | 'uha'
-  abv: number
-  tag?: (string | null) | Tag
-  collab?: boolean | null
+  id: string;
+  name: string;
+  style: string | Style;
+  glass: 'pint' | 'stein' | 'teku' | 'uha';
+  abv: number;
+  tag?: (string | null) | Tag;
+  collab?: boolean | null;
   /**
    * Replaces “Just Released”. Leave blank for a “Collab” badge.
    */
-  collabBrewery?: string | null
-  hops?: string | null
-  upc?: string | null
-  draftPrice: number
+  collabBrewery?: string | null;
+  hops?: string | null;
+  upc?: string | null;
+  draftPrice: number;
   /**
    * Calculated from the full pour by default.
    */
-  halfPour?: number | null
+  halfPour?: number | null;
   /**
    * Hide the full price and use the half price as entered.
    */
-  halfPourOnly?: boolean | null
-  fourPack?: number | null
+  halfPourOnly?: boolean | null;
+  fourPack?: number | null;
   /**
    * Set from the 4-pack on save.
    */
-  canSingle?: number | null
-  bottlePrice?: number | null
-  description?: string | null
+  canSingle?: number | null;
+  bottlePrice?: number | null;
+  description?: string | null;
   /**
    * Hidden from the catalog and feeds, still shown on menus.
    */
-  hideFromSite?: boolean | null
+  hideFromSite?: boolean | null;
   /**
    * Upload to replace the generated can image.
    */
-  image?: (string | null) | Media
-  labelBase?: (string | null) | Media
-  labelMetalness?: (string | null) | Media
-  labelVideo?: (string | null) | Media
-  untappd?: string | null
-  topBeerDrops?: string | null
-  untappdRating?: number | null
-  untappdRatingCount?: number | null
+  image?: (string | null) | Media;
+  labelBase?: (string | null) | Media;
+  labelMetalness?: (string | null) | Media;
+  labelVideo?: (string | null) | Media;
+  untappd?: string | null;
+  topBeerDrops?: string | null;
+  untappdRating?: number | null;
+  untappdRatingCount?: number | null;
   reviews?: {
-    docs?: (string | BeerReview)[]
-    hasNextPage?: boolean
-    totalDocs?: number
-  }
+    docs?: (string | BeerReview)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   /**
    * Generated from the beer name if blank.
    */
-  slug: string
+  slug: string;
   /**
    * Assigned automatically. Change only to correct a mistake.
    */
-  recipe?: number | null
+  recipe?: number | null;
   /**
    * Legacy review data retained temporarily for migration compatibility.
    */
   positiveReviews?:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
+    | null;
   /**
    * Optional overrides for this document’s public page. Blank fields keep the auto-generated title and description.
    */
@@ -402,326 +399,317 @@ export interface Beer {
     /**
      * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
      */
-    title?: string | null
+    title?: string | null;
     /**
      * Optional. Defaults to Search-result title (plus site name where applicable).
      */
-    ogTitle?: string | null
+    ogTitle?: string | null;
     /**
      * SERP snippet. Aim for ~150–160 characters.
      */
-    description?: string | null
+    description?: string | null;
     /**
      * Optional. Defaults to Search-result description.
      */
-    ogDescription?: string | null
+    ogDescription?: string | null;
     /**
      * Optional social share image (1200×630 recommended). Falls back to the site default.
      */
-    ogImage?: (string | null) | Media
+    ogImage?: (string | null) | Media;
     /**
      * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
      */
-    keywords?: string[] | null
+    keywords?: string[] | null;
     /**
      * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
      */
-    noIndex?: boolean | null
+    noIndex?: boolean | null;
     /**
      * Optional override, e.g. /beer or /lawrenceville. Must start with /. Leave blank for the normal URL.
      */
-    canonicalPath?: string | null
-  }
+    canonicalPath?: string | null;
+  };
   /**
-   * The last person to save this. Automated updates, such as the nightly Untappd sync, keep the previous person.
+   * Automatic updates keep the last human editor.
    */
-  updatedBy?: (string | null) | User
-  updatedAt: string
-  createdAt: string
-  deletedAt?: string | null
-  _status?: ('draft' | 'published') | null
+  updatedBy?: (string | null) | User;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "styles".
  */
 export interface Style {
-  id: string
+  id: string;
   /**
-   * Reuse an existing style, e.g. IPA or Stout. Renaming changes the label on linked beers.
+   * Renaming this style updates every beer that uses it.
    */
-  name: string
-  updatedAt: string
-  createdAt: string
+  name: string;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "tags".
  */
 export interface Tag {
-  id: string
+  id: string;
   /**
-   * Reusable label, e.g. Seasonal or Award Winner. Each beer selects one tag; renaming updates linked labels.
+   * One tag per beer. Renaming a tag updates every beer that uses it.
    */
-  name: string
-  updatedAt: string
-  createdAt: string
+  name: string;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
 export interface Media {
-  id: string
+  id: string;
   /**
-   * Describe meaningful content, e.g. Guests at the Lawrenceville taproom. Do not use the filename. Later edits require an admin.
+   * Describe the image, not its filename. Only admins can edit this later.
    */
-  alt: string
-  prefix?: string | null
-  _objectKey?: string | null
-  updatedAt: string
-  createdAt: string
-  url?: string | null
-  thumbnailURL?: string | null
-  filename?: string | null
-  mimeType?: string | null
-  filesize?: number | null
-  width?: number | null
-  height?: number | null
-  _stored?: boolean | null
-  _transforms?: UploadTransforms
+  alt: string;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  _stored?: boolean | null;
+  _transforms?: UploadTransforms;
   original?: {
-    filename?: string | null
-    url?: string | null
-    mimeType?: string | null
-    filesize?: number | null
-    width?: number | null
-    height?: number | null
-    prefix?: string | null
-    _objectKey?: string | null
-    _stored?: boolean | null
-  }
-  focalX?: number | null
-  focalY?: number | null
+    filename?: string | null;
+    url?: string | null;
+    mimeType?: string | null;
+    filesize?: number | null;
+    width?: number | null;
+    height?: number | null;
+    prefix?: string | null;
+    _objectKey?: string | null;
+    _stored?: boolean | null;
+  };
+  focalX?: number | null;
+  focalY?: number | null;
   variants?: {
     thumbnail?: {
-      url?: string | null
-      width?: number | null
-      height?: number | null
-      mimeType?: string | null
-      filesize?: number | null
-      filename?: string | null
-      prefix?: string | null
-      _objectKey?: string | null
-      _stored?: boolean | null
-    }
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+      prefix?: string | null;
+      _objectKey?: string | null;
+      _stored?: boolean | null;
+    };
     card?: {
-      url?: string | null
-      width?: number | null
-      height?: number | null
-      mimeType?: string | null
-      filesize?: number | null
-      filename?: string | null
-      prefix?: string | null
-      _objectKey?: string | null
-      _stored?: boolean | null
-    }
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+      prefix?: string | null;
+      _objectKey?: string | null;
+      _stored?: boolean | null;
+    };
     detail?: {
-      url?: string | null
-      width?: number | null
-      height?: number | null
-      mimeType?: string | null
-      filesize?: number | null
-      filename?: string | null
-      prefix?: string | null
-      _objectKey?: string | null
-      _stored?: boolean | null
-    }
-  }
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+      prefix?: string | null;
+      _objectKey?: string | null;
+      _stored?: boolean | null;
+    };
+  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "beer-reviews".
  */
 export interface BeerReview {
-  id: string
-  beer: string | Beer
-  reviewer: string
-  rating: number
-  text: string
-  reviewedAt?: string | null
+  id: string;
+  beer: string | Beer;
+  reviewer: string;
+  rating: number;
+  reviewedAt?: string | null;
+  text: string;
+  approved: boolean;
   /**
-   * Required unique link identifying this review.
+   * Use the unique link to this review, not the beer page.
    */
-  sourceUrl: string
-  source: 'untappd'
+  sourceUrl: string;
+  source: 'untappd';
   /**
-   * Original date text supplied by Untappd when an exact timestamp is unavailable.
+   * For reviews without an exact date.
    */
-  sourceDate?: string | null
-  externalImageUrl?: string | null
-  /**
-   * Approved reviews can be included in public beer data.
-   */
-  approved: boolean
-  updatedAt: string
-  createdAt: string
+  sourceDate?: string | null;
+  externalImageUrl?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
  */
 export interface User {
-  id: string
-  name?: string | null
+  id: string;
+  name?: string | null;
   /**
-   * Multiple roles are allowed. Admins change existing roles/assignments. Lead bartenders can invite bartenders for their own taprooms and record line cleaning; managers edit their respective content.
+   * Lead bartenders can invite bartenders. Only admins can change existing roles.
    */
-  roles: (
-    'admin' | 'event-manager' | 'beer-manager' | 'food-manager' | 'lead-bartender' | 'bartender'
-  )[]
+  roles: ('admin' | 'event-manager' | 'beer-manager' | 'food-manager' | 'lead-bartender' | 'bartender')[];
   /**
-   * Assign bartenders to the locations whose menus they may access. Users without an assignment cannot access menu drafts.
+   * Bartenders can access menu drafts only at assigned taprooms.
    */
-  locations?: (string | Location)[] | null
+  locations?: (string | Location)[] | null;
   /**
-   * Slack member ID (e.g. U01ABCDEF). Filled in automatically when the Slack profile email matches this account — set it manually only if the emails differ.
+   * Set manually only if the Slack and sign-in emails differ.
    */
-  slackUserId?: string | null
-  updatedAt: string
-  createdAt: string
-  email: string
-  resetPasswordToken?: string | null
-  resetPasswordExpiration?: string | null
-  salt?: string | null
-  hash?: string | null
-  resetPasswordRequestedAt?: string | null
-  loginAttempts?: number | null
-  lockUntil?: string | null
+  slackUserId?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
   sessions?:
     | {
-        id: string
-        createdAt?: string | null
-        expiresAt: string
-        refreshCount?: number | null
-        refreshedAt?: string | null
-        label?: string | null
-        type?: string | null
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+        refreshCount?: number | null;
+        refreshedAt?: string | null;
+        label?: string | null;
+        type?: string | null;
         metadata?:
           | {
-              [k: string]: unknown
+              [k: string]: unknown;
             }
           | unknown[]
           | string
           | number
           | boolean
-          | null
+          | null;
       }[]
-    | null
-  password?: string | null
-  collection: 'users'
+    | null;
+  password?: string | null;
+  collection: 'users';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "locations".
  */
 export interface Location {
-  id: string
-  markLinesCleanedToday?: boolean | null
+  id: string;
+  markLinesCleanedToday?: boolean | null;
   /**
    * Admin correction: choose a date, then save this location.
    */
-  linesLastCleaned?: string | null
-  name: string
-  active?: boolean | null
+  linesLastCleaned?: string | null;
+  name: string;
+  active?: boolean | null;
   monday?: {
-    open?: string | null
-    close?: string | null
-  }
+    open?: string | null;
+    close?: string | null;
+  };
   tuesday?: {
-    open?: string | null
-    close?: string | null
-  }
+    open?: string | null;
+    close?: string | null;
+  };
   wednesday?: {
-    open?: string | null
-    close?: string | null
-  }
+    open?: string | null;
+    close?: string | null;
+  };
   thursday?: {
-    open?: string | null
-    close?: string | null
-  }
+    open?: string | null;
+    close?: string | null;
+  };
   friday?: {
-    open?: string | null
-    close?: string | null
-  }
+    open?: string | null;
+    close?: string | null;
+  };
   saturday?: {
-    open?: string | null
-    close?: string | null
-  }
+    open?: string | null;
+    close?: string | null;
+  };
   sunday?: {
-    open?: string | null
-    close?: string | null
-  }
+    open?: string | null;
+    close?: string | null;
+  };
   /**
-   * The draft menu shown for this location on the homepage and /<location> page (e.g. /lawrenceville). Only published menus appear. Leave blank to hide it.
+   * Published menu on the homepage and /<location> page. Leave blank to hide it.
    */
-  draftMenu?: (string | null) | Menu
+  draftMenu?: (string | null) | Menu;
   /**
-   * The cans menu shown for this location on the homepage and /<location> page (e.g. /lawrenceville). Only published menus appear. Leave blank to hide it.
+   * Published menu on the homepage and /<location> page. Leave blank to hide it.
    */
-  cansMenu?: (string | null) | Menu
+  cansMenu?: (string | null) | Menu;
   basicInfo?: {
-    phone?: string | null
-    email?: string | null
-  }
+    phone?: string | null;
+    email?: string | null;
+  };
   address?: {
-    street?: string | null
-    city?: string | null
-    state?: string | null
-    zip?: string | null
+    street?: string | null;
+    city?: string | null;
+    state?: string | null;
+    zip?: string | null;
     /**
-     * Custom Google Maps or directions link for this location. A map under the field shows the place the link points at.
+     * Google Maps or custom directions link. The map below previews its destination.
      */
-    directionsUrl?: string | null
+    directionsUrl?: string | null;
     /**
-     * Turns on the nightly check of this taproom's hours against Google, which adds Special Hours for any day Google shows different hours. Look it up at developers.google.com/maps/documentation/places/web-service/place-id (starts with "ChIJ"). The line under the field turns green with the Google listing's name and address when the ID is right.
+     * Enables a nightly Google hours check; differences add Special Hours. Find the ID (starts with "ChIJ") at developers.google.com/maps/documentation/places/web-service/place-id. A green name and address below confirm the listing.
      */
-    googlePlaceId?: string | null
-  }
+    googlePlaceId?: string | null;
+  };
   /**
-   * Where the site's maps put the taproom: Longitude, Latitude (e.g. -79.960098, 40.465372).
+   * Site map position: longitude, latitude (e.g. -79.960098, 40.465372).
    *
    * @minItems 2
    * @maxItems 2
    */
-  coordinates?: [number, number] | null
+  coordinates?: [number, number] | null;
+  timezone?: ('America/New_York' | 'America/Chicago' | 'America/Denver' | 'America/Los_Angeles') | null;
   /**
-   * Timezone for this location's hours
+   * Shown under the public location heading. Leave blank to omit.
    */
-  timezone?:
-    ('America/New_York' | 'America/Chicago' | 'America/Denver' | 'America/Los_Angeles') | null
-  /**
-   * Optional paragraph under the public location heading. Blank shows nothing.
-   */
-  intro?: string | null
+  intro?: string | null;
   images?: {
     /**
-     * Image shown on location cards (recommended: 800x600px)
+     * Location cards; recommended: 800x600px.
      */
-    card?: (string | null) | Media
+    card?: (string | null) | Media;
     /**
-     * Hero/banner image for this location (recommended: 1920x1080px)
+     * Page banner; recommended: 1920x1080px.
      */
-    hero?: (string | null) | Media
-  }
+    hero?: (string | null) | Media;
+  };
   /**
    * Auto-generated from name (lowercase, spaces to dashes)
    */
-  slug?: string | null
+  slug?: string | null;
   /**
    * Former slugs. /<alias> redirects to the current page and /e/<alias> still shows the events board. A rename adds the old slug automatically. Browsers cache the redirect, so a deleted alias can keep sending past visitors here; avoid reusing it as another location's slug.
    */
-  aliases?: string[] | null
+  aliases?: string[] | null;
   /**
    * Optional overrides for this document’s public page. Blank fields keep the auto-generated title and description.
    */
@@ -729,105 +717,90 @@ export interface Location {
     /**
      * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
      */
-    title?: string | null
+    title?: string | null;
     /**
      * Optional. Defaults to Search-result title (plus site name where applicable).
      */
-    ogTitle?: string | null
+    ogTitle?: string | null;
     /**
      * SERP snippet. Aim for ~150–160 characters.
      */
-    description?: string | null
+    description?: string | null;
     /**
      * Optional. Defaults to Search-result description.
      */
-    ogDescription?: string | null
+    ogDescription?: string | null;
     /**
      * Optional social share image (1200×630 recommended). Falls back to the site default.
      */
-    ogImage?: (string | null) | Media
+    ogImage?: (string | null) | Media;
     /**
      * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
      */
-    keywords?: string[] | null
+    keywords?: string[] | null;
     /**
      * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
      */
-    noIndex?: boolean | null
+    noIndex?: boolean | null;
     /**
      * Optional override, e.g. /beer or /lawrenceville. Must start with /. Leave blank for the normal URL.
      */
-    canonicalPath?: string | null
-  }
-  updatedAt: string
-  createdAt: string
+    canonicalPath?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "menus".
  */
 export interface Menu {
-  id: string
+  id: string;
+  name: string;
+  location: string | Location;
+  type: 'cans' | 'draft' | 'other';
   /**
-   * The last person to save this. Automated updates, such as the nightly Untappd sync, keep the previous person.
-   */
-  updatedBy?: (string | null) | User
-  /**
-   * Menu name (e.g., "Lawrenceville Draft Menu")
-   */
-  name: string
-  /**
-   * Required to generate menu URL
-   */
-  location: string | Location
-  type: 'cans' | 'draft' | 'other'
-  /**
-   * Leave a product blank for an empty tap. Items may appear only once. Cans save newest recipe first, followed by other items.
+   * Leave a tap blank if empty. Use each item once. Cans sort by newest recipe on save.
    */
   items: {
     product?:
       | ({
-          relationTo: 'beers'
-          value: string | Beer
+          relationTo: 'beers';
+          value: string | Beer;
         } | null)
       | ({
-          relationTo: 'products'
-          value: string | Product
-        } | null)
+          relationTo: 'products';
+          value: string | Product;
+        } | null);
+    price?: string | null;
     /**
-     * Blank means no override; use the catalog price.
+     * Fullscreen can menu only.
      */
-    price?: string | null
-    /**
-     * Optional promotion shown only on the fullscreen can menu.
-     */
-    promotion?: string | null
-    id?: string | null
-  }[]
+    promotion?: string | null;
+    id?: string | null;
+  }[];
   /**
-   * Optional page/social description. Also used as the menu label in Slack when set; not shown on the menu board.
+   * Defaults to the taproom and menu type.
    */
-  description?: string | null
+  url: string;
+  themeMode?: ('auto' | 'light' | 'dark') | null;
   /**
-   * Auto-generated from location and type, but you can override it manually
+   * Stocking goal, not a limit. Empty taps don’t count.
    */
-  url: string
+  targetItemCount?: number | null;
+  animateCans?: boolean | null;
   /**
-   * Override automatic day/night theme switching
+   * Used for page previews and the Slack label, not the menu board.
    */
-  themeMode?: ('auto' | 'light' | 'dark') | null
+  description?: string | null;
   /**
-   * Play the rotating-can animation on this display. Turn off to show static can images instead.
+   * Automatic updates keep the last human editor.
    */
-  animateCans?: boolean | null
-  /**
-   * Ideal stocked count, not an enforced maximum or the number of empty tap rows.
-   */
-  targetItemCount?: number | null
-  updatedAt: string
-  createdAt: string
-  deletedAt?: string | null
-  _status?: ('draft' | 'published') | null
+  updatedBy?: (string | null) | User;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * Other items selectable on menus. Maintain brewery beers in Beer Catalog.
@@ -836,107 +809,89 @@ export interface Menu {
  * via the `definition` "products".
  */
 export interface Product {
-  id: string
-  name: string
+  id: string;
+  name: string;
   /**
-   * Optional grouping on Other Things menus. Uncategorized items remain visible.
+   * Items without a category still appear on the menu.
    */
-  category?: ('cocktails-cider' | 'soft-drinks' | 'snacks-merch') | null
+  category?: ('cocktails-cider' | 'soft-drinks' | 'snacks-merch') | null;
+  price?: string | null;
+  abv?: number | null;
+  guestTap?: boolean | null;
+  collab?: boolean | null;
   /**
-   * Price text shown on menus, e.g. "$5.00".
+   * Press Enter or Tab after each choice.
    */
-  price?: string | null
-  /**
-   * Alcohol by volume, if applicable.
-   */
-  abv?: number | null
-  description?: string | null
-  /**
-   * Choices shown with this item. Press Enter or Tab after each option.
-   */
-  options?: string[] | null
-  /**
-   * Product from another brewery. Shows "Guest Tap" badge on menu.
-   */
-  guestTap?: boolean | null
-  /**
-   * Collaboration product. Shows "Collab" badge on menu.
-   */
-  collab?: boolean | null
-  updatedAt: string
-  createdAt: string
+  options?: string[] | null;
+  description?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
- * Label Lab .master files that beer label images are rendered on.
+ * Upload a Label Lab .master file (up to 50 MB). Its name and ID are read on save.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "label-masters".
  */
 export interface LabelMaster {
-  id: string
+  id: string;
+  name?: string | null;
   /**
-   * Read from the master file's name.
+   * Labels match this ID. Replacing the file also replaces its ID.
    */
-  name?: string | null
-  /**
-   * Read from the master file; replacing the file takes on the new file's ID. Labels made on this master name it by this ID.
-   */
-  masterId?: string | null
-  prefix?: string | null
-  _objectKey?: string | null
-  updatedAt: string
-  createdAt: string
-  url?: string | null
-  thumbnailURL?: string | null
-  filename?: string | null
-  mimeType?: string | null
-  filesize?: number | null
-  width?: number | null
-  height?: number | null
-  _stored?: boolean | null
-  _transforms?: UploadTransforms
+  masterId?: string | null;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  _stored?: boolean | null;
+  _transforms?: UploadTransforms;
   original?: {
-    filename?: string | null
-    url?: string | null
-    mimeType?: string | null
-    filesize?: number | null
-    width?: number | null
-    height?: number | null
-    prefix?: string | null
-    _objectKey?: string | null
-    _stored?: boolean | null
-  }
-  focalX?: number | null
-  focalY?: number | null
+    filename?: string | null;
+    url?: string | null;
+    mimeType?: string | null;
+    filesize?: number | null;
+    width?: number | null;
+    height?: number | null;
+    prefix?: string | null;
+    _objectKey?: string | null;
+    _stored?: boolean | null;
+  };
+  focalX?: number | null;
+  focalY?: number | null;
 }
 /**
- * Holiday and special hours overrides for locations
+ * Holiday closures and special opening hours by taproom.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "holiday-hours".
  */
 export interface HolidayHour {
-  id: string
+  id: string;
   /**
-   * Name for this override (e.g., "Christmas Day", "New Year's Eve")
+   * For example, Christmas Day or New Year's Eve.
    */
-  name: string
-  date: string
-  locations: (string | Location)[]
-  type: 'closed' | 'modified'
-  /**
-   * Override hours (only used when type is "Modified Hours")
-   */
+  name: string;
+  date: string;
+  type: 'closed' | 'modified';
   hours?: {
-    open?: string | null
-    close?: string | null
-  }
+    open?: string | null;
+    close?: string | null;
+  };
+  locations: (string | Location)[];
   /**
-   * Optional note to display (e.g., "Closed for the holiday")
+   * Shown publicly, e.g. "Closed for the holiday".
    */
-  note?: string | null
-  updatedAt: string
-  createdAt: string
+  note?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * Public donation asks from /donate. Completing the form is not a yes. Rows are created only by the public form.
@@ -945,92 +900,83 @@ export interface HolidayHour {
  * via the `definition` "donation-requests".
  */
 export interface DonationRequest {
-  id: string
-  submissionKey?: string | null
+  id: string;
+  submissionKey?: string | null;
+  organizationName: string;
   /**
-   * Records the staff decision only; does not send a reply. Use Email requester to write one.
+   * Decision only; no reply is sent. Use Email requester to write one.
    */
-  status?: ('new' | 'approved' | 'declined') | null
-  organizationName: string
-  askType: 'product' | 'taproom-night'
-  eventName: string
-  venue: string
-  eventDate: string
-  attendees: number
+  status?: ('new' | 'approved' | 'declined') | null;
+  contactName: string;
+  email: string;
+  phone: string;
+  pickupName?: string | null;
+  askType: 'product' | 'taproom-night';
   /**
-   * Location slug from the public form, when the ask is a taproom night.
+   * Location slug for a taproom fundraiser night.
    */
-  taproom?: string | null
-  requestDetails: string
-  howServed?: string | null
-  pickupName?: string | null
-  contactName: string
-  email: string
-  phone: string
-  mission: string
-  previousDonation: 'yes' | 'no'
-  recognition: string
-  whyLolev: string
-  howHeard: string
+  taproom?: string | null;
+  eventName: string;
+  venue: string;
+  eventDate: string;
+  attendees: number;
+  requestDetails: string;
+  howServed?: string | null;
+  mission: string;
+  previousDonation: 'yes' | 'no';
+  recognition: string;
+  whyLolev: string;
+  howHeard: string;
   /**
    * Set when the Slack ping succeeds. Empty means no successful ping is recorded.
    */
-  slackNotifiedAt?: string | null
-  slackError?: string | null
-  ipHash?: string | null
-  updatedAt: string
-  createdAt: string
-  deletedAt?: string | null
+  slackNotifiedAt?: string | null;
+  slackError?: string | null;
+  ipHash?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "events".
  */
 export interface Event {
-  id: string
+  id: string;
+  organizer: string;
   /**
-   * Public events appear on the website. Private events remain in staff scheduling.
+   * Private events stay in staff scheduling, off the website.
    */
-  visibility: 'public' | 'private'
+  visibility: 'public' | 'private';
+  location: string | Location;
+  date: string;
+  startTime?: string | null;
+  endTime?: string | null;
   /**
-   * Shown on the website when the event is public.
+   * One or two sentences for the event page and search results.
    */
-  organizer: string
-  location: string | Location
-  date: string
-  startTime?: string | null
-  endTime?: string | null
-  /**
-   * Internal notes for signed-in staff only. Never shown on the website.
-   */
-  description?: string | null
-  /**
-   * Public one-to-two sentence description for the event page and search results.
-   */
-  summary?: string | null
-  /**
-   * Public link shown with the event.
-   */
-  site?: string | null
-  tags?: ('music' | 'utensils' | 'puzzle' | 'sports' | 'beer-release' | 'mic-vocal')[] | null
+  summary?: string | null;
+  site?: string | null;
+  tags?: ('music' | 'utensils' | 'puzzle' | 'sports' | 'beer-release' | 'mic-vocal')[] | null;
   /**
    * Optional image for search results; falls back to the site social image.
    */
-  image?: (string | null) | Media
+  image?: (string | null) | Media;
   /**
-   * Expected or registered attendance. Admins and event managers only.
+   * Internal notes for signed-in staff; never shown on the website.
    */
-  attendees?: number | null
-  pointOfContact?: string | null
-  email?: string | null
-  phone?: string | null
+  description?: string | null;
+  attendees?: number | null;
+  pointOfContact?: string | null;
+  email?: string | null;
+  phone?: string | null;
   /**
    * Admins and event managers only. Never shown on the website.
    */
-  otherInfo?: string | null
-  updatedAt: string
-  createdAt: string
-  deletedAt?: string | null
+  otherInfo?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
 }
 /**
  * Requests from /private-events, not confirmed bookings. Marking Booked does not create an Event; enter that booking separately.
@@ -1039,46 +985,40 @@ export interface Event {
  * via the `definition` "event-inquiries".
  */
 export interface EventInquiry {
-  id: string
-  submissionKey?: string | null
-  status?: ('new' | 'contacted' | 'booked' | 'declined') | null
-  /**
-   * Requested date, not a confirmed booking.
-   */
-  preferredDate: string
+  id: string;
+  submissionKey?: string | null;
+  name: string;
+  status?: ('new' | 'contacted' | 'booked' | 'declined') | null;
+  email: string;
+  phone?: string | null;
+  preferredDate: string;
+  taproom: string | Location;
   /**
    * 24-hour, Eastern (18:30 is 6:30pm).
    */
-  startTime?: string | null
-  duration?: ('3h' | '4h' | '5h+') | null
-  flexibleDate?: boolean | null
+  startTime?: string | null;
+  duration?: ('3h' | '4h' | '5h+') | null;
+  flexibleDate?: boolean | null;
   /**
    * YYYY-MM-DD days the guest also offered.
    */
-  otherDates?: string[] | null
-  taproom: string | Location
-  headcount: number
-  occasion?: ('birthday' | 'work' | 'wedding' | 'other') | null
-  drinks?: ('host-tab' | 'guests-pay' | 'not-sure') | null
-  foodPlan?: ('caterer' | 'food-truck' | 'own-food' | 'suggestions') | null
-  companyPaid?: ('yes' | 'no') | null
-  companyName?: string | null
-  message?: string | null
-  name: string
-  email: string
-  /**
-   * Optional on the form.
-   */
-  phone?: string | null
+  otherDates?: string[] | null;
+  headcount: number;
+  occasion?: ('birthday' | 'work' | 'wedding' | 'other') | null;
+  drinks?: ('host-tab' | 'guests-pay' | 'not-sure') | null;
+  foodPlan?: ('caterer' | 'food-truck' | 'own-food' | 'suggestions') | null;
+  companyPaid?: ('yes' | 'no') | null;
+  companyName?: string | null;
+  message?: string | null;
   /**
    * Set when the Slack ping succeeds. Empty means no successful ping is recorded.
    */
-  slackNotifiedAt?: string | null
-  slackError?: string | null
-  ipHash?: string | null
-  updatedAt: string
-  createdAt: string
-  deletedAt?: string | null
+  slackNotifiedAt?: string | null;
+  slackError?: string | null;
+  ipHash?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
 }
 /**
  * Monthly series for one calendar year. A dated event with the same name, taproom and date replaces the entire generated occurrence.
@@ -1087,71 +1027,56 @@ export interface EventInquiry {
  * via the `definition` "recurring-events".
  */
 export interface RecurringEvent {
-  id: string
+  id: string;
+  organizer: string;
   /**
-   * Uncheck to stop expanding this series into scheduled events.
+   * Private events stay in staff scheduling, off the website.
    */
-  active: boolean
+  visibility: 'public' | 'private';
+  location: string | Location;
+  year: number;
+  active: boolean;
+  day: 'sunday' | 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday';
   /**
-   * Public events appear on the website. Private events remain in staff scheduling.
+   * Fifth runs only in months with a fifth occurrence of the selected weekday.
    */
-  visibility: 'public' | 'private'
-  /**
-   * Shown on the website when the event is public.
-   */
-  organizer: string
-  location: string | Location
-  /**
-   * Applies only to this calendar year.
-   */
-  year: number
-  day: 'sunday' | 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday'
-  /**
-   * For example, first and third Tuesday. Fifth runs only in months with a fifth occurrence.
-   */
-  occurrences: ('first' | 'second' | 'third' | 'fourth' | 'fifth')[]
-  startTime?: string | null
-  endTime?: string | null
+  occurrences: ('first' | 'second' | 'third' | 'fourth' | 'fifth')[];
+  startTime?: string | null;
+  endTime?: string | null;
   /**
    * Optional dates in this year when the recurring event will not happen.
    */
   excludedDates?:
     | {
-        date: string
-        id?: string | null
+        date: string;
+        id?: string | null;
       }[]
-    | null
+    | null;
   /**
-   * Internal notes for signed-in staff only. Never shown on the website.
+   * One or two sentences for the event page and search results.
    */
-  description?: string | null
-  /**
-   * Public one-to-two sentence description for the event page and search results.
-   */
-  summary?: string | null
-  /**
-   * Public link shown with the event.
-   */
-  site?: string | null
-  tags?: ('music' | 'utensils' | 'puzzle' | 'sports' | 'beer-release' | 'mic-vocal')[] | null
+  summary?: string | null;
+  site?: string | null;
+  tags?: ('music' | 'utensils' | 'puzzle' | 'sports' | 'beer-release' | 'mic-vocal')[] | null;
   /**
    * Optional image for search results; falls back to the site social image.
    */
-  image?: (string | null) | Media
+  image?: (string | null) | Media;
   /**
-   * Expected or registered attendance. Admins and event managers only.
+   * Internal notes for signed-in staff; never shown on the website.
    */
-  attendees?: number | null
-  pointOfContact?: string | null
-  email?: string | null
-  phone?: string | null
+  description?: string | null;
+  attendees?: number | null;
+  pointOfContact?: string | null;
+  email?: string | null;
+  phone?: string | null;
   /**
    * Admins and event managers only. Never shown on the website.
    */
-  otherInfo?: string | null
-  updatedAt: string
-  createdAt: string
-  deletedAt?: string | null
+  otherInfo?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
 }
 /**
  * Dated vendor bookings. To replace recurring food, also skip that recurring date in Food Recurring.
@@ -1160,44 +1085,35 @@ export interface RecurringEvent {
  * via the `definition` "food".
  */
 export interface Food {
-  id: string
+  id: string;
   /**
    * Auto-populated vendor name for display
    */
-  vendorName?: string | null
-  /**
-   * Food vendor serving on this date.
-   */
-  vendor: string | FoodVendor
-  location: string | Location
-  date: string
-  startTime?: string | null
-  updatedAt: string
-  createdAt: string
+  vendorName?: string | null;
+  vendor: string | FoodVendor;
+  location: string | Location;
+  date: string;
+  startTime?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "food-vendors".
  */
 export interface FoodVendor {
-  id: string
+  id: string;
   /**
    * Shown on the public food schedule.
    */
-  name: string
-  site?: string | null
-  logo?: (string | null) | Media
-  /**
-   * Signed-in staff only.
-   */
-  email?: string | null
-  /**
-   * Signed-in staff only.
-   */
-  phone?: string | null
-  updatedAt: string
-  createdAt: string
-  deletedAt?: string | null
+  name: string;
+  site?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  logo?: (string | null) | Media;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
 }
 /**
  * Openings listed at /jobs (footer link). Applications land in Job Applications.
@@ -1206,31 +1122,31 @@ export interface FoodVendor {
  * via the `definition` "jobs".
  */
 export interface Job {
-  id: string
-  title: string
-  location: string | Location
-  employmentType?: ('full-time' | 'part-time' | 'seasonal') | null
+  id: string;
+  title: string;
+  /**
+   * Saving publishes immediately. A closing date does not unpublish it.
+   */
+  active?: boolean | null;
+  location: string | Location;
+  employmentType?: ('full-time' | 'part-time' | 'seasonal') | null;
+  /**
+   * Sets the expiration date on Google Jobs.
+   */
+  closesOn?: string | null;
   /**
    * One or two lines on the taproom page.
    */
-  summary?: string | null
+  summary?: string | null;
   /**
-   * Headings, links, bold, italic and lists are allowed. Start sections with Heading 2; use Heading 3 inside one.
+   * Start sections with Heading 2 and subsections with Heading 3.
    */
-  descriptionRich: LexicalRichText<LexicalNodes_9D695663>
-  description: string
-  /**
-   * Saving a published opening makes it visible immediately. Closing date alone does not unpublish it.
-   */
-  active?: boolean | null
-  /**
-   * Optional last day to apply. Sent to Google as the posting’s expiry. This does not hide the job: also uncheck Published on website when it closes.
-   */
-  closesOn?: string | null
+  descriptionRich: LexicalRichText<LexicalNodes_9D695663>;
+  description: string;
   /**
    * Auto-generated from the title if left blank.
    */
-  slug?: string | null
+  slug?: string | null;
   /**
    * Optional overrides for this document’s public page. Blank fields keep the auto-generated title and description.
    */
@@ -1238,44 +1154,44 @@ export interface Job {
     /**
      * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
      */
-    title?: string | null
+    title?: string | null;
     /**
      * Optional. Defaults to Search-result title (plus site name where applicable).
      */
-    ogTitle?: string | null
+    ogTitle?: string | null;
     /**
      * SERP snippet. Aim for ~150–160 characters.
      */
-    description?: string | null
+    description?: string | null;
     /**
      * Optional. Defaults to Search-result description.
      */
-    ogDescription?: string | null
+    ogDescription?: string | null;
     /**
      * Optional social share image (1200×630 recommended). Falls back to the site default.
      */
-    ogImage?: (string | null) | Media
+    ogImage?: (string | null) | Media;
     /**
      * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
      */
-    keywords?: string[] | null
+    keywords?: string[] | null;
     /**
      * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
      */
-    noIndex?: boolean | null
+    noIndex?: boolean | null;
     /**
      * Optional override, e.g. /beer or /lawrenceville. Must start with /. Leave blank for the normal URL.
      */
-    canonicalPath?: string | null
-  }
+    canonicalPath?: string | null;
+  };
   applications?: {
-    docs?: (string | JobApplication)[]
-    hasNextPage?: boolean
-    totalDocs?: number
-  }
-  updatedAt: string
-  createdAt: string
-  deletedAt?: string | null
+    docs?: (string | JobApplication)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
 }
 /**
  * Applications from /jobs/[slug]. Completing the form is not a hire.
@@ -1284,47 +1200,48 @@ export interface Job {
  * via the `definition` "job-applications".
  */
 export interface JobApplication {
-  id: string
-  submissionKey?: string | null
-  status?: ('new' | 'reviewed') | null
-  name: string
-  job: string | Job
-  email: string
-  phone: string
-  message: string
+  id: string;
+  submissionKey?: string | null;
+  name: string;
+  status?: ('new' | 'reviewed') | null;
+  email: string;
+  phone: string;
+  job: string | Job;
+  message: string;
   /**
    * Set when the Slack ping succeeds. Empty means no successful ping is recorded.
    */
-  slackNotifiedAt?: string | null
-  slackError?: string | null
-  ipHash?: string | null
-  updatedAt: string
-  createdAt: string
-  deletedAt?: string | null
+  slackNotifiedAt?: string | null;
+  slackError?: string | null;
+  ipHash?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
 }
 /**
- * Public beer-map locations. Bulk import in Tools > Sync > Distributor CSV; preview with Dry run first.
+ * Public beer-map locations. Bulk import: Tools > Sync > Distributor CSV. Preview with Dry run first.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "distributors".
  */
 export interface Distributor {
-  id: string
-  name: string
-  customerType?: ('Retail' | 'On Premise' | 'Home-D') | null
-  address: string
+  id: string;
+  name: string;
+  active?: boolean | null;
+  customerType?: ('Retail' | 'On Premise' | 'Home-D') | null;
+  address: string;
+  city?: string | null;
   /**
-   * Two-letter ISO country code (e.g., NL, JP, GB). Leave blank for the United States.
+   * Use two letters for US states.
    */
-  country?: string | null
-  city?: string | null
+  state?: string | null;
+  zip?: string | null;
   /**
-   * US state abbreviation (e.g., PA, NY); free text outside the US
+   * Blank means US.
    */
-  state?: string | null
-  zip?: string | null
+  country?: string | null;
   /**
-   * US venues only: the state or DC. The CSV import defaults it to the state. Leave blank outside the US; those venues group by country.
+   * Leave blank outside the US.
    */
   region?:
     | (
@@ -1380,26 +1297,22 @@ export interface Distributor {
         | 'WI'
         | 'WY'
       )
-    | null
-  phone?: string | null
+    | null;
   /**
-   * Website URL, starting with http:// or https://
-   */
-  website?: string | null
-  /**
-   * Geographic coordinates [longitude, latitude]
+   * Required for the beer map.
    *
    * @minItems 2
    * @maxItems 2
    */
-  location: [number, number]
+  location: [number, number];
+  phone?: string | null;
   /**
-   * Whether this location is currently active
+   * Start with http:// or https://.
    */
-  active?: boolean | null
-  updatedAt: string
-  createdAt: string
-  deletedAt?: string | null
+  website?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
 }
 /**
  * Additional FAQs that will be appended to the default FAQs on the FAQ page.
@@ -1408,27 +1321,18 @@ export interface Distributor {
  * via the `definition` "faqs".
  */
 export interface Faq {
-  id: string
+  id: string;
+  question: string;
+  active?: boolean | null;
   /**
-   * The question being asked
+   * Lower numbers first. Use 100+ to follow built-in FAQs.
    */
-  question: string
-  /**
-   * The answer to the question. A small heading, links, bold, italic and lists are allowed.
-   */
-  answerRich: LexicalRichText<LexicalNodes_C2C1C366>
-  answer: string
-  /**
-   * Lower numbers appear first. Default FAQs start at 0, so use 100+ to append at the end.
-   */
-  order?: number | null
-  /**
-   * Uncheck to hide this FAQ from the site
-   */
-  active?: boolean | null
-  updatedAt: string
-  createdAt: string
-  deletedAt?: string | null
+  order?: number | null;
+  answerRich: LexicalRichText<LexicalNodes_C2C1C366>;
+  answer: string;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
 }
 /**
  * Backing records for Food Recurring. Use the grid for routine changes.
@@ -1437,15 +1341,15 @@ export interface Faq {
  * via the `definition` "recurring-food-schedules".
  */
 export interface RecurringFoodSchedule {
-  id: string
-  location: string | Location
-  year: number
-  day: 'sunday' | 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday'
-  occurrence: 'first' | 'second' | 'third' | 'fourth' | 'fifth'
-  vendor: string | FoodVendor
-  active: boolean
-  updatedAt: string
-  createdAt: string
+  id: string;
+  location: string | Location;
+  year: number;
+  day: 'sunday' | 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday';
+  occurrence: 'first' | 'second' | 'third' | 'fourth' | 'fifth';
+  vendor: string | FoodVendor;
+  active: boolean;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * Skipped location/date records managed through Food Recurring; not vendor-specific.
@@ -1454,1108 +1358,1107 @@ export interface RecurringFoodSchedule {
  * via the `definition` "recurring-food-exclusions".
  */
 export interface RecurringFoodExclusion {
-  id: string
-  location: string | Location
-  date: string
+  id: string;
+  location: string | Location;
+  date: string;
   /**
    * Optional, publicly readable. Do not enter confidential notes.
    */
-  reason?: string | null
-  updatedAt: string
-  createdAt: string
+  reason?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
-  id: string
-  key: string
+  id: string;
+  key: string;
   data:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
+    | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-jobs".
  */
 export interface PayloadJob {
-  id: string
+  id: string;
   /**
    * Input data provided to the job
    */
   input?:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
+    | null;
   taskStatus?:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
+    | null;
   meta?:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
-  completedAt?: string | null
-  totalTried?: number | null
+    | null;
+  completedAt?: string | null;
+  totalTried?: number | null;
   /**
    * If hasError is true this job will not be retried
    */
-  hasError?: boolean | null
+  hasError?: boolean | null;
   /**
    * If hasError is true, this is the error that caused it
    */
   error?:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
+    | null;
   /**
    * Task execution log
    */
   log?:
     | {
-        executedAt: string
-        completedAt: string
-        taskSlug: 'inline' | 'syncUntappdRatings' | 'checkGoogleHours' | 'schedulePublish'
-        taskID: string
+        executedAt: string;
+        completedAt: string;
+        taskSlug: 'inline' | 'syncUntappdRatings' | 'checkGoogleHours' | 'schedulePublish';
+        taskID: string;
         input:
           | {
-              [k: string]: unknown
+              [k: string]: unknown;
             }
           | unknown[]
           | string
           | number
           | boolean
-          | null
+          | null;
         output?:
           | {
-              [k: string]: unknown
+              [k: string]: unknown;
             }
           | unknown[]
           | string
           | number
           | boolean
-          | null
-        state: 'failed' | 'succeeded'
+          | null;
+        state: 'failed' | 'succeeded';
         error?:
           | {
-              [k: string]: unknown
+              [k: string]: unknown;
             }
           | unknown[]
           | string
           | number
           | boolean
-          | null
+          | null;
         parent?: {
-          taskSlug?:
-            ('inline' | 'syncUntappdRatings' | 'checkGoogleHours' | 'schedulePublish') | null
-          taskID?: string | null
-        }
-        id?: string | null
+          taskSlug?: ('inline' | 'syncUntappdRatings' | 'checkGoogleHours' | 'schedulePublish') | null;
+          taskID?: string | null;
+        };
+        id?: string | null;
       }[]
-    | null
-  taskSlug?: ('inline' | 'syncUntappdRatings' | 'checkGoogleHours' | 'schedulePublish') | null
-  queue?: string | null
-  waitUntil?: string | null
-  processingUntil?: string | null
-  processingToken?: string | null
+    | null;
+  taskSlug?: ('inline' | 'syncUntappdRatings' | 'checkGoogleHours' | 'schedulePublish') | null;
+  queue?: string | null;
+  waitUntil?: string | null;
+  processingUntil?: string | null;
+  processingToken?: string | null;
   /**
    * Used for concurrency control. Jobs with the same key are subject to exclusive/supersedes rules.
    */
-  concurrencyKey?: string | null
-  processing?: boolean | null
-  updatedAt: string
-  createdAt: string
+  concurrencyKey?: string | null;
+  processing?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-locked-documents".
  */
 export interface PayloadLockedDocument {
-  id: string
+  id: string;
   document?:
     | ({
-        relationTo: 'beers'
-        value: string | Beer
+        relationTo: 'beers';
+        value: string | Beer;
       } | null)
     | ({
-        relationTo: 'beer-reviews'
-        value: string | BeerReview
+        relationTo: 'beer-reviews';
+        value: string | BeerReview;
       } | null)
     | ({
-        relationTo: 'styles'
-        value: string | Style
+        relationTo: 'styles';
+        value: string | Style;
       } | null)
     | ({
-        relationTo: 'tags'
-        value: string | Tag
+        relationTo: 'tags';
+        value: string | Tag;
       } | null)
     | ({
-        relationTo: 'label-masters'
-        value: string | LabelMaster
+        relationTo: 'label-masters';
+        value: string | LabelMaster;
       } | null)
     | ({
-        relationTo: 'menus'
-        value: string | Menu
+        relationTo: 'menus';
+        value: string | Menu;
       } | null)
     | ({
-        relationTo: 'products'
-        value: string | Product
+        relationTo: 'products';
+        value: string | Product;
       } | null)
     | ({
-        relationTo: 'holiday-hours'
-        value: string | HolidayHour
+        relationTo: 'holiday-hours';
+        value: string | HolidayHour;
       } | null)
     | ({
-        relationTo: 'donation-requests'
-        value: string | DonationRequest
+        relationTo: 'donation-requests';
+        value: string | DonationRequest;
       } | null)
     | ({
-        relationTo: 'events'
-        value: string | Event
+        relationTo: 'events';
+        value: string | Event;
       } | null)
     | ({
-        relationTo: 'event-inquiries'
-        value: string | EventInquiry
+        relationTo: 'event-inquiries';
+        value: string | EventInquiry;
       } | null)
     | ({
-        relationTo: 'recurring-events'
-        value: string | RecurringEvent
+        relationTo: 'recurring-events';
+        value: string | RecurringEvent;
       } | null)
     | ({
-        relationTo: 'food'
-        value: string | Food
+        relationTo: 'food';
+        value: string | Food;
       } | null)
     | ({
-        relationTo: 'food-vendors'
-        value: string | FoodVendor
+        relationTo: 'food-vendors';
+        value: string | FoodVendor;
       } | null)
     | ({
-        relationTo: 'jobs'
-        value: string | Job
+        relationTo: 'jobs';
+        value: string | Job;
       } | null)
     | ({
-        relationTo: 'job-applications'
-        value: string | JobApplication
+        relationTo: 'job-applications';
+        value: string | JobApplication;
       } | null)
     | ({
-        relationTo: 'distributors'
-        value: string | Distributor
+        relationTo: 'distributors';
+        value: string | Distributor;
       } | null)
     | ({
-        relationTo: 'faqs'
-        value: string | Faq
+        relationTo: 'faqs';
+        value: string | Faq;
       } | null)
     | ({
-        relationTo: 'users'
-        value: string | User
+        relationTo: 'users';
+        value: string | User;
       } | null)
     | ({
-        relationTo: 'locations'
-        value: string | Location
+        relationTo: 'locations';
+        value: string | Location;
       } | null)
     | ({
-        relationTo: 'recurring-food-schedules'
-        value: string | RecurringFoodSchedule
+        relationTo: 'recurring-food-schedules';
+        value: string | RecurringFoodSchedule;
       } | null)
     | ({
-        relationTo: 'recurring-food-exclusions'
-        value: string | RecurringFoodExclusion
+        relationTo: 'recurring-food-exclusions';
+        value: string | RecurringFoodExclusion;
       } | null)
     | ({
-        relationTo: 'media'
-        value: string | Media
-      } | null)
-  globalSlug?: string | null
+        relationTo: 'media';
+        value: string | Media;
+      } | null);
+  globalSlug?: string | null;
   user: {
-    relationTo: 'users'
-    value: string | User
-  }
-  updatedAt: string
-  createdAt: string
+    relationTo: 'users';
+    value: string | User;
+  };
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-preferences".
  */
 export interface PayloadPreference {
-  id: string
+  id: string;
   user: {
-    relationTo: 'users'
-    value: string | User
-  }
-  key?: string | null
+    relationTo: 'users';
+    value: string | User;
+  };
+  key?: string | null;
   value?:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
-  updatedAt: string
-  createdAt: string
+    | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-migrations".
  */
 export interface PayloadMigration {
-  id: string
-  name?: string | null
-  batch?: number | null
-  updatedAt: string
-  createdAt: string
+  id: string;
+  name?: string | null;
+  batch?: number | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-query-presets".
  */
 export interface PayloadQueryPreset {
-  id: string
-  title: string
-  groupBy?: string | null
+  id: string;
+  title: string;
+  groupBy?: string | null;
   columns?:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
+    | null;
   where?:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
-  isShared?: boolean | null
+    | null;
+  isShared?: boolean | null;
   access?: {
     read?: {
-      constraint?: ('everyone' | 'onlyMe' | 'specificUsers') | null
-      users?: (string | User)[] | null
-    }
+      constraint?: ('everyone' | 'onlyMe' | 'specificUsers') | null;
+      users?: (string | User)[] | null;
+    };
     update?: {
-      constraint?: ('everyone' | 'onlyMe' | 'specificUsers') | null
-      users?: (string | User)[] | null
-    }
+      constraint?: ('everyone' | 'onlyMe' | 'specificUsers') | null;
+      users?: (string | User)[] | null;
+    };
     delete?: {
-      constraint?: ('everyone' | 'onlyMe' | 'specificUsers') | null
-      users?: (string | User)[] | null
-    }
-  }
-  relatedCollection: 'donation-requests' | 'event-inquiries' | 'job-applications'
+      constraint?: ('everyone' | 'onlyMe' | 'specificUsers') | null;
+      users?: (string | User)[] | null;
+    };
+  };
+  relatedCollection: 'donation-requests' | 'event-inquiries' | 'job-applications';
   /**
    * This is a temporary field used to determine if updating the preset would remove the user's access to it. When `true`, this record will be deleted after running the preset's `validate` function.
    */
-  isTemp?: boolean | null
-  updatedAt: string
-  createdAt: string
+  isTemp?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "beers_select".
  */
 export interface BeersSelect<T extends boolean = true> {
-  name?: T
-  style?: T
-  glass?: T
-  abv?: T
-  tag?: T
-  collab?: T
-  collabBrewery?: T
-  hops?: T
-  upc?: T
-  draftPrice?: T
-  halfPour?: T
-  halfPourOnly?: T
-  fourPack?: T
-  canSingle?: T
-  bottlePrice?: T
-  description?: T
-  hideFromSite?: T
-  image?: T
-  labelBase?: T
-  labelMetalness?: T
-  labelVideo?: T
-  untappd?: T
-  topBeerDrops?: T
-  untappdRating?: T
-  untappdRatingCount?: T
-  reviews?: T
-  slug?: T
-  recipe?: T
-  positiveReviews?: T
+  name?: T;
+  style?: T;
+  glass?: T;
+  abv?: T;
+  tag?: T;
+  collab?: T;
+  collabBrewery?: T;
+  hops?: T;
+  upc?: T;
+  draftPrice?: T;
+  halfPour?: T;
+  halfPourOnly?: T;
+  fourPack?: T;
+  canSingle?: T;
+  bottlePrice?: T;
+  description?: T;
+  hideFromSite?: T;
+  image?: T;
+  labelBase?: T;
+  labelMetalness?: T;
+  labelVideo?: T;
+  untappd?: T;
+  topBeerDrops?: T;
+  untappdRating?: T;
+  untappdRatingCount?: T;
+  reviews?: T;
+  slug?: T;
+  recipe?: T;
+  positiveReviews?: T;
   seo?:
     | T
     | {
-        title?: T
-        ogTitle?: T
-        description?: T
-        ogDescription?: T
-        ogImage?: T
-        keywords?: T
-        noIndex?: T
-        canonicalPath?: T
-      }
-  updatedBy?: T
-  updatedAt?: T
-  createdAt?: T
-  deletedAt?: T
-  _status?: T
+        title?: T;
+        ogTitle?: T;
+        description?: T;
+        ogDescription?: T;
+        ogImage?: T;
+        keywords?: T;
+        noIndex?: T;
+        canonicalPath?: T;
+      };
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "beer-reviews_select".
  */
 export interface BeerReviewsSelect<T extends boolean = true> {
-  beer?: T
-  reviewer?: T
-  rating?: T
-  text?: T
-  reviewedAt?: T
-  sourceUrl?: T
-  source?: T
-  sourceDate?: T
-  externalImageUrl?: T
-  approved?: T
-  updatedAt?: T
-  createdAt?: T
+  beer?: T;
+  reviewer?: T;
+  rating?: T;
+  reviewedAt?: T;
+  text?: T;
+  approved?: T;
+  sourceUrl?: T;
+  source?: T;
+  sourceDate?: T;
+  externalImageUrl?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "styles_select".
  */
 export interface StylesSelect<T extends boolean = true> {
-  name?: T
-  updatedAt?: T
-  createdAt?: T
+  name?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "tags_select".
  */
 export interface TagsSelect<T extends boolean = true> {
-  name?: T
-  updatedAt?: T
-  createdAt?: T
+  name?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "label-masters_select".
  */
 export interface LabelMastersSelect<T extends boolean = true> {
-  name?: T
-  masterId?: T
-  prefix?: T
-  _objectKey?: T
-  updatedAt?: T
-  createdAt?: T
-  url?: T
-  thumbnailURL?: T
-  filename?: T
-  mimeType?: T
-  filesize?: T
-  width?: T
-  height?: T
-  _stored?: T
-  _transforms?: T
+  name?: T;
+  masterId?: T;
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  _stored?: T;
+  _transforms?: T;
   original?:
     | T
     | {
-        filename?: T
-        url?: T
-        mimeType?: T
-        filesize?: T
-        width?: T
-        height?: T
-        prefix?: T
-        _objectKey?: T
-        _stored?: T
-      }
-  focalX?: T
-  focalY?: T
+        filename?: T;
+        url?: T;
+        mimeType?: T;
+        filesize?: T;
+        width?: T;
+        height?: T;
+        prefix?: T;
+        _objectKey?: T;
+        _stored?: T;
+      };
+  focalX?: T;
+  focalY?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "menus_select".
  */
 export interface MenusSelect<T extends boolean = true> {
-  updatedBy?: T
-  name?: T
-  location?: T
-  type?: T
+  name?: T;
+  location?: T;
+  type?: T;
   items?:
     | T
     | {
-        product?: T
-        price?: T
-        promotion?: T
-        id?: T
-      }
-  description?: T
-  url?: T
-  themeMode?: T
-  animateCans?: T
-  targetItemCount?: T
-  updatedAt?: T
-  createdAt?: T
-  deletedAt?: T
-  _status?: T
+        product?: T;
+        price?: T;
+        promotion?: T;
+        id?: T;
+      };
+  url?: T;
+  themeMode?: T;
+  targetItemCount?: T;
+  animateCans?: T;
+  description?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "products_select".
  */
 export interface ProductsSelect<T extends boolean = true> {
-  name?: T
-  category?: T
-  price?: T
-  abv?: T
-  description?: T
-  options?: T
-  guestTap?: T
-  collab?: T
-  updatedAt?: T
-  createdAt?: T
+  name?: T;
+  category?: T;
+  price?: T;
+  abv?: T;
+  guestTap?: T;
+  collab?: T;
+  options?: T;
+  description?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "holiday-hours_select".
  */
 export interface HolidayHoursSelect<T extends boolean = true> {
-  name?: T
-  date?: T
-  locations?: T
-  type?: T
+  name?: T;
+  date?: T;
+  type?: T;
   hours?:
     | T
     | {
-        open?: T
-        close?: T
-      }
-  note?: T
-  updatedAt?: T
-  createdAt?: T
+        open?: T;
+        close?: T;
+      };
+  locations?: T;
+  note?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "donation-requests_select".
  */
 export interface DonationRequestsSelect<T extends boolean = true> {
-  submissionKey?: T
-  status?: T
-  organizationName?: T
-  askType?: T
-  eventName?: T
-  venue?: T
-  eventDate?: T
-  attendees?: T
-  taproom?: T
-  requestDetails?: T
-  howServed?: T
-  pickupName?: T
-  contactName?: T
-  email?: T
-  phone?: T
-  mission?: T
-  previousDonation?: T
-  recognition?: T
-  whyLolev?: T
-  howHeard?: T
-  slackNotifiedAt?: T
-  slackError?: T
-  ipHash?: T
-  updatedAt?: T
-  createdAt?: T
-  deletedAt?: T
+  submissionKey?: T;
+  organizationName?: T;
+  status?: T;
+  contactName?: T;
+  email?: T;
+  phone?: T;
+  pickupName?: T;
+  askType?: T;
+  taproom?: T;
+  eventName?: T;
+  venue?: T;
+  eventDate?: T;
+  attendees?: T;
+  requestDetails?: T;
+  howServed?: T;
+  mission?: T;
+  previousDonation?: T;
+  recognition?: T;
+  whyLolev?: T;
+  howHeard?: T;
+  slackNotifiedAt?: T;
+  slackError?: T;
+  ipHash?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "events_select".
  */
 export interface EventsSelect<T extends boolean = true> {
-  visibility?: T
-  organizer?: T
-  location?: T
-  date?: T
-  startTime?: T
-  endTime?: T
-  description?: T
-  summary?: T
-  site?: T
-  tags?: T
-  image?: T
-  attendees?: T
-  pointOfContact?: T
-  email?: T
-  phone?: T
-  otherInfo?: T
-  updatedAt?: T
-  createdAt?: T
-  deletedAt?: T
+  organizer?: T;
+  visibility?: T;
+  location?: T;
+  date?: T;
+  startTime?: T;
+  endTime?: T;
+  summary?: T;
+  site?: T;
+  tags?: T;
+  image?: T;
+  description?: T;
+  attendees?: T;
+  pointOfContact?: T;
+  email?: T;
+  phone?: T;
+  otherInfo?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "event-inquiries_select".
  */
 export interface EventInquiriesSelect<T extends boolean = true> {
-  submissionKey?: T
-  status?: T
-  preferredDate?: T
-  startTime?: T
-  duration?: T
-  flexibleDate?: T
-  otherDates?: T
-  taproom?: T
-  headcount?: T
-  occasion?: T
-  drinks?: T
-  foodPlan?: T
-  companyPaid?: T
-  companyName?: T
-  message?: T
-  name?: T
-  email?: T
-  phone?: T
-  slackNotifiedAt?: T
-  slackError?: T
-  ipHash?: T
-  updatedAt?: T
-  createdAt?: T
-  deletedAt?: T
+  submissionKey?: T;
+  name?: T;
+  status?: T;
+  email?: T;
+  phone?: T;
+  preferredDate?: T;
+  taproom?: T;
+  startTime?: T;
+  duration?: T;
+  flexibleDate?: T;
+  otherDates?: T;
+  headcount?: T;
+  occasion?: T;
+  drinks?: T;
+  foodPlan?: T;
+  companyPaid?: T;
+  companyName?: T;
+  message?: T;
+  slackNotifiedAt?: T;
+  slackError?: T;
+  ipHash?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "recurring-events_select".
  */
 export interface RecurringEventsSelect<T extends boolean = true> {
-  active?: T
-  visibility?: T
-  organizer?: T
-  location?: T
-  year?: T
-  day?: T
-  occurrences?: T
-  startTime?: T
-  endTime?: T
+  organizer?: T;
+  visibility?: T;
+  location?: T;
+  year?: T;
+  active?: T;
+  day?: T;
+  occurrences?: T;
+  startTime?: T;
+  endTime?: T;
   excludedDates?:
     | T
     | {
-        date?: T
-        id?: T
-      }
-  description?: T
-  summary?: T
-  site?: T
-  tags?: T
-  image?: T
-  attendees?: T
-  pointOfContact?: T
-  email?: T
-  phone?: T
-  otherInfo?: T
-  updatedAt?: T
-  createdAt?: T
-  deletedAt?: T
+        date?: T;
+        id?: T;
+      };
+  summary?: T;
+  site?: T;
+  tags?: T;
+  image?: T;
+  description?: T;
+  attendees?: T;
+  pointOfContact?: T;
+  email?: T;
+  phone?: T;
+  otherInfo?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "food_select".
  */
 export interface FoodSelect<T extends boolean = true> {
-  vendorName?: T
-  vendor?: T
-  location?: T
-  date?: T
-  startTime?: T
-  updatedAt?: T
-  createdAt?: T
+  vendorName?: T;
+  vendor?: T;
+  location?: T;
+  date?: T;
+  startTime?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "food-vendors_select".
  */
 export interface FoodVendorsSelect<T extends boolean = true> {
-  name?: T
-  site?: T
-  logo?: T
-  email?: T
-  phone?: T
-  updatedAt?: T
-  createdAt?: T
-  deletedAt?: T
+  name?: T;
+  site?: T;
+  email?: T;
+  phone?: T;
+  logo?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "jobs_select".
  */
 export interface JobsSelect<T extends boolean = true> {
-  title?: T
-  location?: T
-  employmentType?: T
-  summary?: T
-  descriptionRich?: T
-  description?: T
-  active?: T
-  closesOn?: T
-  slug?: T
+  title?: T;
+  active?: T;
+  location?: T;
+  employmentType?: T;
+  closesOn?: T;
+  summary?: T;
+  descriptionRich?: T;
+  description?: T;
+  slug?: T;
   seo?:
     | T
     | {
-        title?: T
-        ogTitle?: T
-        description?: T
-        ogDescription?: T
-        ogImage?: T
-        keywords?: T
-        noIndex?: T
-        canonicalPath?: T
-      }
-  applications?: T
-  updatedAt?: T
-  createdAt?: T
-  deletedAt?: T
+        title?: T;
+        ogTitle?: T;
+        description?: T;
+        ogDescription?: T;
+        ogImage?: T;
+        keywords?: T;
+        noIndex?: T;
+        canonicalPath?: T;
+      };
+  applications?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "job-applications_select".
  */
 export interface JobApplicationsSelect<T extends boolean = true> {
-  submissionKey?: T
-  status?: T
-  name?: T
-  job?: T
-  email?: T
-  phone?: T
-  message?: T
-  slackNotifiedAt?: T
-  slackError?: T
-  ipHash?: T
-  updatedAt?: T
-  createdAt?: T
-  deletedAt?: T
+  submissionKey?: T;
+  name?: T;
+  status?: T;
+  email?: T;
+  phone?: T;
+  job?: T;
+  message?: T;
+  slackNotifiedAt?: T;
+  slackError?: T;
+  ipHash?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "distributors_select".
  */
 export interface DistributorsSelect<T extends boolean = true> {
-  name?: T
-  customerType?: T
-  address?: T
-  country?: T
-  city?: T
-  state?: T
-  zip?: T
-  region?: T
-  phone?: T
-  website?: T
-  location?: T
-  active?: T
-  updatedAt?: T
-  createdAt?: T
-  deletedAt?: T
+  name?: T;
+  active?: T;
+  customerType?: T;
+  address?: T;
+  city?: T;
+  state?: T;
+  zip?: T;
+  country?: T;
+  region?: T;
+  location?: T;
+  phone?: T;
+  website?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "faqs_select".
  */
 export interface FaqsSelect<T extends boolean = true> {
-  question?: T
-  answerRich?: T
-  answer?: T
-  order?: T
-  active?: T
-  updatedAt?: T
-  createdAt?: T
-  deletedAt?: T
+  question?: T;
+  active?: T;
+  order?: T;
+  answerRich?: T;
+  answer?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
-  name?: T
-  roles?: T
-  locations?: T
-  slackUserId?: T
-  updatedAt?: T
-  createdAt?: T
-  email?: T
-  resetPasswordToken?: T
-  resetPasswordExpiration?: T
-  salt?: T
-  hash?: T
-  resetPasswordRequestedAt?: T
-  loginAttempts?: T
-  lockUntil?: T
+  name?: T;
+  roles?: T;
+  locations?: T;
+  slackUserId?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  email?: T;
+  resetPasswordToken?: T;
+  resetPasswordExpiration?: T;
+  salt?: T;
+  hash?: T;
+  resetPasswordRequestedAt?: T;
+  loginAttempts?: T;
+  lockUntil?: T;
   sessions?:
     | T
     | {
-        id?: T
-        createdAt?: T
-        expiresAt?: T
-        refreshCount?: T
-        refreshedAt?: T
-        label?: T
-        type?: T
-        metadata?: T
-      }
+        id?: T;
+        createdAt?: T;
+        expiresAt?: T;
+        refreshCount?: T;
+        refreshedAt?: T;
+        label?: T;
+        type?: T;
+        metadata?: T;
+      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "locations_select".
  */
 export interface LocationsSelect<T extends boolean = true> {
-  markLinesCleanedToday?: T
-  linesLastCleaned?: T
-  name?: T
-  active?: T
+  markLinesCleanedToday?: T;
+  linesLastCleaned?: T;
+  name?: T;
+  active?: T;
   monday?:
     | T
     | {
-        open?: T
-        close?: T
-      }
+        open?: T;
+        close?: T;
+      };
   tuesday?:
     | T
     | {
-        open?: T
-        close?: T
-      }
+        open?: T;
+        close?: T;
+      };
   wednesday?:
     | T
     | {
-        open?: T
-        close?: T
-      }
+        open?: T;
+        close?: T;
+      };
   thursday?:
     | T
     | {
-        open?: T
-        close?: T
-      }
+        open?: T;
+        close?: T;
+      };
   friday?:
     | T
     | {
-        open?: T
-        close?: T
-      }
+        open?: T;
+        close?: T;
+      };
   saturday?:
     | T
     | {
-        open?: T
-        close?: T
-      }
+        open?: T;
+        close?: T;
+      };
   sunday?:
     | T
     | {
-        open?: T
-        close?: T
-      }
-  draftMenu?: T
-  cansMenu?: T
+        open?: T;
+        close?: T;
+      };
+  draftMenu?: T;
+  cansMenu?: T;
   basicInfo?:
     | T
     | {
-        phone?: T
-        email?: T
-      }
+        phone?: T;
+        email?: T;
+      };
   address?:
     | T
     | {
-        street?: T
-        city?: T
-        state?: T
-        zip?: T
-        directionsUrl?: T
-        googlePlaceId?: T
-      }
-  coordinates?: T
-  timezone?: T
-  intro?: T
+        street?: T;
+        city?: T;
+        state?: T;
+        zip?: T;
+        directionsUrl?: T;
+        googlePlaceId?: T;
+      };
+  coordinates?: T;
+  timezone?: T;
+  intro?: T;
   images?:
     | T
     | {
-        card?: T
-        hero?: T
-      }
-  slug?: T
-  aliases?: T
+        card?: T;
+        hero?: T;
+      };
+  slug?: T;
+  aliases?: T;
   seo?:
     | T
     | {
-        title?: T
-        ogTitle?: T
-        description?: T
-        ogDescription?: T
-        ogImage?: T
-        keywords?: T
-        noIndex?: T
-        canonicalPath?: T
-      }
-  updatedAt?: T
-  createdAt?: T
+        title?: T;
+        ogTitle?: T;
+        description?: T;
+        ogDescription?: T;
+        ogImage?: T;
+        keywords?: T;
+        noIndex?: T;
+        canonicalPath?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "recurring-food-schedules_select".
  */
 export interface RecurringFoodSchedulesSelect<T extends boolean = true> {
-  location?: T
-  year?: T
-  day?: T
-  occurrence?: T
-  vendor?: T
-  active?: T
-  updatedAt?: T
-  createdAt?: T
+  location?: T;
+  year?: T;
+  day?: T;
+  occurrence?: T;
+  vendor?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "recurring-food-exclusions_select".
  */
 export interface RecurringFoodExclusionsSelect<T extends boolean = true> {
-  location?: T
-  date?: T
-  reason?: T
-  updatedAt?: T
-  createdAt?: T
+  location?: T;
+  date?: T;
+  reason?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
-  alt?: T
-  prefix?: T
-  _objectKey?: T
-  updatedAt?: T
-  createdAt?: T
-  url?: T
-  thumbnailURL?: T
-  filename?: T
-  mimeType?: T
-  filesize?: T
-  width?: T
-  height?: T
-  _stored?: T
-  _transforms?: T
+  alt?: T;
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  _stored?: T;
+  _transforms?: T;
   original?:
     | T
     | {
-        filename?: T
-        url?: T
-        mimeType?: T
-        filesize?: T
-        width?: T
-        height?: T
-        prefix?: T
-        _objectKey?: T
-        _stored?: T
-      }
-  focalX?: T
-  focalY?: T
+        filename?: T;
+        url?: T;
+        mimeType?: T;
+        filesize?: T;
+        width?: T;
+        height?: T;
+        prefix?: T;
+        _objectKey?: T;
+        _stored?: T;
+      };
+  focalX?: T;
+  focalY?: T;
   variants?:
     | T
     | {
         thumbnail?:
           | T
           | {
-              url?: T
-              width?: T
-              height?: T
-              mimeType?: T
-              filesize?: T
-              filename?: T
-              prefix?: T
-              _objectKey?: T
-              _stored?: T
-            }
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+              prefix?: T;
+              _objectKey?: T;
+              _stored?: T;
+            };
         card?:
           | T
           | {
-              url?: T
-              width?: T
-              height?: T
-              mimeType?: T
-              filesize?: T
-              filename?: T
-              prefix?: T
-              _objectKey?: T
-              _stored?: T
-            }
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+              prefix?: T;
+              _objectKey?: T;
+              _stored?: T;
+            };
         detail?:
           | T
           | {
-              url?: T
-              width?: T
-              height?: T
-              mimeType?: T
-              filesize?: T
-              filename?: T
-              prefix?: T
-              _objectKey?: T
-              _stored?: T
-            }
-      }
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+              prefix?: T;
+              _objectKey?: T;
+              _stored?: T;
+            };
+      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
-  key?: T
-  data?: T
+  key?: T;
+  data?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-jobs_select".
  */
 export interface PayloadJobsSelect<T extends boolean = true> {
-  input?: T
-  taskStatus?: T
-  meta?: T
-  completedAt?: T
-  totalTried?: T
-  hasError?: T
-  error?: T
+  input?: T;
+  taskStatus?: T;
+  meta?: T;
+  completedAt?: T;
+  totalTried?: T;
+  hasError?: T;
+  error?: T;
   log?:
     | T
     | {
-        executedAt?: T
-        completedAt?: T
-        taskSlug?: T
-        taskID?: T
-        input?: T
-        output?: T
-        state?: T
-        error?: T
+        executedAt?: T;
+        completedAt?: T;
+        taskSlug?: T;
+        taskID?: T;
+        input?: T;
+        output?: T;
+        state?: T;
+        error?: T;
         parent?:
           | T
           | {
-              taskSlug?: T
-              taskID?: T
-            }
-        id?: T
-      }
-  taskSlug?: T
-  queue?: T
-  waitUntil?: T
-  processingUntil?: T
-  processingToken?: T
-  concurrencyKey?: T
-  processing?: T
-  updatedAt?: T
-  createdAt?: T
+              taskSlug?: T;
+              taskID?: T;
+            };
+        id?: T;
+      };
+  taskSlug?: T;
+  queue?: T;
+  waitUntil?: T;
+  processingUntil?: T;
+  processingToken?: T;
+  concurrencyKey?: T;
+  processing?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-locked-documents_select".
  */
 export interface PayloadLockedDocumentsSelect<T extends boolean = true> {
-  document?: T
-  globalSlug?: T
-  user?: T
-  updatedAt?: T
-  createdAt?: T
+  document?: T;
+  globalSlug?: T;
+  user?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-preferences_select".
  */
 export interface PayloadPreferencesSelect<T extends boolean = true> {
-  user?: T
-  key?: T
-  value?: T
-  updatedAt?: T
-  createdAt?: T
+  user?: T;
+  key?: T;
+  value?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-migrations_select".
  */
 export interface PayloadMigrationsSelect<T extends boolean = true> {
-  name?: T
-  batch?: T
-  updatedAt?: T
-  createdAt?: T
+  name?: T;
+  batch?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-query-presets_select".
  */
 export interface PayloadQueryPresetsSelect<T extends boolean = true> {
-  title?: T
-  groupBy?: T
-  columns?: T
-  where?: T
-  isShared?: T
+  title?: T;
+  groupBy?: T;
+  columns?: T;
+  where?: T;
+  isShared?: T;
   access?:
     | T
     | {
         read?:
           | T
           | {
-              constraint?: T
-              users?: T
-            }
+              constraint?: T;
+              users?: T;
+            };
         update?:
           | T
           | {
-              constraint?: T
-              users?: T
-            }
+              constraint?: T;
+              users?: T;
+            };
         delete?:
           | T
           | {
-              constraint?: T
-              users?: T
-            }
-      }
-  relatedCollection?: T
-  isTemp?: T
-  updatedAt?: T
-  createdAt?: T
+              constraint?: T;
+              users?: T;
+            };
+      };
+  relatedCollection?: T;
+  isTemp?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "coming-soon".
  */
 export interface ComingSoon {
-  id: string
+  id: string;
   /**
    * Choose a published beer, or leave Known beer blank and select a planned style. Adding a draft here does not publish it.
    */
@@ -2564,98 +2467,98 @@ export interface ComingSoon {
         /**
          * Select the beer this entry refers to
          */
-        beer?: (string | null) | Beer
+        beer?: (string | null) | Beer;
         /**
          * Select the beer style
          */
-        style?: (string | null) | Style
-        id?: string | null
+        style?: (string | null) | Style;
+        id?: string | null;
       }[]
-    | null
-  updatedAt?: string | null
-  createdAt?: string | null
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "recurring-food".
  */
 export interface RecurringFood {
-  id: string
+  id: string;
   /**
    * Recurring food schedules by location ID
    */
   schedules?:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
+    | null;
   /**
    * Excluded dates by location ID
    */
   exclusions?:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
+    | null;
   /**
    * Set after legacy JSON data has been migrated to native collections.
    */
-  normalizedAt?: string | null
-  updatedAt?: string | null
-  createdAt?: string | null
+  normalizedAt?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-content".
  */
 export interface SiteContent {
-  id: string
+  id: string;
   /**
    * Background image for the homepage hero section (recommended: 1920x1080px or larger)
    */
-  heroImage?: (string | null) | Media
+  heroImage?: (string | null) | Media;
   /**
    * Shown centred unless you pick another alignment. Headings, links, bold, italic and lists are allowed. Start with Heading 2; use Heading 3 under one.
    */
-  heroDescriptionRich?: LexicalRichText<LexicalNodes_9D695663> | null
-  heroDescription?: string | null
+  heroDescriptionRich?: LexicalRichText<LexicalNodes_9D695663> | null;
+  heroDescription?: string | null;
   /**
    * Links, bold, italic and lists are allowed.
    */
-  aboutPhilosophyRich?: LexicalRichText<LexicalNodes_C8E2B098> | null
-  aboutPhilosophy?: string | null
+  aboutPhilosophyRich?: LexicalRichText<LexicalNodes_C8E2B098> | null;
+  aboutPhilosophy?: string | null;
   /**
    * Links, bold, italic and lists are allowed.
    */
-  aboutLocationsRich?: LexicalRichText<LexicalNodes_C8E2B098> | null
-  aboutLocations?: string | null
-  errorMessage?: string | null
-  todaysEventsTitle?: string | null
-  todaysFoodTitle?: string | null
+  aboutLocationsRich?: LexicalRichText<LexicalNodes_C8E2B098> | null;
+  aboutLocations?: string | null;
+  errorMessage?: string | null;
+  todaysEventsTitle?: string | null;
+  todaysFoodTitle?: string | null;
   slackChannels?: {
-    donations?: string | null
-    jobs?: string | null
-    eventInquiries?: string | null
-    hours?: string | null
-  }
+    donations?: string | null;
+    jobs?: string | null;
+    eventInquiries?: string | null;
+    hours?: string | null;
+  };
   /**
    * Sarene/Encompass8 QuickLink URL for PA distributors
    */
-  distributorPaUrl?: string | null
+  distributorPaUrl?: string | null;
   /**
    * Sixth City/Encompass8 QuickLink URL for OH distributors
    */
-  distributorOhUrl?: string | null
-  updatedAt?: string | null
-  createdAt?: string | null
+  distributorOhUrl?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
 }
 /**
  * Default titles, descriptions, and social images. Per-page overrides for every static sitemap URL. Beer, location, and job pages use the SEO group on each document.
@@ -2664,35 +2567,35 @@ export interface SiteContent {
  * via the `definition` "site-seo".
  */
 export interface SiteSeo {
-  id: string
+  id: string;
   /**
    * Homepage / fallback <title>. Example: Lolev Beer • Craft Brewery in Zelienople & Pittsburgh
    */
-  defaultTitle?: string | null
+  defaultTitle?: string | null;
   /**
    * Next.js title template with %s for the page title. Example: %s • Lolev Beer. Leave blank for "%s • Lolev Beer".
    */
-  titleTemplate?: string | null
+  titleTemplate?: string | null;
   /**
    * Site-wide description when a page has none. Taproom names are still appended in code when this is blank.
    */
-  description?: string | null
+  description?: string | null;
   /**
    * Merged with location names on the root layout. Mostly legacy.
    */
-  keywords?: string[] | null
+  keywords?: string[] | null;
   /**
    * Fallback social card (1200×630). Replaces /images/beer/og-image.jpg when set.
    */
-  ogImage?: (string | null) | Media
+  ogImage?: (string | null) | Media;
   /**
    * e.g. @lolevbeer
    */
-  twitterSite?: string | null
+  twitterSite?: string | null;
   /**
    * e.g. @lolevbeer
    */
-  twitterCreator?: string | null
+  twitterCreator?: string | null;
   pages?: {
     /**
      * Meta for Home (/). Blank fields keep the code defaults.
@@ -2701,32 +2604,32 @@ export interface SiteSeo {
       /**
        * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
        */
-      title?: string | null
+      title?: string | null;
       /**
        * Optional. Defaults to Search-result title (plus site name where applicable).
        */
-      ogTitle?: string | null
+      ogTitle?: string | null;
       /**
        * SERP snippet. Aim for ~150–160 characters.
        */
-      description?: string | null
+      description?: string | null;
       /**
        * Optional. Defaults to Search-result description.
        */
-      ogDescription?: string | null
+      ogDescription?: string | null;
       /**
        * Optional social share image (1200×630 recommended). Falls back to the site default.
        */
-      ogImage?: (string | null) | Media
+      ogImage?: (string | null) | Media;
       /**
        * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
        */
-      keywords?: string[] | null
+      keywords?: string[] | null;
       /**
        * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
        */
-      noIndex?: boolean | null
-    }
+      noIndex?: boolean | null;
+    };
     /**
      * Meta for Beer catalog (/beer). Blank fields keep the code defaults.
      */
@@ -2734,36 +2637,36 @@ export interface SiteSeo {
       /**
        * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
        */
-      title?: string | null
+      title?: string | null;
       /**
        * Optional. Defaults to Search-result title (plus site name where applicable).
        */
-      ogTitle?: string | null
+      ogTitle?: string | null;
       /**
        * SERP snippet. Aim for ~150–160 characters.
        */
-      description?: string | null
+      description?: string | null;
       /**
        * Optional. Defaults to Search-result description.
        */
-      ogDescription?: string | null
+      ogDescription?: string | null;
       /**
        * Optional social share image (1200×630 recommended). Falls back to the site default.
        */
-      ogImage?: (string | null) | Media
+      ogImage?: (string | null) | Media;
       /**
        * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
        */
-      keywords?: string[] | null
+      keywords?: string[] | null;
       /**
        * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
        */
-      noIndex?: boolean | null
+      noIndex?: boolean | null;
       /**
        * Optional short paragraph shown under the page heading (Beer, Events, Food). Good for search and AI answers; leave blank to show nothing.
        */
-      intro?: string | null
-    }
+      intro?: string | null;
+    };
     /**
      * Meta for Events (/events). Blank fields keep the code defaults.
      */
@@ -2771,36 +2674,36 @@ export interface SiteSeo {
       /**
        * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
        */
-      title?: string | null
+      title?: string | null;
       /**
        * Optional. Defaults to Search-result title (plus site name where applicable).
        */
-      ogTitle?: string | null
+      ogTitle?: string | null;
       /**
        * SERP snippet. Aim for ~150–160 characters.
        */
-      description?: string | null
+      description?: string | null;
       /**
        * Optional. Defaults to Search-result description.
        */
-      ogDescription?: string | null
+      ogDescription?: string | null;
       /**
        * Optional social share image (1200×630 recommended). Falls back to the site default.
        */
-      ogImage?: (string | null) | Media
+      ogImage?: (string | null) | Media;
       /**
        * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
        */
-      keywords?: string[] | null
+      keywords?: string[] | null;
       /**
        * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
        */
-      noIndex?: boolean | null
+      noIndex?: boolean | null;
       /**
        * Optional short paragraph shown under the page heading (Beer, Events, Food). Good for search and AI answers; leave blank to show nothing.
        */
-      intro?: string | null
-    }
+      intro?: string | null;
+    };
     /**
      * Meta for Food (/food). Blank fields keep the code defaults.
      */
@@ -2808,36 +2711,36 @@ export interface SiteSeo {
       /**
        * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
        */
-      title?: string | null
+      title?: string | null;
       /**
        * Optional. Defaults to Search-result title (plus site name where applicable).
        */
-      ogTitle?: string | null
+      ogTitle?: string | null;
       /**
        * SERP snippet. Aim for ~150–160 characters.
        */
-      description?: string | null
+      description?: string | null;
       /**
        * Optional. Defaults to Search-result description.
        */
-      ogDescription?: string | null
+      ogDescription?: string | null;
       /**
        * Optional social share image (1200×630 recommended). Falls back to the site default.
        */
-      ogImage?: (string | null) | Media
+      ogImage?: (string | null) | Media;
       /**
        * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
        */
-      keywords?: string[] | null
+      keywords?: string[] | null;
       /**
        * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
        */
-      noIndex?: boolean | null
+      noIndex?: boolean | null;
       /**
        * Optional short paragraph shown under the page heading (Beer, Events, Food). Good for search and AI answers; leave blank to show nothing.
        */
-      intro?: string | null
-    }
+      intro?: string | null;
+    };
     /**
      * Meta for Private events (/private-events). Blank fields keep the code defaults.
      */
@@ -2845,36 +2748,36 @@ export interface SiteSeo {
       /**
        * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
        */
-      title?: string | null
+      title?: string | null;
       /**
        * Optional. Defaults to Search-result title (plus site name where applicable).
        */
-      ogTitle?: string | null
+      ogTitle?: string | null;
       /**
        * SERP snippet. Aim for ~150–160 characters.
        */
-      description?: string | null
+      description?: string | null;
       /**
        * Optional. Defaults to Search-result description.
        */
-      ogDescription?: string | null
+      ogDescription?: string | null;
       /**
        * Optional social share image (1200×630 recommended). Falls back to the site default.
        */
-      ogImage?: (string | null) | Media
+      ogImage?: (string | null) | Media;
       /**
        * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
        */
-      keywords?: string[] | null
+      keywords?: string[] | null;
       /**
        * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
        */
-      noIndex?: boolean | null
+      noIndex?: boolean | null;
       /**
        * Optional short paragraph shown under the page heading (Beer, Events, Food). Good for search and AI answers; leave blank to show nothing.
        */
-      intro?: string | null
-    }
+      intro?: string | null;
+    };
     /**
      * Meta for Beer map (/beer-map). Blank fields keep the code defaults.
      */
@@ -2882,32 +2785,32 @@ export interface SiteSeo {
       /**
        * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
        */
-      title?: string | null
+      title?: string | null;
       /**
        * Optional. Defaults to Search-result title (plus site name where applicable).
        */
-      ogTitle?: string | null
+      ogTitle?: string | null;
       /**
        * SERP snippet. Aim for ~150–160 characters.
        */
-      description?: string | null
+      description?: string | null;
       /**
        * Optional. Defaults to Search-result description.
        */
-      ogDescription?: string | null
+      ogDescription?: string | null;
       /**
        * Optional social share image (1200×630 recommended). Falls back to the site default.
        */
-      ogImage?: (string | null) | Media
+      ogImage?: (string | null) | Media;
       /**
        * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
        */
-      keywords?: string[] | null
+      keywords?: string[] | null;
       /**
        * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
        */
-      noIndex?: boolean | null
-    }
+      noIndex?: boolean | null;
+    };
     /**
      * Meta for Donations (/donate). Blank fields keep the code defaults.
      */
@@ -2915,32 +2818,32 @@ export interface SiteSeo {
       /**
        * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
        */
-      title?: string | null
+      title?: string | null;
       /**
        * Optional. Defaults to Search-result title (plus site name where applicable).
        */
-      ogTitle?: string | null
+      ogTitle?: string | null;
       /**
        * SERP snippet. Aim for ~150–160 characters.
        */
-      description?: string | null
+      description?: string | null;
       /**
        * Optional. Defaults to Search-result description.
        */
-      ogDescription?: string | null
+      ogDescription?: string | null;
       /**
        * Optional social share image (1200×630 recommended). Falls back to the site default.
        */
-      ogImage?: (string | null) | Media
+      ogImage?: (string | null) | Media;
       /**
        * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
        */
-      keywords?: string[] | null
+      keywords?: string[] | null;
       /**
        * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
        */
-      noIndex?: boolean | null
-    }
+      noIndex?: boolean | null;
+    };
     /**
      * Meta for Jobs list (/jobs). Blank fields keep the code defaults.
      */
@@ -2948,32 +2851,32 @@ export interface SiteSeo {
       /**
        * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
        */
-      title?: string | null
+      title?: string | null;
       /**
        * Optional. Defaults to Search-result title (plus site name where applicable).
        */
-      ogTitle?: string | null
+      ogTitle?: string | null;
       /**
        * SERP snippet. Aim for ~150–160 characters.
        */
-      description?: string | null
+      description?: string | null;
       /**
        * Optional. Defaults to Search-result description.
        */
-      ogDescription?: string | null
+      ogDescription?: string | null;
       /**
        * Optional social share image (1200×630 recommended). Falls back to the site default.
        */
-      ogImage?: (string | null) | Media
+      ogImage?: (string | null) | Media;
       /**
        * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
        */
-      keywords?: string[] | null
+      keywords?: string[] | null;
       /**
        * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
        */
-      noIndex?: boolean | null
-    }
+      noIndex?: boolean | null;
+    };
     /**
      * Meta for About (/about). Blank fields keep the code defaults.
      */
@@ -2981,32 +2884,32 @@ export interface SiteSeo {
       /**
        * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
        */
-      title?: string | null
+      title?: string | null;
       /**
        * Optional. Defaults to Search-result title (plus site name where applicable).
        */
-      ogTitle?: string | null
+      ogTitle?: string | null;
       /**
        * SERP snippet. Aim for ~150–160 characters.
        */
-      description?: string | null
+      description?: string | null;
       /**
        * Optional. Defaults to Search-result description.
        */
-      ogDescription?: string | null
+      ogDescription?: string | null;
       /**
        * Optional social share image (1200×630 recommended). Falls back to the site default.
        */
-      ogImage?: (string | null) | Media
+      ogImage?: (string | null) | Media;
       /**
        * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
        */
-      keywords?: string[] | null
+      keywords?: string[] | null;
       /**
        * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
        */
-      noIndex?: boolean | null
-    }
+      noIndex?: boolean | null;
+    };
     /**
      * Meta for FAQ (/faq). Blank fields keep the code defaults.
      */
@@ -3014,32 +2917,32 @@ export interface SiteSeo {
       /**
        * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
        */
-      title?: string | null
+      title?: string | null;
       /**
        * Optional. Defaults to Search-result title (plus site name where applicable).
        */
-      ogTitle?: string | null
+      ogTitle?: string | null;
       /**
        * SERP snippet. Aim for ~150–160 characters.
        */
-      description?: string | null
+      description?: string | null;
       /**
        * Optional. Defaults to Search-result description.
        */
-      ogDescription?: string | null
+      ogDescription?: string | null;
       /**
        * Optional social share image (1200×630 recommended). Falls back to the site default.
        */
-      ogImage?: (string | null) | Media
+      ogImage?: (string | null) | Media;
       /**
        * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
        */
-      keywords?: string[] | null
+      keywords?: string[] | null;
       /**
        * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
        */
-      noIndex?: boolean | null
-    }
+      noIndex?: boolean | null;
+    };
     /**
      * Meta for Accessibility (/accessibility). Blank fields keep the code defaults.
      */
@@ -3047,32 +2950,32 @@ export interface SiteSeo {
       /**
        * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
        */
-      title?: string | null
+      title?: string | null;
       /**
        * Optional. Defaults to Search-result title (plus site name where applicable).
        */
-      ogTitle?: string | null
+      ogTitle?: string | null;
       /**
        * SERP snippet. Aim for ~150–160 characters.
        */
-      description?: string | null
+      description?: string | null;
       /**
        * Optional. Defaults to Search-result description.
        */
-      ogDescription?: string | null
+      ogDescription?: string | null;
       /**
        * Optional social share image (1200×630 recommended). Falls back to the site default.
        */
-      ogImage?: (string | null) | Media
+      ogImage?: (string | null) | Media;
       /**
        * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
        */
-      keywords?: string[] | null
+      keywords?: string[] | null;
       /**
        * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
        */
-      noIndex?: boolean | null
-    }
+      noIndex?: boolean | null;
+    };
     /**
      * Meta for Privacy (/privacy). Blank fields keep the code defaults.
      */
@@ -3080,32 +2983,32 @@ export interface SiteSeo {
       /**
        * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
        */
-      title?: string | null
+      title?: string | null;
       /**
        * Optional. Defaults to Search-result title (plus site name where applicable).
        */
-      ogTitle?: string | null
+      ogTitle?: string | null;
       /**
        * SERP snippet. Aim for ~150–160 characters.
        */
-      description?: string | null
+      description?: string | null;
       /**
        * Optional. Defaults to Search-result description.
        */
-      ogDescription?: string | null
+      ogDescription?: string | null;
       /**
        * Optional social share image (1200×630 recommended). Falls back to the site default.
        */
-      ogImage?: (string | null) | Media
+      ogImage?: (string | null) | Media;
       /**
        * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
        */
-      keywords?: string[] | null
+      keywords?: string[] | null;
       /**
        * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
        */
-      noIndex?: boolean | null
-    }
+      noIndex?: boolean | null;
+    };
     /**
      * Meta for Terms (/terms). Blank fields keep the code defaults.
      */
@@ -3113,53 +3016,53 @@ export interface SiteSeo {
       /**
        * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
        */
-      title?: string | null
+      title?: string | null;
       /**
        * Optional. Defaults to Search-result title (plus site name where applicable).
        */
-      ogTitle?: string | null
+      ogTitle?: string | null;
       /**
        * SERP snippet. Aim for ~150–160 characters.
        */
-      description?: string | null
+      description?: string | null;
       /**
        * Optional. Defaults to Search-result description.
        */
-      ogDescription?: string | null
+      ogDescription?: string | null;
       /**
        * Optional social share image (1200×630 recommended). Falls back to the site default.
        */
-      ogImage?: (string | null) | Media
+      ogImage?: (string | null) | Media;
       /**
        * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
        */
-      keywords?: string[] | null
+      keywords?: string[] | null;
       /**
        * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
        */
-      noIndex?: boolean | null
-    }
-  }
-  updatedAt?: string | null
-  createdAt?: string | null
+      noIndex?: boolean | null;
+    };
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-jobs-stats".
  */
 export interface PayloadJobsStat {
-  id: string
+  id: string;
   stats?:
     | {
-        [k: string]: unknown
+        [k: string]: unknown;
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null
-  updatedAt?: string | null
-  createdAt?: string | null
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3169,231 +3072,231 @@ export interface ComingSoonSelect<T extends boolean = true> {
   beers?:
     | T
     | {
-        beer?: T
-        style?: T
-        id?: T
-      }
-  updatedAt?: T
-  createdAt?: T
-  globalType?: T
+        beer?: T;
+        style?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "recurring-food_select".
  */
 export interface RecurringFoodSelect<T extends boolean = true> {
-  schedules?: T
-  exclusions?: T
-  normalizedAt?: T
-  updatedAt?: T
-  createdAt?: T
-  globalType?: T
+  schedules?: T;
+  exclusions?: T;
+  normalizedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-content_select".
  */
 export interface SiteContentSelect<T extends boolean = true> {
-  heroImage?: T
-  heroDescriptionRich?: T
-  heroDescription?: T
-  aboutPhilosophyRich?: T
-  aboutPhilosophy?: T
-  aboutLocationsRich?: T
-  aboutLocations?: T
-  errorMessage?: T
-  todaysEventsTitle?: T
-  todaysFoodTitle?: T
+  heroImage?: T;
+  heroDescriptionRich?: T;
+  heroDescription?: T;
+  aboutPhilosophyRich?: T;
+  aboutPhilosophy?: T;
+  aboutLocationsRich?: T;
+  aboutLocations?: T;
+  errorMessage?: T;
+  todaysEventsTitle?: T;
+  todaysFoodTitle?: T;
   slackChannels?:
     | T
     | {
-        donations?: T
-        jobs?: T
-        eventInquiries?: T
-        hours?: T
-      }
-  distributorPaUrl?: T
-  distributorOhUrl?: T
-  updatedAt?: T
-  createdAt?: T
-  globalType?: T
+        donations?: T;
+        jobs?: T;
+        eventInquiries?: T;
+        hours?: T;
+      };
+  distributorPaUrl?: T;
+  distributorOhUrl?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-seo_select".
  */
 export interface SiteSeoSelect<T extends boolean = true> {
-  defaultTitle?: T
-  titleTemplate?: T
-  description?: T
-  keywords?: T
-  ogImage?: T
-  twitterSite?: T
-  twitterCreator?: T
+  defaultTitle?: T;
+  titleTemplate?: T;
+  description?: T;
+  keywords?: T;
+  ogImage?: T;
+  twitterSite?: T;
+  twitterCreator?: T;
   pages?:
     | T
     | {
         home?:
           | T
           | {
-              title?: T
-              ogTitle?: T
-              description?: T
-              ogDescription?: T
-              ogImage?: T
-              keywords?: T
-              noIndex?: T
-            }
+              title?: T;
+              ogTitle?: T;
+              description?: T;
+              ogDescription?: T;
+              ogImage?: T;
+              keywords?: T;
+              noIndex?: T;
+            };
         beer?:
           | T
           | {
-              title?: T
-              ogTitle?: T
-              description?: T
-              ogDescription?: T
-              ogImage?: T
-              keywords?: T
-              noIndex?: T
-              intro?: T
-            }
+              title?: T;
+              ogTitle?: T;
+              description?: T;
+              ogDescription?: T;
+              ogImage?: T;
+              keywords?: T;
+              noIndex?: T;
+              intro?: T;
+            };
         events?:
           | T
           | {
-              title?: T
-              ogTitle?: T
-              description?: T
-              ogDescription?: T
-              ogImage?: T
-              keywords?: T
-              noIndex?: T
-              intro?: T
-            }
+              title?: T;
+              ogTitle?: T;
+              description?: T;
+              ogDescription?: T;
+              ogImage?: T;
+              keywords?: T;
+              noIndex?: T;
+              intro?: T;
+            };
         food?:
           | T
           | {
-              title?: T
-              ogTitle?: T
-              description?: T
-              ogDescription?: T
-              ogImage?: T
-              keywords?: T
-              noIndex?: T
-              intro?: T
-            }
+              title?: T;
+              ogTitle?: T;
+              description?: T;
+              ogDescription?: T;
+              ogImage?: T;
+              keywords?: T;
+              noIndex?: T;
+              intro?: T;
+            };
         privateEvents?:
           | T
           | {
-              title?: T
-              ogTitle?: T
-              description?: T
-              ogDescription?: T
-              ogImage?: T
-              keywords?: T
-              noIndex?: T
-              intro?: T
-            }
+              title?: T;
+              ogTitle?: T;
+              description?: T;
+              ogDescription?: T;
+              ogImage?: T;
+              keywords?: T;
+              noIndex?: T;
+              intro?: T;
+            };
         beerMap?:
           | T
           | {
-              title?: T
-              ogTitle?: T
-              description?: T
-              ogDescription?: T
-              ogImage?: T
-              keywords?: T
-              noIndex?: T
-            }
+              title?: T;
+              ogTitle?: T;
+              description?: T;
+              ogDescription?: T;
+              ogImage?: T;
+              keywords?: T;
+              noIndex?: T;
+            };
         donate?:
           | T
           | {
-              title?: T
-              ogTitle?: T
-              description?: T
-              ogDescription?: T
-              ogImage?: T
-              keywords?: T
-              noIndex?: T
-            }
+              title?: T;
+              ogTitle?: T;
+              description?: T;
+              ogDescription?: T;
+              ogImage?: T;
+              keywords?: T;
+              noIndex?: T;
+            };
         jobs?:
           | T
           | {
-              title?: T
-              ogTitle?: T
-              description?: T
-              ogDescription?: T
-              ogImage?: T
-              keywords?: T
-              noIndex?: T
-            }
+              title?: T;
+              ogTitle?: T;
+              description?: T;
+              ogDescription?: T;
+              ogImage?: T;
+              keywords?: T;
+              noIndex?: T;
+            };
         about?:
           | T
           | {
-              title?: T
-              ogTitle?: T
-              description?: T
-              ogDescription?: T
-              ogImage?: T
-              keywords?: T
-              noIndex?: T
-            }
+              title?: T;
+              ogTitle?: T;
+              description?: T;
+              ogDescription?: T;
+              ogImage?: T;
+              keywords?: T;
+              noIndex?: T;
+            };
         faq?:
           | T
           | {
-              title?: T
-              ogTitle?: T
-              description?: T
-              ogDescription?: T
-              ogImage?: T
-              keywords?: T
-              noIndex?: T
-            }
+              title?: T;
+              ogTitle?: T;
+              description?: T;
+              ogDescription?: T;
+              ogImage?: T;
+              keywords?: T;
+              noIndex?: T;
+            };
         accessibility?:
           | T
           | {
-              title?: T
-              ogTitle?: T
-              description?: T
-              ogDescription?: T
-              ogImage?: T
-              keywords?: T
-              noIndex?: T
-            }
+              title?: T;
+              ogTitle?: T;
+              description?: T;
+              ogDescription?: T;
+              ogImage?: T;
+              keywords?: T;
+              noIndex?: T;
+            };
         privacy?:
           | T
           | {
-              title?: T
-              ogTitle?: T
-              description?: T
-              ogDescription?: T
-              ogImage?: T
-              keywords?: T
-              noIndex?: T
-            }
+              title?: T;
+              ogTitle?: T;
+              description?: T;
+              ogDescription?: T;
+              ogImage?: T;
+              keywords?: T;
+              noIndex?: T;
+            };
         terms?:
           | T
           | {
-              title?: T
-              ogTitle?: T
-              description?: T
-              ogDescription?: T
-              ogImage?: T
-              keywords?: T
-              noIndex?: T
-            }
-      }
-  updatedAt?: T
-  createdAt?: T
-  globalType?: T
+              title?: T;
+              ogTitle?: T;
+              description?: T;
+              ogDescription?: T;
+              ogImage?: T;
+              keywords?: T;
+              noIndex?: T;
+            };
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-jobs-stats_select".
  */
 export interface PayloadJobsStatsSelect<T extends boolean = true> {
-  stats?: T
-  updatedAt?: T
-  createdAt?: T
-  globalType?: T
+  stats?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3401,9 +3304,9 @@ export interface PayloadJobsStatsSelect<T extends boolean = true> {
  */
 export interface ScheduleHeatmapWidget {
   data?: {
-    location?: (string | null) | Location
-  }
-  width: 'medium' | 'large' | 'x-large' | 'full'
+    location?: (string | null) | Location;
+  };
+  width: 'medium' | 'large' | 'x-large' | 'full';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3414,9 +3317,9 @@ export interface NeedsAttentionWidget {
     /**
      * Leave empty for every location you can act on; pick one to pin this widget to it.
      */
-    location?: (string | null) | Location
-  }
-  width: 'medium' | 'large' | 'x-large' | 'full'
+    location?: (string | null) | Location;
+  };
+  width: 'medium' | 'large' | 'x-large' | 'full';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3424,9 +3327,9 @@ export interface NeedsAttentionWidget {
  */
 export interface InboxWidget {
   data?: {
-    kind?: ('all' | 'events' | 'donations' | 'jobs') | null
-  }
-  width: 'medium' | 'large' | 'x-large' | 'full'
+    kind?: ('all' | 'events' | 'donations' | 'jobs') | null;
+  };
+  width: 'medium' | 'large' | 'x-large' | 'full';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3434,9 +3337,9 @@ export interface InboxWidget {
  */
 export interface DonationRequestsWidget {
   data?: {
-    [k: string]: unknown
-  }
-  width: 'x-small' | 'small' | 'medium' | 'large' | 'x-large' | 'full'
+    [k: string]: unknown;
+  };
+  width: 'x-small' | 'small' | 'medium' | 'large' | 'x-large' | 'full';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3444,9 +3347,9 @@ export interface DonationRequestsWidget {
  */
 export interface MenuTargetHistoryWidget {
   data?: {
-    view?: ('cards' | 'chart') | null
-  }
-  width: 'x-small' | 'small' | 'medium' | 'large' | 'x-large' | 'full'
+    view?: ('cards' | 'chart') | null;
+  };
+  width: 'x-small' | 'small' | 'medium' | 'large' | 'x-large' | 'full';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3457,10 +3360,10 @@ export interface MenuItemsWidget {
     /**
      * Add one widget per menu, or use multiple views of the same menu.
      */
-    menu: string | Menu
-    itemKind?: ('all' | 'beers' | 'products') | null
-  }
-  width: 'x-small' | 'small' | 'medium' | 'large' | 'x-large' | 'full'
+    menu: string | Menu;
+    itemKind?: ('all' | 'beers' | 'products') | null;
+  };
+  width: 'x-small' | 'small' | 'medium' | 'large' | 'x-large' | 'full';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3468,9 +3371,9 @@ export interface MenuItemsWidget {
  */
 export interface WelcomeWidget {
   data?: {
-    [k: string]: unknown
-  }
-  width: 'full'
+    [k: string]: unknown;
+  };
+  width: 'full';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3478,9 +3381,9 @@ export interface WelcomeWidget {
  */
 export interface CollectionsWidget {
   data?: {
-    [k: string]: unknown
-  }
-  width: 'full'
+    [k: string]: unknown;
+  };
+  width: 'full';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3488,7 +3391,7 @@ export interface CollectionsWidget {
  */
 export interface CollectionQueryWidget {
   data?: {
-    title?: string | null
+    title?: string | null;
     relatedCollection:
       | 'beers'
       | 'beer-reviews'
@@ -3510,21 +3413,21 @@ export interface CollectionQueryWidget {
       | 'faqs'
       | 'users'
       | 'locations'
-      | 'payload-jobs'
+      | 'payload-jobs';
     where?:
       | {
-          [k: string]: unknown
+          [k: string]: unknown;
         }
       | unknown[]
       | string
       | number
       | boolean
-      | null
-    sortField?: string | null
-    sortDirection?: ('asc' | 'desc') | null
-    limit?: number | null
-  }
-  width: 'x-small' | 'small' | 'medium' | 'large' | 'x-large' | 'full'
+      | null;
+    sortField?: string | null;
+    sortDirection?: ('asc' | 'desc') | null;
+    limit?: number | null;
+  };
+  width: 'x-small' | 'small' | 'medium' | 'large' | 'x-large' | 'full';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3556,9 +3459,9 @@ export interface ActivityWidget {
           | 'locations'
           | 'payload-jobs'
         )[]
-      | null
-  }
-  width: 'small' | 'medium' | 'large' | 'x-large' | 'full'
+      | null;
+  };
+  width: 'small' | 'medium' | 'large' | 'x-large' | 'full';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3566,35 +3469,35 @@ export interface ActivityWidget {
  */
 export interface UploadDropzoneWidget {
   data?: {
-    excludedCollections?: 'label-masters'[] | null
-  }
-  width: 'x-small' | 'small' | 'medium' | 'large' | 'x-large' | 'full'
+    excludedCollections?: 'label-masters'[] | null;
+  };
+  width: 'x-small' | 'small' | 'medium' | 'large' | 'x-large' | 'full';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "TaskSyncUntappdRatings".
  */
 export interface TaskSyncUntappdRatings {
-  input?: unknown
+  input?: unknown;
   output: {
-    total: number
-    updated: number
-    skipped: number
-    errors: number
-    unavailable: number
-    circuitBroken: boolean
-  }
+    total: number;
+    updated: number;
+    skipped: number;
+    errors: number;
+    unavailable: number;
+    circuitBroken: boolean;
+  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "TaskCheckGoogleHours".
  */
 export interface TaskCheckGoogleHours {
-  input?: unknown
+  input?: unknown;
   output: {
-    checked: number
-    mismatches: number
-  }
+    checked: number;
+    mismatches: number;
+  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3602,147 +3505,139 @@ export interface TaskCheckGoogleHours {
  */
 export interface TaskSchedulePublish {
   input: {
-    type?: ('publish' | 'unpublish') | null
-    locale?: string | null
+    type?: ('publish' | 'unpublish') | null;
+    locale?: string | null;
     doc?:
       | ({
-          relationTo: 'beers'
-          value: string | Beer
+          relationTo: 'beers';
+          value: string | Beer;
         } | null)
       | ({
-          relationTo: 'menus'
-          value: string | Menu
-        } | null)
-    global?: string | null
+          relationTo: 'menus';
+          value: string | Menu;
+        } | null);
+    global?: string | null;
     user?: {
-      relationTo: 'users'
-      value: string | User
-    } | null
-  }
-  output?: unknown
+      relationTo: 'users';
+      value: string | User;
+    } | null;
+  };
+  output?: unknown;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "auth".
  */
 export interface Auth {
-  [k: string]: unknown
+  [k: string]: unknown;
 }
 
 /** @internal Core Lexical types — see @payloadcms/richtext-lexical. */
-export type LexicalElementFormat = 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | ''
-export type LexicalElementDirection = ('ltr' | 'rtl') | null
+export type LexicalElementFormat = 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+export type LexicalElementDirection = ('ltr' | 'rtl') | null;
 
 export interface SerializedLexicalElementBase<TChildren> {
-  children: TChildren[]
-  direction: LexicalElementDirection
-  format: LexicalElementFormat
-  indent: number
-  textFormat?: number
-  textStyle?: string
+  children: TChildren[];
+  direction: LexicalElementDirection;
+  format: LexicalElementFormat;
+  indent: number;
+  textFormat?: number;
+  textStyle?: string;
   /** @deprecated Ignored when loading. Typed as required only to match Lexical's types: rich text sent through the API, CLI or MCP may not contain it. */
-  version: number
+  version: number;
 }
 
-export type LexicalTextMode = 'normal' | 'token' | 'segmented'
+export type LexicalTextMode = 'normal' | 'token' | 'segmented';
 
 export interface SerializedTextNode {
-  type: 'text'
-  detail: number
-  format: number
-  mode: LexicalTextMode
-  style: string
-  text: string
+  type: 'text';
+  detail: number;
+  format: number;
+  mode: LexicalTextMode;
+  style: string;
+  text: string;
   /** @deprecated Ignored when loading. Typed as required only to match Lexical's types: rich text sent through the API, CLI or MCP may not contain it. */
-  version: number
+  version: number;
 }
 
 export interface SerializedTabNode {
-  type: 'tab'
-  detail: number
-  format: number
-  mode: LexicalTextMode
-  style: string
-  text: string
+  type: 'tab';
+  detail: number;
+  format: number;
+  mode: LexicalTextMode;
+  style: string;
+  text: string;
   /** @deprecated Ignored when loading. Typed as required only to match Lexical's types: rich text sent through the API, CLI or MCP may not contain it. */
-  version: number
+  version: number;
 }
 
 export interface SerializedLineBreakNode {
-  type: 'linebreak'
+  type: 'linebreak';
   /** @deprecated Ignored when loading. Typed as required only to match Lexical's types: rich text sent through the API, CLI or MCP may not contain it. */
-  version: number
+  version: number;
 }
 
-export interface SerializedParagraphNode<
-  TChildren,
-> extends SerializedLexicalElementBase<TChildren> {
-  type: 'paragraph'
-  textFormat: number
-  textStyle: string
+export interface SerializedParagraphNode<TChildren> extends SerializedLexicalElementBase<TChildren> {
+  type: 'paragraph';
+  textFormat: number;
+  textStyle: string;
 }
 
 export interface SerializedListNode<TChildren> extends SerializedLexicalElementBase<TChildren> {
-  type: 'list'
-  checked?: boolean
-  listType: 'number' | 'bullet' | 'check'
-  start: number
-  tag: 'ul' | 'ol'
+  type: 'list';
+  checked?: boolean;
+  listType: 'number' | 'bullet' | 'check';
+  start: number;
+  tag: 'ul' | 'ol';
 }
 
 export interface SerializedListItemNode<TChildren> extends SerializedLexicalElementBase<TChildren> {
-  type: 'listitem'
-  checked?: boolean
-  value: number
+  type: 'listitem';
+  checked?: boolean;
+  value: number;
 }
 
 export interface LexicalLinkFields {
-  [k: string]: unknown
+  [k: string]: unknown;
   doc?: {
-    relationTo: string
-    value:
-      Config['db']['defaultIDType'] | { [k: string]: unknown; id: Config['db']['defaultIDType'] }
-  } | null
-  linkType: 'custom' | 'internal'
-  newTab: boolean
-  url?: string
+    relationTo: string;
+    value: Config['db']['defaultIDType'] | { [k: string]: unknown; id: Config['db']['defaultIDType'] };
+  } | null;
+  linkType: 'custom' | 'internal';
+  newTab: boolean;
+  url?: string;
 }
-export interface SerializedLinkNode<
-  TChildren,
-  TFields = LexicalLinkFields,
-> extends SerializedLexicalElementBase<TChildren> {
-  type: 'link'
-  fields: TFields
-  id?: string
+export interface SerializedLinkNode<TChildren, TFields = LexicalLinkFields> extends SerializedLexicalElementBase<TChildren> {
+  type: 'link';
+  fields: TFields;
+  id?: string;
 }
-export interface SerializedAutoLinkNode<
-  TChildren,
-  TFields = LexicalLinkFields,
-> extends SerializedLexicalElementBase<TChildren> {
-  type: 'autolink'
-  fields: TFields
+export interface SerializedAutoLinkNode<TChildren, TFields = LexicalLinkFields> extends SerializedLexicalElementBase<TChildren> {
+  type: 'autolink';
+  fields: TFields;
 }
 
 export interface SerializedHeadingNode<
   TChildren,
   TTag extends 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6',
 > extends SerializedLexicalElementBase<TChildren> {
-  type: 'heading'
-  tag: TTag
+  type: 'heading';
+  tag: TTag;
 }
 
 /** Shape of a Lexical `richText` field. */
 export interface LexicalRichText<TNode> {
   root: {
-    children: TNode[]
-    direction: LexicalElementDirection
-    format: LexicalElementFormat
-    indent: number
-    type: 'root'
+    children: TNode[];
+    direction: LexicalElementDirection;
+    format: LexicalElementFormat;
+    indent: number;
+    type: 'root';
     /** @deprecated Ignored when loading. Typed as required only to match Lexical's types: rich text sent through the API, CLI or MCP may not contain it. */
-    version: number
-  }
+    version: number;
+  };
 }
+
 
 declare module 'payload' {
   export interface GeneratedTypes extends Config {}

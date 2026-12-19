@@ -73,54 +73,54 @@ export const BeerReviews: CollectionConfig = {
   },
   fields: [
     {
-      name: 'beer',
-      type: 'relationship',
-      relationTo: 'beers',
-      required: true,
-      index: true,
+      type: 'row',
+      fields: [
+        { name: 'beer', type: 'relationship', relationTo: 'beers', required: true, index: true },
+        { name: 'reviewer', type: 'text', required: true, label: 'Reviewer name' },
+      ],
     },
     {
       type: 'row',
+      admin: { className: 'compact-pair' },
       fields: [
-        {
-          name: 'reviewer',
-          type: 'text',
-          required: true,
-          label: 'Reviewer name',
-          admin: {
-            width: '65%',
-          },
-        },
         {
           name: 'rating',
           type: 'number',
           required: true,
           min: 0,
           max: 5,
-          admin: {
-            step: 0.25,
-            width: '35%',
-          },
-          label: 'Rating (0-5)',
+          admin: { step: 0.25 },
+          label: 'Rating (0–5)',
+        },
+        {
+          name: 'reviewedAt',
+          type: 'date',
+          index: true,
+          label: 'Review date',
+          admin: { date: { displayFormat: 'MMM d, yyyy' } },
         },
       ],
     },
     {
-      name: 'text',
-      type: 'textarea',
-      required: true,
-      label: 'Review text',
-    },
-    {
-      name: 'reviewedAt',
-      type: 'date',
-      index: true,
-      admin: {
-        date: {
-          displayFormat: 'MMM d, yyyy',
+      type: 'row',
+      admin: { className: 'inline-checkbox' },
+      fields: [
+        {
+          name: 'text',
+          type: 'textarea',
+          required: true,
+          label: 'Review text',
+          admin: { rows: 3 },
         },
-      },
-      label: 'Review date',
+        {
+          name: 'approved',
+          label: 'Approved for public use',
+          type: 'checkbox',
+          required: true,
+          defaultValue: true,
+          index: true,
+        },
+      ],
     },
     {
       name: 'sourceUrl',
@@ -129,9 +129,7 @@ export const BeerReviews: CollectionConfig = {
       unique: true,
       index: true,
       label: 'Untappd review URL',
-      admin: {
-        description: 'Required unique link identifying this review.',
-      },
+      admin: { description: 'Use the unique link to this review, not the beer page.' },
     },
     {
       type: 'collapsible',
@@ -139,38 +137,25 @@ export const BeerReviews: CollectionConfig = {
       admin: { initCollapsed: true },
       fields: [
         {
-          name: 'source',
-          type: 'select',
-          required: true,
-          defaultValue: 'untappd',
-          options: [{ label: 'Untappd', value: 'untappd' }],
+          type: 'row',
+          fields: [
+            {
+              name: 'source',
+              type: 'select',
+              required: true,
+              defaultValue: 'untappd',
+              options: [{ label: 'Untappd', value: 'untappd' }],
+            },
+            {
+              name: 'sourceDate',
+              type: 'text',
+              label: 'Original date text',
+              admin: { description: 'For reviews without an exact date.' },
+            },
+          ],
         },
-        {
-          name: 'sourceDate',
-          type: 'text',
-          admin: {
-            description:
-              'Original date text supplied by Untappd when an exact timestamp is unavailable.',
-          },
-          label: 'Original date text',
-        },
-        {
-          name: 'externalImageUrl',
-          type: 'text',
-        },
+        { name: 'externalImageUrl', type: 'text', label: 'External image URL' },
       ],
-    },
-    {
-      name: 'approved',
-      type: 'checkbox',
-      required: true,
-      defaultValue: true,
-      index: true,
-      admin: {
-        position: 'sidebar',
-        description: 'Approved reviews can be included in public beer data.',
-      },
-      label: 'Approved for public use',
     },
   ],
 }

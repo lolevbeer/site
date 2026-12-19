@@ -3,9 +3,14 @@
  * separate from access-controlled staff notes and booking contacts.
  */
 import type { Field, RowField } from 'payload'
-import { authenticatedFieldAccess, eventManagerFieldAccess } from '@/src/access/roles'
+import {
+  authenticatedFieldAccess,
+  EVENT_MANAGER_ROLES,
+  eventManagerFieldAccess,
+  hasRole,
+} from '@/src/access/roles'
 
-export const visibilityField: Field = {
+const visibilityField: Field = {
   name: 'visibility',
   label: 'Event visibility',
   type: 'select',
@@ -17,23 +22,22 @@ export const visibilityField: Field = {
   ],
   index: true,
   admin: {
-    position: 'sidebar',
-    description: 'Public events appear on the website. Private events remain in staff scheduling.',
+    description: 'Private events stay in staff scheduling, off the website.',
   },
 }
 
-export const organizerField: Field = {
+const organizerField: Field = {
   name: 'organizer',
   label: 'Event name',
   type: 'text',
   required: true,
   index: true,
-  admin: { description: 'Shown on the website when the event is public.' },
 }
 
-/** Start and end time. No widths, so the fields share the row equally and a form can add one. */
+/** Keep the two short time inputs together, including on phones. */
 export const timeRowField: RowField = {
   type: 'row',
+  admin: { className: 'compact-pair' },
   fields: [
     {
       name: 'startTime',
@@ -60,8 +64,8 @@ export const locationField: Field = {
   index: true,
 }
 
-/** Event name and taproom on one line. */
-export const nameRowField: Field = { type: 'row', fields: [organizerField, locationField] }
+/** Keep visibility beside event setup instead of in the save sidebar. */
+export const nameRowField: Field = { type: 'row', fields: [organizerField, visibilityField] }
 
 /** Event tag choices; values are icon names, labels are what staff see. */
 export const eventTagOptions = [
@@ -76,14 +80,15 @@ export const eventTagOptions = [
 /** Unnamed disclosures preserve root-level stored paths in both event collections. */
 export const eventDetailFields: Field[] = [
   {
-    name: 'description',
-    label: 'Staff notes',
+    name: 'summary',
+    label: 'Public summary',
     type: 'textarea',
-    // Public reads never receive these notes; public listings use the event name.
-    access: { read: authenticatedFieldAccess },
+    maxLength: 300,
+    // Publicly readable on purpose: this is the website copy, unlike staff-only `description`.
     admin: {
       rows: 3,
-      description: 'Internal notes for signed-in staff only. Never shown on the website.',
+      description: 'One or two sentences for the event page and search results.',
+      condition: (data) => data?.visibility !== 'private',
     },
   },
   {
@@ -92,18 +97,6 @@ export const eventDetailFields: Field[] = [
     admin: { initCollapsed: true },
     fields: [
       {
-        name: 'summary',
-        label: 'Public summary',
-        type: 'textarea',
-        maxLength: 300,
-        // Publicly readable on purpose: this is the website copy, unlike staff-only `description`.
-        admin: {
-          description:
-            'Public one-to-two sentence description for the event page and search results.',
-          condition: (data) => data?.visibility !== 'private',
-        },
-      },
-      {
         type: 'row',
         fields: [
           {
@@ -111,7 +104,6 @@ export const eventDetailFields: Field[] = [
             label: 'Website or ticket URL',
             type: 'text',
             admin: {
-              description: 'Public link shown with the event.',
               condition: (data) => data?.visibility !== 'private',
             },
           },
@@ -137,9 +129,23 @@ export const eventDetailFields: Field[] = [
     ],
   },
   {
+    name: 'description',
+    label: 'Staff notes',
+    type: 'textarea',
+    access: { read: authenticatedFieldAccess },
+    admin: {
+      rows: 3,
+      description: 'Internal notes for signed-in staff; never shown on the website.',
+    },
+  },
+  {
     type: 'collapsible',
     label: 'Booking & contact',
-    admin: { initCollapsed: true },
+    admin: {
+      initCollapsed: true,
+      // All fields in this section use eventManagerFieldAccess.
+      condition: (_data, _siblings, { user }) => hasRole(user, EVENT_MANAGER_ROLES),
+    },
     fields: [
       {
         type: 'row',
@@ -149,9 +155,6 @@ export const eventDetailFields: Field[] = [
             label: 'Expected attendees',
             type: 'number',
             access: { read: eventManagerFieldAccess },
-            admin: {
-              description: 'Expected or registered attendance. Admins and event managers only.',
-            },
           },
           {
             name: 'pointOfContact',
@@ -169,14 +172,13 @@ export const eventDetailFields: Field[] = [
             label: 'Contact email',
             type: 'email',
             access: { read: eventManagerFieldAccess },
-            admin: { width: '50%' },
           },
           {
             name: 'phone',
             label: 'Contact phone',
             type: 'text',
             access: { read: eventManagerFieldAccess },
-            admin: { width: '50%', condition: (data) => data?.visibility === 'private' },
+            admin: { condition: (data) => data?.visibility === 'private' },
           },
         ],
       },

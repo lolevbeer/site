@@ -10,9 +10,9 @@ import {
 import { capitalizeName } from '@/lib/utils/formatters'
 import {
   eventDetailFields,
+  locationField,
   nameRowField,
   timeRowField,
-  visibilityField,
 } from '@/src/collections/shared/event-fields'
 
 /**
@@ -44,41 +44,46 @@ export const RecurringEvents: CollectionConfig = {
   },
   indexes: [{ fields: ['year', 'location', 'active'] }],
   fields: [
-    {
-      name: 'active',
-      type: 'checkbox',
-      required: true,
-      defaultValue: true,
-      index: true,
-      admin: {
-        position: 'sidebar',
-        description: 'Uncheck to stop expanding this series into scheduled events.',
-      },
-      label: 'Generate occurrences',
-    },
-    visibilityField,
     nameRowField,
     {
       type: 'row',
       fields: [
+        locationField,
         {
-          name: 'year',
-          type: 'number',
-          required: true,
-          defaultValue: () => new Date().getFullYear(),
-          min: RECURRING_YEAR_MIN,
-          max: RECURRING_YEAR_MAX,
-          index: true,
-          admin: { width: '33%', description: 'Applies only to this calendar year.' },
-          label: 'Schedule year',
+          type: 'row',
+          admin: { className: 'inline-checkbox' },
+          fields: [
+            {
+              name: 'year',
+              type: 'number',
+              required: true,
+              defaultValue: () => new Date().getFullYear(),
+              min: RECURRING_YEAR_MIN,
+              max: RECURRING_YEAR_MAX,
+              index: true,
+              label: 'Year',
+            },
+            {
+              name: 'active',
+              type: 'checkbox',
+              required: true,
+              defaultValue: true,
+              index: true,
+              label: 'Generate occurrences',
+            },
+          ],
         },
+      ],
+    },
+    {
+      type: 'row',
+      fields: [
         {
           name: 'day',
           label: 'Weekday',
           type: 'select',
           required: true,
           options: recurringDays.map((day) => ({ label: capitalizeName(day), value: day })),
-          admin: { width: '33%' },
         },
         {
           name: 'occurrences',
@@ -91,9 +96,8 @@ export const RecurringEvents: CollectionConfig = {
             value: occurrence,
           })),
           admin: {
-            width: '34%',
             description:
-              'For example, first and third Tuesday. Fifth runs only in months with a fifth occurrence.',
+              'Fifth runs only in months with a fifth occurrence of the selected weekday.',
           },
         },
       ],

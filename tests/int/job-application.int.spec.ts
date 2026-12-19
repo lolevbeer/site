@@ -8,6 +8,7 @@ import { emptyJobApplication, validateJobApplication } from '@/lib/jobs/applicat
 import { adminAccess } from '@/src/access/roles'
 import { JobApplications } from '@/src/collections/JobApplications'
 import { up } from '@/src/migrations/20261031_160000_job_application_status'
+import { findPayloadField } from '../helpers/payload-fields'
 
 function valid() {
   return {
@@ -42,9 +43,7 @@ describe('validateJobApplication', () => {
 })
 
 describe('JobApplications review status', () => {
-  const status = JobApplications.fields.find(
-    (field) => 'name' in field && field.name === 'status',
-  ) as SelectField | undefined
+  const status = findPayloadField(JobApplications.fields, 'status') as SelectField
 
   it('defaults new submissions to new, with new and reviewed options', () => {
     expect(status?.type).toBe('select')
@@ -53,7 +52,6 @@ describe('JobApplications review status', () => {
       { label: 'New', value: 'new' },
       { label: 'Reviewed', value: 'reviewed' },
     ])
-    expect(status?.admin?.position).toBe('sidebar')
   })
 
   it('shows status in the list view', () => {

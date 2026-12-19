@@ -1,7 +1,8 @@
-import type { Access, CollectionConfig, Condition, Field, PayloadRequest, Where } from 'payload'
+import type { Access, CollectionConfig, Field, PayloadRequest, Where } from 'payload'
 import { APIError } from 'payload'
 import { revalidateTag } from 'next/cache'
 import { publishKioskInvalidate } from '@/lib/ably/publish'
+import { afterFirstSave } from './utils/afterFirstSave'
 import { generateUniqueSlug } from './utils/generateUniqueSlug'
 import { updatedByField } from './utils/updatedByField'
 import { adminAccess, beerManagerAccess, beerManagerFieldAccess, hasRole } from '@/src/access/roles'
@@ -12,10 +13,6 @@ import { menuTag } from '@/lib/utils/cache'
 import { documentSeoField } from '@/src/fields/seo'
 import { isDraftOnlySave, isTrue } from '@/src/utils/draft-save'
 import { getBaseUrl } from '@/lib/utils/get-base-url'
-
-// New beers have no review links or previous editor. Creation assigns a
-// fresh recipe number even when duplicating a beer.
-const afterFirstSave: Condition = (_data, _siblings, { operation }) => operation !== 'create'
 
 /** Round to nearest multiple (like Excel's MROUND) */
 function mround(value: number, multiple: number): number {
@@ -339,7 +336,7 @@ export const Beers: CollectionConfig = {
                 },
                 {
                   type: 'row',
-                  admin: { className: 'beer-inline-check' },
+                  admin: { className: 'inline-checkbox' },
                   fields: [
                     {
                       name: 'tag',
@@ -405,7 +402,7 @@ export const Beers: CollectionConfig = {
                 },
                 {
                   type: 'row',
-                  admin: { className: 'beer-inline-check' },
+                  admin: { className: 'inline-checkbox' },
                   fields: [
                     {
                       name: 'halfPour',
@@ -465,7 +462,7 @@ export const Beers: CollectionConfig = {
             },
             {
               type: 'row',
-              admin: { className: 'beer-inline-check' },
+              admin: { className: 'inline-checkbox' },
               fields: [
                 {
                   name: 'description',
@@ -562,7 +559,7 @@ export const Beers: CollectionConfig = {
             {
               type: 'row',
               admin: {
-                className: 'beer-rating-summary',
+                className: 'compact-pair',
                 condition: ({ untappd, untappdRating, untappdRatingCount }) =>
                   Boolean(untappd) || untappdRating != null || untappdRatingCount != null,
               },
@@ -654,9 +651,6 @@ export const Beers: CollectionConfig = {
       admin: { initCollapsed: true, position: 'sidebar' },
       fields: [documentSeoField],
     },
-    {
-      ...updatedByField,
-      admin: { ...updatedByField.admin, condition: afterFirstSave },
-    },
+    updatedByField,
   ],
 }
