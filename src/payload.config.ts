@@ -301,6 +301,9 @@ export default buildConfig({
           req.payload.find({
             collection: 'menus',
             depth: 0,
+            // Unassigned bartenders have no menu access. Payload returns an
+            // empty list on denial instead of failing the whole dashboard.
+            disableErrors: true,
             pagination: false,
             select: { location: true },
             sort: 'type',

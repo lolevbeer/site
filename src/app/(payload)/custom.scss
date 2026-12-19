@@ -1,5 +1,80 @@
 @import '../../components/RecurringFoodGrid.scss';
 
+// Keep Payload's widget sizing, drag handles and saved order. Its mobile rule
+// stacks everything through 768px, even when two half-width cards still fit.
+.modular-dashboard {
+  container-type: inline-size;
+  margin: calc(var(--spacer-3) / -2);
+  width: calc(100% + var(--spacer-3));
+
+  > .widget {
+    min-width: 0;
+    padding: calc(var(--spacer-3) / 2);
+  }
+
+  @container (width >= 43rem) {
+    > .widget[data-width='medium'] {
+      flex-basis: 50%;
+    }
+  }
+
+  // A widget can return null for a viewer with no readable data. Its
+  // settings and remove button must still be reachable in edit mode.
+  &:not(.editing) > .widget:has(.widget-content:empty) {
+    display: none;
+  }
+
+  // The activity widget measures its page size from the viewport. Leave the
+  // column count and pagination alone; shorten previews and empty states.
+  .activity-widget {
+    gap: var(--spacer-2);
+
+    &__toolbar {
+      min-block-size: 0;
+    }
+
+    &__viewport {
+      --activity-thumbnail-height: 2.75rem;
+      --activity-row-height: 6rem;
+    }
+
+    &__viewport:has(.activity-empty-state, .activity-widget__item--empty) {
+      --activity-row-height: 4rem;
+    }
+
+    .activity-empty-state {
+      flex-direction: row;
+      padding: var(--spacer-2);
+    }
+
+    .activity-empty-state__icon {
+      flex-shrink: 0;
+    }
+
+    .activity-widget__items,
+    .activity-widget__viewport {
+      gap: var(--spacer-2);
+    }
+
+    .document-card__content {
+      padding: var(--spacer-1) var(--spacer-2);
+    }
+
+    .activity-status-pill,
+    .activity-widget__pin {
+      inset-block-start: var(--spacer-2);
+    }
+
+    .activity-status-pill {
+      inset-inline-start: var(--spacer-2);
+    }
+
+    .activity-widget__pin {
+      inset-inline-end: var(--spacer-2);
+    }
+  }
+}
+
 // Beers list: the image column shows the thumbnail only, not the media filename.
 .collection-list--beers .cell-image .file__filename {
   display: none;

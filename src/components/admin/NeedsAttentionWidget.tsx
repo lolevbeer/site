@@ -159,6 +159,7 @@ function AttentionList({
         <li key={row.key} className="widget-card__row needs-attention__row">
           <Link
             className="widget-card__row-link"
+            prefetch={false}
             href={formatAdminURL({ adminRoute, path: row.href as `/${string}` })}
           >
             <Pill pillStyle={row.pillStyle} size="small">

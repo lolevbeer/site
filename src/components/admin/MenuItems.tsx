@@ -69,7 +69,7 @@ export async function MenuItems({ req, widgetData }: WidgetServerProps<MenuItems
   })
 
   return (
-    <div className="card widget-card lolev-widget">
+    <div className="card widget-card lolev-widget menu-items-widget">
       <div className="widget-card__header">
         <h3 className="widget-card__title lolev-widget__title">
           {menu ? (
@@ -84,6 +84,12 @@ export async function MenuItems({ req, widgetData }: WidgetServerProps<MenuItems
             'Menu items'
           )}
         </h3>
+        {menu && (
+          <p className="lolev-widget__meta">
+            {items.length} {noun}
+            {menu._status === 'draft' ? ' · Draft menu' : ''}
+          </p>
+        )}
         {menu && (
           // Payload's pencil, as on its own edit buttons; a gear would read as widget settings.
           <Button
@@ -105,41 +111,31 @@ export async function MenuItems({ req, widgetData }: WidgetServerProps<MenuItems
             ? 'This menu is unavailable. Choose a readable menu in this widget’s settings.'
             : 'Choose a menu in this widget’s settings.'}
         </p>
+      ) : items.length === 0 ? (
+        <p className="widget-card__empty">No readable {noun} on this menu.</p>
       ) : (
-        <>
-          <p className="lolev-widget__meta">
-            {items.length} {noun}
-            {menu._status === 'draft' ? ' · Draft menu' : ''}
-          </p>
-          {items.length === 0 ? (
-            <p className="widget-card__empty">No readable {noun} on this menu.</p>
-          ) : (
-            <ul className="widget-card__rows">
-              {items.map((item) => (
-                <li key={item.key} className="widget-card__row">
-                  <Link
-                    className="widget-card__row-link"
-                    href={item.href}
-                    prefetch={false}
-                    title={[item.name, item.details].filter(Boolean).join(' · ')}
-                  >
-                    <span className="widget-card__row-main">
-                      <span className="widget-card__row-title">{item.name}</span>
-                      {item.promotion && (
-                        <span className="lolev-widget__note">{item.promotion}</span>
-                      )}
-                    </span>
-                    {item.abv && (
-                      <span className="widget-card__row-meta" aria-label={`${item.abv} ABV`}>
-                        {item.abv}
-                      </span>
-                    )}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
+        <ul className="widget-card__rows">
+          {items.map((item) => (
+            <li key={item.key} className="widget-card__row">
+              <Link
+                className="widget-card__row-link"
+                href={item.href}
+                prefetch={false}
+                title={[item.name, item.details].filter(Boolean).join(' · ')}
+              >
+                <span className="widget-card__row-main">
+                  <span className="widget-card__row-title">{item.name}</span>
+                  {item.promotion && <span className="lolev-widget__note">{item.promotion}</span>}
+                </span>
+                {item.abv && (
+                  <span className="widget-card__row-meta" aria-label={`${item.abv} ABV`}>
+                    {item.abv}
+                  </span>
+                )}
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   )

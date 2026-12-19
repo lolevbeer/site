@@ -25,15 +25,37 @@ describe('defaultDashboardLayout', () => {
     const layout = defaultDashboardLayout({ user: user(['admin']), locations, menus })
     expect(layout.map((w) => w.widgetSlug)).toEqual([
       'needs-attention',
-      'activity',
       'inbox',
       'menu-target-history',
+      'activity',
       'schedule-heatmap',
       'schedule-heatmap',
     ])
     expect(layout.filter((w) => w.widgetSlug === 'schedule-heatmap').map((w) => w.data)).toEqual([
       { location: 'law' },
       { location: 'zel' },
+    ])
+  })
+
+  it('pairs an odd number of assigned menus with attention and gives a lone schedule the row', () => {
+    const layout = defaultDashboardLayout({
+      user: user(['bartender'], ['law']),
+      locations,
+      menus,
+    })
+    expect(layout.map(({ width }) => width)).toEqual(['medium', 'medium', 'full'])
+  })
+
+  it('keeps the office queues and activity available without any readable menus', () => {
+    const layout = defaultDashboardLayout({
+      user: user(['event-manager']),
+      locations: [],
+      menus: [],
+    })
+    expect(layout.map(({ widgetSlug }) => widgetSlug)).toEqual([
+      'needs-attention',
+      'inbox',
+      'activity',
     ])
   })
 
