@@ -126,7 +126,7 @@ function FeaturedMenu({ menus, menuType }: FeaturedMenuProps) {
 
         <div className="text-center">
           <Button asChild variant="outline" size="lg">
-            <Link href={beerHref(menuType === 'draft' ? 'tap' : 'cans')}>
+            <Link href={beerHref(menuType === 'draft' ? 'tap' : 'cans')} prefetch={false}>
               {menuType === 'draft' ? 'View All Beer' : 'View All Cans'}
             </Link>
           </Button>

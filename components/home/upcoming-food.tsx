@@ -61,13 +61,9 @@ export function UpcomingFood({ foodByLocation }: UpcomingFoodProps): React.React
       time: food.time || food.startTime,
       site: safeHttpUrl(vendorSite),
       logoUrl:
-        typeof food.vendor === 'object'
-          ? getMediaUrl(food.vendor?.logo, 'thumbnail')
-          : undefined,
+        typeof food.vendor === 'object' ? getMediaUrl(food.vendor?.logo, 'thumbnail') : undefined,
       locationName:
-        currentLocation === 'all'
-          ? getLocationDisplayName(locations, food.location)
-          : undefined,
+        currentLocation === 'all' ? getLocationDisplayName(locations, food.location) : undefined,
     }
   })
 
@@ -92,7 +88,9 @@ export function UpcomingFood({ foodByLocation }: UpcomingFoodProps): React.React
 
         <div className="text-center">
           <Button asChild variant="outline" size="lg">
-            <Link href="/food">View All</Link>
+            <Link href="/food" prefetch={false}>
+              View All
+            </Link>
           </Button>
         </div>
       </div>

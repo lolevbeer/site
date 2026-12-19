@@ -105,7 +105,9 @@ function MenuCountCard({
         {/* Same CTA and same outline style as the section-level "View All"
             buttons further down the homepage. */}
         <Button asChild variant="outline" size="lg" className="mt-5">
-          <Link href={ctaHref}>{ctaLabel}</Link>
+          <Link href={ctaHref} prefetch={false}>
+            {ctaLabel}
+          </Link>
         </Button>
       </Card>
     </MotionCard>

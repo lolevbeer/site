@@ -72,7 +72,7 @@ export function MobileMenu({ onClose, isScrolled = false }: MobileMenuProps) {
                 >
                   <Link
                     href={item.href}
-                    prefetch={item.prefetch}
+                    prefetch={false}
                     onClick={onClose}
                     aria-current={isActive ? 'page' : undefined}
                     className={cn(

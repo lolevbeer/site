@@ -20,18 +20,11 @@ import {
   EmptyDescription,
   EmptyContent,
 } from '@/components/ui/empty'
-import { Search, X, Beer as BeerIcon } from '@/components/icons'
+import { Search, X, Beer as BeerIcon, ChevronDownIcon } from '@/components/icons'
 import { Input } from '@/components/ui/input'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { LocationTabs } from '@/components/location/location-tabs'
 import { useLocationContext } from '@/components/location/location-provider'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 
 import { AVAILABILITY_OPTIONS, DEFAULT_AVAILABILITY } from '@/lib/config/beer-filters'
 
@@ -53,6 +46,44 @@ interface BeerListingProps extends BeerPageContentProps {
 
 const noop = () => {}
 const PAGE_SIZE = 24
+
+// Plain option lists need neither a portalled menu nor a positioning runtime.
+// Keep the platform picker, including keyboard search and mobile controls.
+function CatalogFilter({
+  label,
+  all,
+  options,
+  value,
+  onChange,
+}: {
+  label: string
+  all: string
+  options: string[]
+  value: string
+  onChange: (value: string) => void
+}) {
+  return (
+    <div className="relative w-full sm:w-44">
+      <select
+        aria-label={label}
+        value={value}
+        onChange={(event) => onChange(event.currentTarget.value)}
+        className="h-9 w-full appearance-none truncate rounded-md border border-transparent bg-input pl-3 pr-9 text-sm shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-input/30 dark:hover:bg-input/50"
+      >
+        <option value="all">{all}</option>
+        {options.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </select>
+      <ChevronDownIcon
+        aria-hidden
+        className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 opacity-50"
+      />
+    </div>
+  )
+}
 
 /**
  * Filter controls read the query string, which bails out of static rendering.
@@ -127,7 +158,13 @@ function BeerListing({
   onClear = noop,
 }: BeerListingProps) {
   const { currentLocation } = useLocationContext()
-  const filterKey = JSON.stringify([search, availability, selectedType, selectedTag, currentLocation])
+  const filterKey = JSON.stringify([
+    search,
+    availability,
+    selectedType,
+    selectedTag,
+    currentLocation,
+  ])
   const [pagination, setPagination] = useState({ filterKey, limit: PAGE_SIZE })
 
   // Reset before committing a changed filter, not in an effect after a stale grid paints.
@@ -243,34 +280,22 @@ function BeerListing({
             value={availability}
           />
 
-          <Select value={selectedType} onValueChange={onTypeChange}>
-            <SelectTrigger aria-label="Filter by beer style" className="w-full sm:w-44">
-              <SelectValue placeholder="All Styles" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Styles</SelectItem>
-              {beerTypes.map((type) => (
-                <SelectItem key={type} value={type}>
-                  {type}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <CatalogFilter
+            label="Filter by beer style"
+            all="All Styles"
+            options={beerTypes}
+            value={selectedType}
+            onChange={onTypeChange}
+          />
 
           {beerTags.length > 0 && (
-            <Select value={selectedTag} onValueChange={onTagChange}>
-              <SelectTrigger aria-label="Filter by beer series" className="w-full sm:w-44">
-                <SelectValue placeholder="All Series" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Series</SelectItem>
-                {beerTags.map((tag) => (
-                  <SelectItem key={tag} value={tag}>
-                    {tag}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <CatalogFilter
+              label="Filter by beer series"
+              all="All Series"
+              options={beerTags}
+              value={selectedTag}
+              onChange={onTagChange}
+            />
           )}
         </div>
       </section>
@@ -323,7 +348,8 @@ function BeerListing({
           aria-atomic="true"
           className="text-sm text-muted-foreground"
         >
-          Showing {visibleBeers.length} of {filteredBeers.length} {filteredBeers.length === 1 ? 'beer' : 'beers'}
+          Showing {visibleBeers.length} of {filteredBeers.length}{' '}
+          {filteredBeers.length === 1 ? 'beer' : 'beers'}
         </p>
         {filteredBeers.length > PAGE_SIZE && (
           <Button

@@ -76,7 +76,9 @@ export function UpcomingEvents({ eventsByLocation }: UpcomingEventsProps) {
 
         <div className="text-center">
           <Button asChild variant="outline" size="lg">
-            <Link href="/events">View All</Link>
+            <Link href="/events" prefetch={false}>
+              View All
+            </Link>
           </Button>
         </div>
       </div>

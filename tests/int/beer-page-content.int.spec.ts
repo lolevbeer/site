@@ -142,6 +142,20 @@ describe('BeerPageContent filters', () => {
     expect(queryState.setAvailability).toHaveBeenCalledWith('all')
   })
 
+  it('writes style and series choices to the URL and clears their default values', () => {
+    render(createElement(BeerPageContent, { beers: [beer] }))
+    const style = screen.getByRole('combobox', { name: 'Filter by beer style' })
+    const series = screen.getByRole('combobox', { name: 'Filter by beer series' })
+    fireEvent.change(style, { target: { value: 'Hazy IPA' } })
+    fireEvent.change(series, { target: { value: 'Lupula Series' } })
+    expect(queryState.setStyle).toHaveBeenLastCalledWith('Hazy IPA')
+    expect(queryState.setTag).toHaveBeenLastCalledWith('Lupula Series')
+    fireEvent.change(style, { target: { value: 'all' } })
+    fireEvent.change(series, { target: { value: 'all' } })
+    expect(queryState.setStyle).toHaveBeenLastCalledWith(null)
+    expect(queryState.setTag).toHaveBeenLastCalledWith(null)
+  })
+
   it('filters availability against the selected location', () => {
     queryState.availability = 'tap'
 
@@ -208,13 +222,19 @@ describe('Beer catalog server rendering', () => {
     const links = Array.from(document.querySelectorAll('details a'))
     const expected = [...beers, archived].sort((a, b) => a.name.localeCompare(b.name, 'en'))
     expect(links.map((link) => link.textContent)).toEqual(expected.map((item) => item.name))
-    expect(links.find((link) => link.textContent === 'Old Ale')?.getAttribute('href')).toBe('/beer/old-ale')
+    expect(links.find((link) => link.textContent === 'Old Ale')?.getAttribute('href')).toBe(
+      '/beer/old-ale',
+    )
     expect(html).not.toContain('Secret Beer')
 
-    const schema = JSON.parse(document.querySelector('script[type="application/ld+json"]')!.textContent!)
+    const schema = JSON.parse(
+      document.querySelector('script[type="application/ld+json"]')!.textContent!,
+    )
     expect(schema.numberOfItems).toBe(56)
     expect(schema.itemListElement).toHaveLength(56)
-    expect(schema.itemListElement.some((item: { url: string }) => item.url.endsWith('/old-ale'))).toBe(true)
+    expect(
+      schema.itemListElement.some((item: { url: string }) => item.url.endsWith('/old-ale')),
+    ).toBe(true)
   })
 
   it('pins alphabetical collation independently of browser locale', async () => {
@@ -232,14 +252,16 @@ describe('Beer catalog server rendering', () => {
 
 describe('Beer catalog projection', () => {
   it('keeps 200 searchable cards within 100 KiB of uncompressed client data', () => {
-    const cards = catalog(200).map((item) => toBeerCatalogItem({
-      ...item,
-      image: `https://blob.example.com/media/${item.variant}-500x500.webp`,
-      description: 'Citrus, pineapple and mango. A bright, soft finish. '.repeat(2),
-      untappdRating: 4.25,
-      positiveReviews: [{ username: 'reviewer', rating: 5, text: 'Great beer! '.repeat(40) }],
-      pricing: { draftPrice: 7, halfPour: 4 },
-    }))
+    const cards = catalog(200).map((item) =>
+      toBeerCatalogItem({
+        ...item,
+        image: `https://blob.example.com/media/${item.variant}-500x500.webp`,
+        description: 'Citrus, pineapple and mango. A bright, soft finish. '.repeat(2),
+        untappdRating: 4.25,
+        positiveReviews: [{ username: 'reviewer', rating: 5, text: 'Great beer! '.repeat(40) }],
+        pricing: { draftPrice: 7, halfPour: 4 },
+      }),
+    )
     expect(Buffer.byteLength(JSON.stringify(cards))).toBeLessThan(100 * 1024)
   })
 
@@ -279,9 +301,11 @@ describe('Beer catalog projection', () => {
   })
 
   it('keeps projected per-location availability usable by the filters', () => {
-    render(createElement(BeerPageContent, {
-      beers: [toBeerCatalogItem(beer), toBeerCatalogItem(otherLocationBeer)],
-    }))
+    render(
+      createElement(BeerPageContent, {
+        beers: [toBeerCatalogItem(beer), toBeerCatalogItem(otherLocationBeer)],
+      }),
+    )
 
     expect(screen.getByText('Lupula', card)).toBeTruthy()
     expect(screen.queryByText('Zelie Lager', card)).toBeNull()
@@ -307,7 +331,9 @@ describe('BeerPageContent progressive loading', () => {
     fireEvent.click(loadMore)
     expect(screen.getAllByRole('article')).toHaveLength(55)
     expect(screen.getByRole('status').textContent).toBe('Showing 55 of 55 beers')
-    expect(screen.getByRole('button', { name: 'All beers loaded' }).hasAttribute('disabled')).toBe(true)
+    expect(screen.getByRole('button', { name: 'All beers loaded' }).hasAttribute('disabled')).toBe(
+      true,
+    )
   })
 
   it.each([

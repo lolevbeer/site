@@ -41,7 +41,7 @@ export function Footer({ taprooms }: FooterProps) {
             <ul className="text-sm mb-6 text-center">
               {[...navigationItems, ...footerOnlyItems].map((item) => (
                 <li key={item.href}>
-                  <Link href={item.href} prefetch={item.prefetch} className={FOOTER_LINK_CLASS}>
+                  <Link href={item.href} prefetch={false} className={FOOTER_LINK_CLASS}>
                     {item.label}
                   </Link>
                 </li>
@@ -68,13 +68,13 @@ export function Footer({ taprooms }: FooterProps) {
             <ThemeSwitcher />
           </div>
           <div className="flex flex-wrap gap-x-6 justify-center text-sm">
-            <Link href="/privacy" className={FOOTER_LINK_CLASS}>
+            <Link href="/privacy" prefetch={false} className={FOOTER_LINK_CLASS}>
               Privacy Policy
             </Link>
-            <Link href="/accessibility" className={FOOTER_LINK_CLASS}>
+            <Link href="/accessibility" prefetch={false} className={FOOTER_LINK_CLASS}>
               Accessibility
             </Link>
-            <Link href="/terms" className={FOOTER_LINK_CLASS}>
+            <Link href="/terms" prefetch={false} className={FOOTER_LINK_CLASS}>
               Terms of Service
             </Link>
             <Link href="/admin" prefetch={false} rel="nofollow" className={FOOTER_LINK_CLASS}>

@@ -172,7 +172,9 @@ export function LocationLanding({
         )}
         <div className="text-center">
           <Button asChild variant="outline" size="lg">
-            <Link href={withLoc(beerHref('tap'))}>View all beers</Link>
+            <Link href={withLoc(beerHref('tap'))} prefetch={false}>
+              View all beers
+            </Link>
           </Button>
         </div>
       </section>

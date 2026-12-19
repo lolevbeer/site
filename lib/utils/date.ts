@@ -6,6 +6,15 @@ import { formatInTimeZone, fromZonedTime, toZonedTime, format } from 'date-fns-t
 
 const EST_TIMEZONE = 'America/New_York'
 
+// Swedish uses ISO year-month-day order. Reuse one formatter for every
+// subscriber to the shared clock, independent of the device's timezone.
+const easternDay = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: EST_TIMEZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+})
+
 export const MS_PER_DAY = 24 * 60 * 60 * 1000
 
 /**
@@ -37,7 +46,7 @@ export function getCurrentESTDateTime(): Date {
  * EDT (7pm EST) is already tomorrow.
  */
 export function getDateEST(instant: Date | number): string {
-  return format(toZonedTime(instant, EST_TIMEZONE), 'yyyy-MM-dd')
+  return easternDay.format(instant)
 }
 
 /**

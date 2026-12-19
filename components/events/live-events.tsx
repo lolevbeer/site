@@ -15,8 +15,7 @@ import type { PayloadMenu } from '@/lib/utils/payload-api'
 import { seededLightColors } from '@/lib/utils/seeded-colors'
 import { getThemeVars } from '@/lib/utils/display-theme'
 import { getTodayEST, toESTDate } from '@/lib/utils/date'
-import { format } from 'date-fns'
-import { formatTime, parseLocalDate } from '@/lib/utils/formatters'
+import { formatTime } from '@/lib/utils/formatters'
 import { splitRegulars, type RegularCadence, type RegularEvent } from '@/lib/utils/event-regulars'
 import {
   TV_TYPE,
@@ -35,6 +34,13 @@ interface LiveEventsProps {
   initialLocationName: string
 }
 
+const weekday = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short' })
+const monthDay = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/New_York',
+  month: 'short',
+  day: 'numeric',
+})
+
 /** Weekday and date for the agenda's day rail, e.g. "Fri" over "Aug 28".
  *
  *  `isToday` is passed in rather than derived here: the caller already knows
@@ -51,8 +57,8 @@ interface LiveEventsProps {
 function formatDayLabel(dateStr: string, isToday: boolean): { weekday: string; day: string } {
   const date = toESTDate(dateStr)
   return {
-    weekday: isToday ? 'Today' : format(date, 'EEE'),
-    day: format(date, 'MMM d'),
+    weekday: isToday ? 'Today' : weekday.format(date),
+    day: monthDay.format(date),
   }
 }
 
@@ -156,7 +162,7 @@ function RegularsStrip({ regulars }: { regulars: RegularEvent[] }) {
               className="uppercase tracking-wider font-bold text-foreground-muted tabular-nums"
               style={{ fontSize: TV_TYPE.label }}
             >
-              {[CADENCE_PREFIX[cadence], format(parseLocalDate(next.date), 'EEE')]
+              {[CADENCE_PREFIX[cadence], weekday.format(toESTDate(next.date))]
                 .filter(Boolean)
                 .join(' ')}
               {next.time ? ` ${formatTime(next.time)}` : ''}

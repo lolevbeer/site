@@ -3,6 +3,7 @@ import { formatHoursTime, getDayName, formatTime, formatOpenHours } from '@/lib/
 import {
   clockFromPickedTime,
   clockFromStoredTime,
+  getDateEST,
   pickerTimeFromClock,
   storedTimeFromClock,
 } from '@/lib/utils/date'
@@ -51,6 +52,18 @@ describe('formatOpenHours', () => {
     expect(formatOpenHours(undefined)).toBe('Closed')
     expect(formatOpenHours({ open: '2000-01-01T21:00:00.000Z', close: null })).toBe('Closed')
   })
+})
+
+it.each([
+  ['2026-03-08T04:59:59Z', '2026-03-07'],
+  ['2026-03-08T05:00:00Z', '2026-03-08'],
+  ['2026-03-09T04:00:00Z', '2026-03-09'],
+  ['2026-11-01T04:00:00Z', '2026-11-01'],
+  ['2026-11-02T04:59:59Z', '2026-11-01'],
+  ['2026-11-02T05:00:00Z', '2026-11-02'],
+])('uses Pittsburgh midnight across daylight-saving changes at %s', (instant, day) => {
+  expect(getDateEST(Date.parse(instant))).toBe(day)
+  expect(getDateEST(new Date(instant))).toBe(day)
 })
 
 describe('weekly hours as the admin table edits them', () => {
