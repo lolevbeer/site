@@ -196,9 +196,7 @@ export const Locations: CollectionConfig = {
       access: {
         update: adminFieldAccess,
       },
-      admin: {
-        description: 'Is this location currently active?',
-      },
+      admin: { position: 'sidebar' },
     },
     {
       type: 'tabs',
@@ -266,14 +264,19 @@ export const Locations: CollectionConfig = {
               },
               fields: [
                 {
-                  name: 'phone',
-                  type: 'text',
-                  label: 'Public phone',
-                },
-                {
-                  name: 'email',
-                  type: 'email',
-                  label: 'Public email',
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'phone',
+                      type: 'text',
+                      label: 'Public phone',
+                    },
+                    {
+                      name: 'email',
+                      type: 'email',
+                      label: 'Public email',
+                    },
+                  ],
                 },
               ],
             },

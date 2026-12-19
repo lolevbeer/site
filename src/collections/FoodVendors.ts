@@ -22,19 +22,24 @@ export const FoodVendors: CollectionConfig = {
   },
   fields: [
     {
-      name: 'name',
-      type: 'text',
-      required: true,
-      unique: true,
-      label: 'Vendor name',
-      admin: {
-        description: 'Shown on the public food schedule.',
-      },
-    },
-    {
-      name: 'site',
-      type: 'text',
-      label: 'Public website',
+      type: 'row',
+      fields: [
+        {
+          name: 'name',
+          type: 'text',
+          required: true,
+          unique: true,
+          label: 'Vendor name',
+          admin: {
+            description: 'Shown on the public food schedule.',
+          },
+        },
+        {
+          name: 'site',
+          type: 'text',
+          label: 'Public website',
+        },
+      ],
     },
     {
       name: 'logo',

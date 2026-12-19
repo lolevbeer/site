@@ -19,26 +19,36 @@ export const Products: CollectionConfig = {
     delete: adminAccess,
   },
   fields: [
-    { name: 'name', label: 'Item name', type: 'text', required: true },
     {
       type: 'row',
       fields: [
+        { name: 'name', label: 'Item name', type: 'text', required: true },
         {
           name: 'category',
           label: 'Menu category',
           type: 'select',
           options: [...OTHER_MENU_CATEGORIES],
           admin: {
-            width: '50%',
             description:
               'Optional grouping on Other Things menus. Uncategorized items remain visible.',
           },
         },
+      ],
+    },
+    {
+      type: 'row',
+      fields: [
         {
           name: 'price',
           label: 'Display price',
           type: 'text',
-          admin: { width: '50%', description: 'Price text shown on menus, e.g. "$5.00".' },
+          admin: { description: 'Price text shown on menus, e.g. "$5.00".' },
+        },
+        {
+          name: 'abv',
+          label: 'ABV (%)',
+          type: 'number',
+          admin: { description: 'Alcohol by volume, if applicable.', step: 0.1 },
         },
       ],
     },
@@ -49,12 +59,6 @@ export const Products: CollectionConfig = {
       type: 'text',
       hasMany: true,
       admin: { description: 'Choices shown with this item. Press Enter or Tab after each option.' },
-    },
-    {
-      name: 'abv',
-      label: 'ABV (%)',
-      type: 'number',
-      admin: { description: 'Alcohol by volume, if applicable.', step: 0.1 },
     },
     {
       name: 'guestTap',

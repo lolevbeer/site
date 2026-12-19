@@ -366,46 +366,49 @@ export function LabelFill() {
 
   return (
     <div className="field-type beer-label-fill">
-      <LabelFilePicker
-        label="Fill from label"
-        accept=".label"
-        buttonText="Select a .label file"
-        onSelect={onPick}
-      >
-        <FieldDescription
-          path="labelFill"
-          description={
-            result && state.fileName
-              ? `Filled from ${state.fileName}`
-              : 'Fills details and pricing. Images upload before you save.'
-          }
-        />
-      </LabelFilePicker>
+      {/* One line: the picker, the master and Render images (custom.scss). */}
+      <div className="beer-label-fill__line">
+        <LabelFilePicker
+          label="Fill from label"
+          accept=".label"
+          buttonText="Select a .label file"
+          onSelect={onPick}
+        >
+          <FieldDescription
+            path="labelFill"
+            description={
+              result && state.fileName
+                ? `Filled from ${state.fileName}`
+                : 'Fills details and pricing. Images upload before you save.'
+            }
+          />
+        </LabelFilePicker>
+        {masters && masters.length > 0 && (
+          <>
+            <SelectInput
+              path="labelFillMaster"
+              name="labelFillMaster"
+              label="Label master"
+              options={masters.map((m) => ({ label: masterName(m), value: m.id }))}
+              value={state.chosen ?? undefined}
+              onChange={onChooseMaster}
+              isClearable={false}
+              description={hint}
+            />
+            {chosenMaster && !state.started && !progress && (
+              <Button buttonStyle="secondary" size="large" onClick={onRender}>
+                Render images
+              </Button>
+            )}
+          </>
+        )}
+      </div>
       {state.error && (
         <div role="alert">
           <Banner type="danger">{state.error}</Banner>
         </div>
       )}
       {masters?.length === 0 && <Banner type="default">Upload a master first</Banner>}
-      {masters && masters.length > 0 && (
-        <div className="beer-label-fill__master">
-          <SelectInput
-            path="labelFillMaster"
-            name="labelFillMaster"
-            label="Label master"
-            options={masters.map((m) => ({ label: masterName(m), value: m.id }))}
-            value={state.chosen ?? undefined}
-            onChange={onChooseMaster}
-            isClearable={false}
-            description={hint}
-          />
-          {chosenMaster && !state.started && !progress && (
-            <Button buttonStyle="secondary" onClick={onRender}>
-              Render images
-            </Button>
-          )}
-        </div>
-      )}
       {progress && (
         <div>
           <progress value={progress.pct} max={100} style={{ width: '100%', display: 'block' }} />
