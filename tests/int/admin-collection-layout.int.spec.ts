@@ -167,14 +167,33 @@ describe('editor task hierarchy', () => {
     expect(Menus.admin?.defaultColumns?.[0]).toBe('name')
   })
 
-  it('keeps the useful beer tabs and inline-fill columns', () => {
+  it('keeps beer details and prices together while retaining the inline-fill columns', () => {
     const tabs = Beers.fields.find((field) => field.type === 'tabs')
-    expect(tabs?.type === 'tabs' && tabs.tabs.map((tab) => tab.label)).toEqual([
-      'Details',
-      'Pricing',
+    if (tabs?.type !== 'tabs') throw new Error('Expected beer tabs')
+    expect(tabs.tabs.map((tab) => tab.label)).toEqual([
+      'Details & pricing',
       'Label & images',
       'Untappd & reviews',
     ])
+    const details = stored(tabs.tabs[0].fields).map(({ path }) => path)
+    expect(details).toEqual(
+      expect.arrayContaining([
+        'name',
+        'style',
+        'abv',
+        'glass',
+        'tag',
+        'hops',
+        'description',
+        'upc',
+        'draftPrice',
+        'halfPour',
+        'halfPourOnly',
+        'fourPack',
+        'canSingle',
+        'bottlePrice',
+      ]),
+    )
     expect(Beers.admin?.defaultColumns).toEqual(
       expect.arrayContaining(['tag', 'untappd', '_status']),
     )

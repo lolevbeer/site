@@ -193,8 +193,10 @@ is the system queue, separate from hiring.
   30rem wide and stacked below that, whatever the window width
   (`src/app/(payload)/custom.scss`); Payload alone stacks every row at a
   1024px window.
-- **Beer and menus:** Beers keeps its four tabs and inline Tag/Untappd fill. **Fill from
-  label** (top of Details) reads a Label Lab `.label` file into the form (name,
+- **Beer and menus:** The beer editor groups **Details & pricing** on the first
+  tab, followed by **Label & images** and **Untappd & reviews**. The beer list
+  supports inline Tag/Untappd fill. **Fill from label** at the top of the first
+  tab reads a Label Lab `.label` file into the form (name,
   ABV, style, hops, UPC, and the UPC's tier prices and glass) and lists what it
   changed, then renders the beer's label images (texture, metallic map, beer
   image, menu sprite) from the same file on a Label Master. When a master's ID

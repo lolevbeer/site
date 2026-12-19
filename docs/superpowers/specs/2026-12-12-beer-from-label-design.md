@@ -120,8 +120,8 @@ Existing `.label` files must work unchanged, so the site renders them itself.
   and menu sprite uploads. Same page extent (bleed included), same pixel
   budget (300 DPI, capped at 4 MP). The four files upload to Media when the
   render runs (not on save); the beer's fields point at them and save with the
-  beer. A run goes on, and still applies, if the editor leaves the tab (the
-  prices and images are on other tabs): the field keeps its status per form and
+  beer. A run goes on, and still applies, if the editor leaves Details & pricing
+  to check the images: the field keeps its status per form and
   shows it again on return, a toast reports a run that ends meanwhile, and a
   newer pick, master choice or PDF run stops an older run. While a run is going
   the field says to wait before saving: a new beer saved early opens in a fresh
@@ -154,6 +154,6 @@ Existing `.label` files must work unchanged, so the site renders them itself.
 
 ## Left to the builder
 
-- Where the picker sits on the beer screen (top of Details is the natural spot).
+- Where the picker sits on the beer screen (top of Details & pricing is the natural spot).
 - Message wording and the change list's look, using Payload UI primitives as
   `LabelTextureGenerator` does.

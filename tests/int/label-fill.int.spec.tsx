@@ -495,7 +495,7 @@ describe('LabelFill', () => {
       const view = pick(amethystFile())
       await waitFor(() => expect(release).toBeTypeOf('function'))
 
-      view.unmount() // Payload unmounts the Details tab when the editor leaves it
+      view.unmount() // Payload unmounts the tab when the editor leaves it
 
       await act(async () => {
         release()
@@ -655,7 +655,7 @@ describe('LabelFill', () => {
       const view = pick(amethystFile())
       await waitFor(() => expect(screen.getByText(/rendered with master Lolev/)).toBeTruthy())
 
-      view.unmount() // Payload unmounts the Details tab when the editor leaves it
+      view.unmount() // Payload unmounts the tab when the editor leaves it
       render(createElement(LabelFill))
 
       expect(screen.getByText(/rendered with master Lolev/)).toBeTruthy()

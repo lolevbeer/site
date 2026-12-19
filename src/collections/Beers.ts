@@ -287,7 +287,7 @@ export const Beers: CollectionConfig = {
       type: 'tabs',
       tabs: [
         {
-          label: 'Details',
+          label: 'Details & pricing',
           fields: [
             {
               name: 'labelFill',
@@ -298,7 +298,7 @@ export const Beers: CollectionConfig = {
             },
             {
               type: 'row',
-              admin: { className: 'beer-identity' },
+              admin: { className: 'beer-pair' },
               fields: [
                 { name: 'name', type: 'text', required: true, label: 'Beer name' },
                 {
@@ -349,28 +349,29 @@ export const Beers: CollectionConfig = {
               ],
             },
             {
-              name: 'hops',
-              type: 'text',
-              admin: { placeholder: 'e.g. Citra, Mosaic' },
+              type: 'row',
+              admin: { className: 'beer-pair' },
+              fields: [
+                {
+                  name: 'hops',
+                  type: 'text',
+                  admin: { placeholder: 'e.g. Citra, Mosaic' },
+                },
+                {
+                  name: 'upc',
+                  label: 'UPC',
+                  type: 'text',
+                  admin: {
+                    components: { afterInput: ['@/src/components/admin/UpcTier#UpcTier'] },
+                  },
+                },
+              ],
             },
             {
               name: 'description',
               label: 'Public description',
               type: 'textarea',
               admin: { rows: 3 },
-            },
-          ],
-        },
-        {
-          label: 'Pricing',
-          fields: [
-            {
-              name: 'upc',
-              label: 'UPC',
-              type: 'text',
-              admin: {
-                components: { afterInput: ['@/src/components/admin/UpcTier#UpcTier'] },
-              },
             },
             {
               type: 'row',
