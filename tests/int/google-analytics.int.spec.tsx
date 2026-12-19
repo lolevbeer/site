@@ -4,9 +4,18 @@
  * before it arrives, and must keep Google signals off so no third-party
  * DoubleClick cookie is set on page view.
  */
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { WebVitals } from '@/components/analytics/web-vitals'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { GA_ID, GA_LOADER, GoogleAnalytics } from '@/components/analytics/google-analytics'
+
+vi.mock('next/web-vitals', () => ({
+  useReportWebVitals(report: (metric: unknown) => void) {
+    const common = { navigationType: 'navigate', rating: 'good', entries: [{ url: 'private' }] }
+    report({ ...common, name: 'CLS', value: 0.0376 })
+    report({ ...common, name: 'LCP', value: 824.8 })
+  },
+}))
 
 const gtagScripts = () =>
   Array.from(document.querySelectorAll('script')).filter((s) =>
@@ -18,6 +27,17 @@ describe('GoogleAnalytics', () => {
     document.head.innerHTML = ''
     delete (window as { dataLayer?: unknown }).dataLayer
     delete (window as { gtag?: unknown }).gtag
+  })
+
+  it('reports layout shifts in thousandths and paint in ms without sending raw entries', () => {
+    const gtag = vi.fn()
+    window.gtag = gtag
+    renderToStaticMarkup(<WebVitals />)
+    const common = { navigation_type: 'navigate', rating: 'good', non_interaction: true }
+    expect(gtag.mock.calls).toEqual([
+      ['event', 'web_vital_cls', { ...common, value: 38 }],
+      ['event', 'web_vital_lcp', { ...common, value: 825 }],
+    ])
   })
 
   it('renders only the inline loader, never the gtag.js script tag', () => {

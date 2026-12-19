@@ -11,16 +11,6 @@ import { FeaturedCans } from '@/components/home/featured-menu'
 import { BoardMenu } from '@/components/menu/board-menu'
 import type { Menu } from '@/src/payload-types'
 
-// jsdom has no IntersectionObserver; ScrollReveal (framer-motion inView) needs one
-vi.stubGlobal(
-  'IntersectionObserver',
-  class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  },
-)
-
 vi.mock('@/components/location/location-provider', () => ({
   useLocationContext: () => ({ currentLocation: 'all' }),
 }))

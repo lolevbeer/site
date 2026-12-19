@@ -64,8 +64,17 @@ vi.mock('@/lib/utils/breadcrumb-schema', () => ({
 }))
 
 // Import real page AFTER mocking dependencies
-import BeerPage, { generateMetadata } from '@/src/app/(frontend)/beer/[variant]/page'
-import { getAllLocations, getBeerBySlug, getCansMenu, getDraftMenu } from '@/lib/utils/payload-api'
+import BeerPage, {
+  generateMetadata,
+  generateStaticParams,
+} from '@/src/app/(frontend)/beer/[variant]/page'
+import {
+  getAllBeersFromPayload,
+  getAllLocations,
+  getBeerBySlug,
+  getCansMenu,
+  getDraftMenu,
+} from '@/lib/utils/payload-api'
 import { generateProductSchema } from '@/lib/utils/product-schema'
 import type { ReactElement } from 'react'
 
@@ -209,6 +218,31 @@ describe('BeerPage server-rendered availability', () => {
     ;(getAllLocations as ReturnType<typeof vi.fn>).mockResolvedValue([
       { id: 'l1', name: 'Lawrenceville', slug: 'lawrenceville' },
       { id: 'l2', name: 'Zelienople', slug: 'zelienople' },
+    ])
+  })
+
+  it('prebuilds older tap and can listings once without including archived beers or products', async () => {
+    const recent = Array.from({ length: 10 }, (_, i) => ({ id: `b${i}`, slug: `recent-${i}` }))
+    vi.mocked(getAllBeersFromPayload).mockResolvedValue([
+      ...recent,
+      beer,
+      { id: 'old', slug: 'old-ale' },
+      { id: 'archive', slug: 'unlisted' },
+    ] as Awaited<ReturnType<typeof getAllBeersFromPayload>>)
+    vi.mocked(getDraftMenu).mockResolvedValue({
+      items: [
+        ...menuWith(beer.id).items,
+        { product: { relationTo: 'products', value: 'archive' } },
+        { product: { relationTo: 'beers', value: 'not-public' } },
+      ],
+    } as Awaited<ReturnType<typeof getDraftMenu>>)
+    vi.mocked(getCansMenu).mockResolvedValue({
+      items: [{ product: { relationTo: 'beers', value: 'old' } }],
+    } as Awaited<ReturnType<typeof getCansMenu>>)
+    expect(await generateStaticParams()).toEqual([
+      ...recent.map(({ slug }) => ({ variant: slug })),
+      { variant: 'akko' },
+      { variant: 'old-ale' },
     ])
   })
 

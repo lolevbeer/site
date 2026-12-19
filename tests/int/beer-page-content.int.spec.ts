@@ -51,8 +51,6 @@ vi.mock('@/components/beer/beer-card', () => ({
 }))
 vi.mock('@/components/motion', () => ({
   PageTransition: ({ children }: { children: ReactNode }) => children,
-  StaggerChildren: ({ children }: { children: ReactNode }) => children,
-  StaggerItem: ({ children }: { children: ReactNode }) => children,
 }))
 vi.mock('@/components/ui/page-breadcrumbs', () => ({ PageBreadcrumbs: () => null }))
 vi.mock('@/components/location/location-provider', () => ({

@@ -34,7 +34,6 @@ import {
 } from '@/components/ui/select'
 
 import { AVAILABILITY_OPTIONS, DEFAULT_AVAILABILITY } from '@/lib/config/beer-filters'
-import { StaggerChildren, StaggerItem } from '@/components/motion'
 
 interface BeerPageContentProps {
   beers: BeerCatalogItem[]
@@ -278,16 +277,17 @@ function BeerListing({
 
       <div id="beer-catalog-grid">
         {filteredBeers.length > 0 ? (
-          <StaggerChildren
-            inView
-            className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6"
-          >
-            {visibleBeers.map((beer) => (
-              <StaggerItem key={beer.variant}>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+            {visibleBeers.map((beer, index) => (
+              <div
+                key={beer.variant}
+                className="motion-safe:animate-in fade-in-0 slide-in-from-bottom-2 duration-300"
+                style={{ animationDelay: `${(index % 5) * 30}ms`, animationFillMode: 'backwards' }}
+              >
                 <BeerCard headingLevel="h2" beer={beer} variant="minimal" showLocation={false} />
-              </StaggerItem>
+              </div>
             ))}
-          </StaggerChildren>
+          </div>
         ) : (
           <Empty className="border border-dashed border-border/60 rounded-xl p-8">
             <EmptyHeader>

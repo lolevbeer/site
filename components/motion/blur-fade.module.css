@@ -1,0 +1,15 @@
+@media (prefers-reduced-motion: no-preference) {
+  .entrance {
+    animation-name: reveal;
+    animation-timing-function: cubic-bezier(0.25, 0.4, 0.25, 1);
+    animation-fill-mode: backwards;
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    filter: blur(var(--fade-blur));
+    transform: translateY(var(--fade-offset)) scale(1.02);
+  }
+}

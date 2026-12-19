@@ -132,11 +132,7 @@ export function Header() {
         </header>
 
         {/* Mobile Menu */}
-        <MobileMenu
-          isOpen={isMobileMenuOpen}
-          onClose={() => setIsMobileMenuOpen(false)}
-          isScrolled={isScrolled}
-        />
+        <MobileMenu onClose={() => setIsMobileMenuOpen(false)} isScrolled={isScrolled} />
       </Dialog.Root>
     </>
   )

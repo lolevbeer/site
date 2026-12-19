@@ -10,7 +10,6 @@ vi.mock('next/link', () => ({
 vi.mock('@/components/location/location-tabs', () => ({ LocationTabs: () => null }))
 
 import { Header } from '@/components/layout/header'
-import { MotionProvider } from '@/components/motion/motion-provider'
 
 let isDesktop = false
 const desktopListeners = new Set<(event: MediaQueryListEvent) => void>()
@@ -22,7 +21,7 @@ function setDesktopViewport(matches: boolean) {
 }
 
 function openMenu() {
-  render(<Header />, { wrapper: MotionProvider })
+  render(<Header />)
   const trigger = screen.getByRole('button', { name: 'Open menu' })
   fireEvent.click(trigger)
   return { dialog: screen.getByRole('dialog', { name: 'Mobile navigation menu' }), trigger }

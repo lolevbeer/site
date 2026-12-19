@@ -8,7 +8,7 @@ import {
   getDraftMenu,
 } from '@/lib/utils/payload-api'
 import { BeerDetails, type BeerAvailability } from '@/components/beer/beer-details'
-import { menuItemHasBeer } from '@/lib/utils/menu-item-utils'
+import { extractProductRefFromMenuItem, menuItemHasBeer } from '@/lib/utils/menu-item-utils'
 import { JsonLd } from '@/components/seo/json-ld'
 import { PageTransition } from '@/components/motion'
 import { generateProductSchema } from '@/lib/utils/product-schema'
@@ -52,16 +52,25 @@ export async function generateMetadata({ params }: BeerPageProps): Promise<Metad
   })
 }
 
-// Limit static generation to popular beers only
-// Others will be generated on-demand and cached
+// Keep the catalog's first ten warm, plus every beer linked from the selected
+// taproom menus. Archived beers still use on-demand ISR rather than growing
+// the build with the full history of the brewery.
 export async function generateStaticParams() {
-  const beers = await getAllBeersFromPayload()
-
-  // Only pre-render top 10 beers (adjust as needed)
-  // Others will be generated on first request
-  return beers.slice(0, 10).map((beer) => ({
-    variant: beer.slug,
-  }))
+  const [beers, menus] = await Promise.all([getAllBeersFromPayload(), loadTaproomMenus()])
+  const listed = new Set<string>()
+  for (const { draft, cans } of menus) {
+    for (const menu of [draft, cans]) {
+      for (const item of menu?.items ?? []) {
+        const ref = extractProductRefFromMenuItem(item)
+        if (ref?.relationTo === 'beers') listed.add(ref.id)
+      }
+    }
+  }
+  // Only the anonymous catalog supplies slugs: never generate a route for a
+  // hidden or unpublished relationship, even if a menu still holds its ID.
+  return beers
+    .filter((beer, index) => index < 10 || listed.has(beer.id))
+    .map((beer) => ({ variant: beer.slug }))
 }
 
 // Enable ISR with 1 hour revalidation
@@ -79,22 +88,16 @@ export const revalidate = 3600
  * keeps serving the last good page instead of caching a degraded one for the
  * full revalidate window.
  */
-async function loadAvailability(beerId: string): Promise<BeerAvailability> {
+async function loadTaproomMenus() {
   const locations = (await getAllLocations()).filter((loc): loc is typeof loc & { slug: string } =>
     Boolean(loc.slug),
   )
-  const rows = await Promise.all(
-    locations.map(async (loc) => {
-      const [draft, cans] = await Promise.all([getDraftMenu(loc.slug), getCansMenu(loc.slug)])
-      const has = (menu: typeof draft) =>
-        Boolean(menu?.items?.some((item) => menuItemHasBeer(item, beerId)))
-      return { place: { name: loc.name, slug: loc.slug }, tap: has(draft), cans: has(cans) }
+  return Promise.all(
+    locations.map(async ({ name, slug }) => {
+      const [draft, cans] = await Promise.all([getDraftMenu(slug), getCansMenu(slug)])
+      return { place: { name, slug }, draft, cans }
     }),
   )
-  return {
-    tap: rows.filter((row) => row.tap).map((row) => row.place),
-    cans: rows.filter((row) => row.cans).map((row) => row.place),
-  }
 }
 
 export default async function BeerPage({ params }: BeerPageProps) {
@@ -104,7 +107,11 @@ export default async function BeerPage({ params }: BeerPageProps) {
   const beer = await getBeerBySlug(variant)
   if (!beer || beer.hideFromSite) notFound()
 
-  const availability = await loadAvailability(beer.id)
+  const availability: BeerAvailability = { tap: [], cans: [] }
+  for (const { place, draft, cans } of await loadTaproomMenus()) {
+    if (draft?.items?.some((item) => menuItemHasBeer(item, beer.id))) availability.tap.push(place)
+    if (cans?.items?.some((item) => menuItemHasBeer(item, beer.id))) availability.cans.push(place)
+  }
   const inStock = availability.tap.length + availability.cans.length > 0
   const productSchema = generateProductSchema(beer, { inStock })
   const webPageSchema = generateWebPageSchema({

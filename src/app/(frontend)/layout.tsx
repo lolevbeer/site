@@ -2,7 +2,7 @@ import { Suspense, type ReactNode } from 'react'
 import type { Metadata, Viewport } from 'next'
 import { poppins } from '../fonts'
 import { Analytics } from '@vercel/analytics/next'
-import { MotionProvider } from '@/components/motion/motion-provider'
+import { WebVitals } from '@/components/analytics/web-vitals'
 import { NuqsAdapter } from 'nuqs/adapters/next/app'
 import { LocationProvider } from '@/components/location/location-provider'
 import { ThemeProvider } from 'next-themes'
@@ -172,12 +172,11 @@ export default async function AppLayout({
                   <AuthProvider>
                     <MotionHydrationSentinel />
                     <SkipNav />
-                    <MotionProvider>
-                      <Header />
-                      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
-                        {children}
-                      </main>
-                    </MotionProvider>
+                    <Header />
+                    <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
+                      {children}
+                    </main>
+                    {process.env.VERCEL_ENV === 'production' && <WebVitals />}
                     <Analytics />
                     <ConversionTracker />
                   </AuthProvider>

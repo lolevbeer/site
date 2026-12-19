@@ -41,7 +41,9 @@ The old GA-only `get_directions` event (location cards only) was retired; use `d
 
 ### Field Web Vitals
 
-The baseline for real-user Web Vitals (LCP, INP, CLS) comes from Sentry. `@sentry/nextjs` adds its browser tracing integration by default (`instrumentation-client.ts`, options in `sentry.options.ts`), which records Web Vitals on sampled page-load transactions (`tracesSampleRate: 0.2`). That only runs in production when `NEXT_PUBLIC_SENTRY_DSN` is set; the browser SDK is loaded as its own chunk only in that case, and error reports go through `lib/utils/report-error.ts`, which loads it on first use, so client code never imports `@sentry/nextjs` statically (`tests/int/sentry-client-config.int.spec.ts` enforces this). If the DSN stays unset, there is no field-vitals source; the plan is then to add `<SpeedInsights />` from `@vercel/speed-insights/next` next to `<Analytics />`.
+On Vercel Production, public pages report `web_vital_lcp`, `web_vital_inp`, `web_vital_cls`, `web_vital_fcp` and `web_vital_ttfb` to GA4. Kiosks and admin pages are excluded. The event `value` is milliseconds except for CLS, which is multiplied by 1,000 (100 means 0.1). The events include `rating` and `navigation_type`, not raw performance entries. Register these as event-scoped custom dimensions in GA4 to break down ratings by device and page. Compare the 75th percentile per metric and device in exported event data, not a sum of event values.
+
+Sentry's sampled page-load traces (20% when a production DSN is configured) remain available independently for diagnosis.
 
 ## Adding an event
 
