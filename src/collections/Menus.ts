@@ -350,36 +350,41 @@ export const Menus: CollectionConfig = {
               },
             },
             {
-              name: 'url',
-              label: 'Menu URL slug',
-              type: 'text',
-              unique: true,
-              index: true,
-              required: true,
-              access: {
-                update: adminFieldAccess,
-              },
-              admin: {
-                description:
-                  'Auto-generated from location and type, but you can override it manually',
-              },
-            },
-            {
-              name: 'themeMode',
-              label: 'Display theme',
-              type: 'select',
-              defaultValue: 'auto',
-              options: [
-                { label: 'Auto (Pittsburgh time)', value: 'auto' },
-                { label: 'Always Light', value: 'light' },
-                { label: 'Always Dark', value: 'dark' },
+              type: 'row',
+              fields: [
+                {
+                  name: 'url',
+                  label: 'Menu URL slug',
+                  type: 'text',
+                  unique: true,
+                  index: true,
+                  required: true,
+                  access: {
+                    update: adminFieldAccess,
+                  },
+                  admin: {
+                    description:
+                      'Auto-generated from location and type, but you can override it manually',
+                  },
+                },
+                {
+                  name: 'themeMode',
+                  label: 'Display theme',
+                  type: 'select',
+                  defaultValue: 'auto',
+                  options: [
+                    { label: 'Auto (Pittsburgh time)', value: 'auto' },
+                    { label: 'Always Light', value: 'light' },
+                    { label: 'Always Dark', value: 'dark' },
+                  ],
+                  access: {
+                    update: adminFieldAccess,
+                  },
+                  admin: {
+                    description: 'Override automatic day/night theme switching',
+                  },
+                },
               ],
-              access: {
-                update: adminFieldAccess,
-              },
-              admin: {
-                description: 'Override automatic day/night theme switching',
-              },
             },
             {
               name: 'animateCans',

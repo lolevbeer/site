@@ -365,41 +365,50 @@ export function LabelFill() {
   const changed = (result?.changes.length ?? 0) > 0 || state.renderedWith !== null
 
   return (
-    <div className="field-type">
-      <LabelFilePicker
-        label="Fill from label"
-        accept=".label"
-        buttonText="Select a .label file"
-        onSelect={onPick}
-      />
-      {result && state.fileName && <small>Filled from {state.fileName}</small>}
-      <FieldDescription
-        path="labelFill"
-        description="Pick a Label Lab .label file to fill the name, ABV, style, hops, UPC, prices and glass, and to render the beer's label images (uploaded as they render). Nothing is saved until you save the beer."
-      />
+    <div className="field-type beer-label-fill">
+      {/* One line: the picker, the master and Render images (custom.scss). */}
+      <div className="beer-label-fill__line">
+        <LabelFilePicker
+          label="Fill from label"
+          accept=".label"
+          buttonText="Select a .label file"
+          onSelect={onPick}
+        >
+          <FieldDescription
+            path="labelFill"
+            description={
+              result && state.fileName
+                ? `Filled from ${state.fileName}`
+                : 'Fills details and pricing. Images upload before you save.'
+            }
+          />
+        </LabelFilePicker>
+        {masters && masters.length > 0 && (
+          <>
+            <SelectInput
+              path="labelFillMaster"
+              name="labelFillMaster"
+              label="Label master"
+              options={masters.map((m) => ({ label: masterName(m), value: m.id }))}
+              value={state.chosen ?? undefined}
+              onChange={onChooseMaster}
+              isClearable={false}
+              description={hint}
+            />
+            {chosenMaster && !state.started && !progress && (
+              <Button buttonStyle="secondary" size="large" onClick={onRender}>
+                Render images
+              </Button>
+            )}
+          </>
+        )}
+      </div>
       {state.error && (
         <div role="alert">
           <Banner type="danger">{state.error}</Banner>
         </div>
       )}
       {masters?.length === 0 && <Banner type="default">Upload a master first</Banner>}
-      {masters && masters.length > 0 && (
-        <SelectInput
-          path="labelFillMaster"
-          name="labelFillMaster"
-          label="Label master"
-          options={masters.map((m) => ({ label: masterName(m), value: m.id }))}
-          value={state.chosen ?? undefined}
-          onChange={onChooseMaster}
-          isClearable={false}
-          description={hint}
-        />
-      )}
-      {chosenMaster && !state.started && !progress && (
-        <Button buttonStyle="secondary" onClick={onRender}>
-          Render images
-        </Button>
-      )}
       {progress && (
         <div>
           <progress value={progress.pct} max={100} style={{ width: '100%', display: 'block' }} />
@@ -413,8 +422,8 @@ export function LabelFill() {
       )}
       <div aria-live="polite">
         {result && (
-          <Banner type={changed && result.notes.length === 0 ? 'success' : 'default'}>
-            <ul style={{ margin: 0, paddingInlineStart: '1.25em' }}>
+          <Banner icon={false} type={changed && result.notes.length === 0 ? 'success' : 'default'}>
+            <ul className="beer-label-fill__changes">
               {result.changes.map((c) => (
                 <li key={c.path}>
                   {c.from ? `${c.label}: ${c.from} → ${c.to}` : `${c.label}: ${c.to}`}

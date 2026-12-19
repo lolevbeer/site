@@ -2,7 +2,7 @@
  * Shared event fields keep public listing content (name, summary, link, tags, image)
  * separate from access-controlled staff notes and booking contacts.
  */
-import type { Field } from 'payload'
+import type { Field, RowField } from 'payload'
 import { authenticatedFieldAccess, eventManagerFieldAccess } from '@/src/access/roles'
 
 export const visibilityField: Field = {
@@ -31,20 +31,21 @@ export const organizerField: Field = {
   admin: { description: 'Shown on the website when the event is public.' },
 }
 
-export const timeRowField: Field = {
+/** Start and end time. No widths, so the fields share the row equally and a form can add one. */
+export const timeRowField: RowField = {
   type: 'row',
   fields: [
     {
       name: 'startTime',
       label: 'Start time',
       type: 'date',
-      admin: { width: '50%', date: { pickerAppearance: 'timeOnly', displayFormat: 'h:mm a' } },
+      admin: { date: { pickerAppearance: 'timeOnly', displayFormat: 'h:mm a' } },
     },
     {
       name: 'endTime',
       label: 'End time',
       type: 'date',
-      admin: { width: '50%', date: { pickerAppearance: 'timeOnly', displayFormat: 'h:mm a' } },
+      admin: { date: { pickerAppearance: 'timeOnly', displayFormat: 'h:mm a' } },
     },
   ],
 }
@@ -58,6 +59,9 @@ export const locationField: Field = {
   hasMany: false,
   index: true,
 }
+
+/** Event name and taproom on one line. */
+export const nameRowField: Field = { type: 'row', fields: [organizerField, locationField] }
 
 /** Event tag choices; values are icon names, labels are what staff see. */
 export const eventTagOptions = [
@@ -100,20 +104,25 @@ export const eventDetailFields: Field[] = [
         },
       },
       {
-        name: 'site',
-        label: 'Website or ticket URL',
-        type: 'text',
-        admin: {
-          description: 'Public link shown with the event.',
-          condition: (data) => data?.visibility !== 'private',
-        },
-      },
-      {
-        name: 'tags',
-        label: 'Event tags',
-        type: 'select',
-        hasMany: true,
-        options: [...eventTagOptions],
+        type: 'row',
+        fields: [
+          {
+            name: 'site',
+            label: 'Website or ticket URL',
+            type: 'text',
+            admin: {
+              description: 'Public link shown with the event.',
+              condition: (data) => data?.visibility !== 'private',
+            },
+          },
+          {
+            name: 'tags',
+            label: 'Event tags',
+            type: 'select',
+            hasMany: true,
+            options: [...eventTagOptions],
+          },
+        ],
       },
       {
         name: 'image',
@@ -133,19 +142,24 @@ export const eventDetailFields: Field[] = [
     admin: { initCollapsed: true },
     fields: [
       {
-        name: 'attendees',
-        label: 'Expected attendees',
-        type: 'number',
-        access: { read: eventManagerFieldAccess },
-        admin: {
-          description: 'Expected or registered attendance. Admins and event managers only.',
-        },
-      },
-      {
-        name: 'pointOfContact',
-        label: 'Contact name',
-        type: 'text',
-        access: { read: eventManagerFieldAccess },
+        type: 'row',
+        fields: [
+          {
+            name: 'attendees',
+            label: 'Expected attendees',
+            type: 'number',
+            access: { read: eventManagerFieldAccess },
+            admin: {
+              description: 'Expected or registered attendance. Admins and event managers only.',
+            },
+          },
+          {
+            name: 'pointOfContact',
+            label: 'Contact name',
+            type: 'text',
+            access: { read: eventManagerFieldAccess },
+          },
+        ],
       },
       {
         type: 'row',

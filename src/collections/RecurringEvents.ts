@@ -10,8 +10,7 @@ import {
 import { capitalizeName } from '@/lib/utils/formatters'
 import {
   eventDetailFields,
-  locationField,
-  organizerField,
+  nameRowField,
   timeRowField,
   visibilityField,
 } from '@/src/collections/shared/event-fields'
@@ -58,8 +57,7 @@ export const RecurringEvents: CollectionConfig = {
       label: 'Generate occurrences',
     },
     visibilityField,
-    organizerField,
-    locationField,
+    nameRowField,
     {
       type: 'row',
       fields: [

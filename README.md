@@ -188,7 +188,11 @@ is the system queue, separate from hiring.
 - **Fields:** Content and scheduling inputs stay in the main form. Identifiers,
   SEO, contacts and notification diagnostics use disclosures. Unnamed layout
   containers preserve stored paths, access rules, validation and save behavior.
-  Existing saved list columns are not reset.
+  Existing saved list columns are not reset. Short fields share a row. A row is
+  side by side when the column it sits in (main form or sidebar) is at least
+  30rem wide and stacked below that, whatever the window width
+  (`src/app/(payload)/custom.scss`); Payload alone stacks every row at a
+  1024px window.
 - **Beer and menus:** Beers keeps its four tabs and inline Tag/Untappd fill. **Fill from
   label** (top of Details) reads a Label Lab `.label` file into the form (name,
   ABV, style, hops, UPC, and the UPC's tier prices and glass) and lists what it

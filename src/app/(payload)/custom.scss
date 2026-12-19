@@ -5,6 +5,170 @@
   display: none;
 }
 
+// Payload stacks rows at a 1024px viewport, even when a full-width editor
+// has more space than it does with the navigation and sidebar open.
+.collection-edit--beers {
+  .tabs-field__tab,
+  .document-fields__sidebar-fields {
+    container-type: inline-size;
+
+    > .render-fields {
+      --spacing-field: var(--spacer-3);
+    }
+  }
+
+  :is(.beer-identity, .beer-traits, .beer-prices, .beer-ratings) > .row__fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--spacer-2-5);
+    margin-inline: 0;
+
+    > .field-type {
+      margin-inline: 0;
+    }
+  }
+
+  @container (width < 30rem) {
+    .beer-identity > .row__fields > *,
+    .beer-traits > .row__fields > .relationship,
+    .beer-prices > .row__fields > :last-child,
+    .beer-ratings > .row__fields > .text {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @container (width >= 30rem) {
+    .beer-traits > .row__fields {
+      // Line up the tag with the style above, leaving more room for glassware than ABV.
+      grid-template-columns: 3fr 2fr calc((100% - var(--spacer-2-5)) / 2);
+    }
+
+    .beer-prices > .row__fields {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+
+      > .checkbox {
+        align-self: center;
+      }
+    }
+
+    .beer-ratings > .row__fields {
+      grid-template-columns: 2fr 1fr 1fr;
+    }
+
+    .document-fields__sidebar-fields > .render-fields {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--spacer-3);
+
+      > :not(.checkbox) {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+}
+
+.beer-pdf-pickers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--spacer-3);
+}
+
+.beer-file-picker {
+  min-width: 0;
+
+  &__heading,
+  .upload-dropzone-content {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: center;
+    gap: var(--spacer-1) var(--spacer-2);
+    overflow-wrap: anywhere;
+  }
+
+  .dropzone {
+    padding: var(--spacer-2);
+  }
+
+  .upload-dropzone-content {
+    justify-content: center;
+  }
+}
+
+.beer-label-fill {
+  // The label picker, the master and Render images. Each field lends the grid's
+  // rows to its label, control and help text (subgrid), so the controls stay
+  // level whatever wraps. Every item names its place: one with a fixed row is
+  // otherwise placed first.
+  &__line {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--spacer-2) var(--spacer-3);
+
+    > .field-type {
+      display: grid;
+      grid-template-rows: subgrid;
+    }
+
+    // Narrow tab: the picker on top, the master and its button below.
+    > .beer-file-picker {
+      grid-area: 1 / 1 / span 2 / -1;
+    }
+
+    > .select {
+      grid-area: 3 / 1 / span 3;
+    }
+
+    > .btn {
+      grid-area: 4 / 2;
+    }
+
+    // No button: the master takes its place.
+    > .select:last-child {
+      grid-column-end: -1;
+    }
+  }
+
+  // The picker's box is as tall as the master select beside it.
+  .dropzone {
+    padding-block: calc(var(--spacer-1) - 1px);
+  }
+
+  // Wide tab: all three on one line.
+  @container (width >= 36rem) {
+    &__line {
+      // The picker gets more room: its button and "or drag and drop" share a line.
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+
+      > .beer-file-picker {
+        grid-area: 1 / 1 / span 3;
+      }
+
+      > .select {
+        grid-area: 1 / 2 / span 3;
+      }
+
+      > .btn {
+        grid-area: 2 / 3;
+      }
+
+      // No master yet: the picker takes the line.
+      > :only-child {
+        grid-column-end: -1;
+      }
+    }
+  }
+
+  &__changes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacer-1) var(--spacer-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow-wrap: anywhere;
+  }
+}
+
 // Site Content homepage introduction: the homepage centres this copy, so the
 // editor does too. An alignment picked in the toolbar is inline and wins.
 .rich-text-centred .ContentEditable__root {
@@ -120,6 +284,50 @@
         min-width: min(100%, 14rem);
         margin: 0;
       }
+    }
+  }
+}
+
+// Form rows, sized by the column they sit in. Payload stacks every row once the
+// window is 1024px or narrower, however wide the form is, and never stacks one
+// in a narrow column (the sidebar) on a wide window.
+.document-fields__main,
+.document-fields__sidebar-fields {
+  container-type: inline-size;
+}
+
+// A stacked row spaces its fields like the rest of the form. Read here because
+// Payload zeroes --spacing-field inside the row.
+.field-type.row {
+  --stacked-gap: var(--spacing-field);
+}
+
+// Wide enough: side by side, as Payload lays a row out above 1024px. Its stacked
+// rule also sets `width: 100% !important` in a layer, which nothing here can
+// undo; in a row each field's flex-basis decides its width, so it does no harm.
+@container (width >= 30rem) {
+  .row__fields {
+    flex-direction: row;
+    width: auto;
+
+    &:has(> :nth-child(2)) {
+      margin-inline: calc(var(--row-gap) / -2);
+    }
+
+    > :not(:only-child) {
+      margin-inline: calc(var(--row-gap) / 2);
+    }
+  }
+}
+
+@container (width < 30rem) {
+  .row__fields {
+    flex-direction: column;
+    row-gap: var(--stacked-gap);
+    margin-inline: 0;
+
+    > * {
+      margin-inline: 0;
     }
   }
 }

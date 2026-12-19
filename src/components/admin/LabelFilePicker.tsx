@@ -1,7 +1,7 @@
 'use client'
 
 import { Button, Dropzone, FieldLabel } from '@payloadcms/ui'
-import { useId, useRef } from 'react'
+import { useId, useRef, type ReactNode } from 'react'
 
 /** Source files stay local: use Payload's picker controls without creating a Media document. */
 export function LabelFilePicker({
@@ -9,18 +9,23 @@ export function LabelFilePicker({
   accept,
   buttonText,
   onSelect,
+  children,
 }: {
   label: string
   accept: string
   buttonText: string
   onSelect: (file: File) => void
+  children?: ReactNode
 }) {
   const inputId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
 
   return (
-    <div className="field-type" style={{ flex: 1, minWidth: '240px' }}>
-      <FieldLabel as="label" htmlFor={inputId} label={label} />
+    <div className="field-type beer-file-picker">
+      <div className="beer-file-picker__heading">
+        <FieldLabel as="label" htmlFor={inputId} label={label} />
+        {children}
+      </div>
       <Dropzone onChange={(files) => onSelect(files[0])}>
         <div className="upload-dropzone-content">
           <Button buttonStyle="secondary" size="medium" onClick={() => inputRef.current?.click()}>
