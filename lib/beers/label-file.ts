@@ -7,10 +7,11 @@
  * plan and applies the confirmed changes.
  */
 import { strFromU8, unzipSync } from 'fflate'
-import { formatPrice } from '@/lib/utils/formatters'
+import { capitalizeName, formatPrice } from '@/lib/utils/formatters'
 import { tierForUpc, type Glass } from './tiers'
 
 export interface LabelValues {
+  /** As typed when mixed case; in Title Case when typed all caps or all lowercase. */
   name?: string
   abv?: number
   /** The style's name, as the label prints it. */
@@ -145,9 +146,10 @@ export function readMasterFile(bytes: Uint8Array): { id: string; name: string; u
     (l): l is { value?: unknown; enabled?: unknown } =>
       isRecord(l) && l.id === 'barcode' && l.kind === 'barcode',
   )
-  const upc = barcode?.enabled !== false && typeof barcode?.value === 'string'
-    ? barcode.value.trim()
-    : undefined
+  const upc =
+    barcode?.enabled !== false && typeof barcode?.value === 'string'
+      ? barcode.value.trim()
+      : undefined
   return upc ? { id, name, upc } : { id, name }
 }
 
@@ -195,6 +197,18 @@ function textOf(value: unknown): string | undefined {
   return (value as Run[]).map(runText).filter(Boolean).join(' ') || undefined
 }
 
+/**
+ * A name typed all caps or all lowercase, in Title Case; a mixed-case name as
+ * typed. The label prints the name in capitals whatever was typed, so only a
+ * mixed-case name shows how its author wanted it written.
+ */
+function nameCase(name: string): string {
+  // ponytail: capitalizeName splits on spaces only, so "DOUBLE-DRY IPA" becomes
+  // "Double-dry Ipa". The editor sees the name in the change list and can fix it.
+  const oneCase = name === name.toUpperCase() || name === name.toLowerCase()
+  return oneCase ? capitalizeName(name) : name
+}
+
 /** The runs under the "HOPS" heading, up to the next heading, joined with commas. */
 function readHops(description: unknown): string | undefined {
   if (!Array.isArray(description)) return undefined
@@ -220,8 +234,9 @@ export function readLabelFile(bytes: Uint8Array, masterUpc?: string): LabelValue
   const notes: string[] = []
   const result: LabelValues = { notes }
 
-  result.name = textOf(values.name)
-  if (!result.name) notes.push('The label has no name')
+  const name = textOf(values.name)
+  if (name) result.name = nameCase(name)
+  else notes.push('The label has no name')
 
   const abvText = textOf(values.abv)
   if (!abvText) {

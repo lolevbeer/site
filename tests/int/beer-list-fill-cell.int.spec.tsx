@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { DefaultCellComponentProps } from 'payload'
 import { resetTagsRequest, TagCell, UntappdCell } from '@/src/components/admin/BeerListFillCell'
+import { Beers } from '@/src/collections/Beers'
+import { findPayloadField } from '../helpers/payload-fields'
 
 type Opt = { label: string; value: string }
 const state = vi.hoisted(() => ({ canUpdate: true, refresh: vi.fn(), status: 'published' }))
@@ -91,6 +93,52 @@ describe('Beers list fill cells', () => {
     state.canUpdate = false
     render(<UntappdCell {...props(null)} />)
     expect(screen.queryByRole('textbox')).toBeNull()
+  })
+
+  it('uses the Untappd cell for the Synced rating column', () => {
+    const cellOf = (name: string) =>
+      (findPayloadField(Beers.fields, name) as { admin?: { components?: { Cell?: unknown } } })
+        .admin?.components?.Cell
+    expect(cellOf('untappdRating')).toBe('@/src/components/admin/BeerListFillCell#UntappdCell')
+    expect(cellOf('untappdRating')).toBe(cellOf('untappd'))
+
+    // In that column the cell's value is the rating: a synced one shows as usual.
+    render(<UntappdCell {...props(4.12)} />)
+    expect(screen.getByText('default:4.12')).toBeTruthy()
+  })
+
+  it.each([
+    ['a blank rating', null, true],
+    ['a rating of 0', 0, true],
+    ['a blank rating, for someone who cannot update beers', null, false],
+  ])(
+    'says "Needs more ratings", with no search, for %s on a linked beer',
+    (_, rating, canUpdate) => {
+      state.canUpdate = canUpdate
+      const linked = props(rating)
+      linked.rowData.untappd = 'https://untappd.com/b/lolev-lupula/1'
+      render(<UntappdCell {...linked} />)
+      expect(screen.getByText('Needs more ratings')).toBeTruthy()
+      expect(screen.queryByRole('textbox')).toBeNull()
+    },
+  )
+
+  it('gives a list row its Untappd URL whenever the rating is selected', async () => {
+    const hook = Beers.hooks!.beforeOperation![0] as unknown as (arg: {
+      args: Record<string, unknown>
+    }) => unknown
+    const selected = async (select?: Record<string, boolean>) =>
+      ((await hook({ args: { select } })) as { select?: unknown }).select
+
+    expect(await selected({ name: true, untappdRating: true })).toEqual({
+      name: true,
+      untappdRating: true,
+      untappd: true,
+    })
+    // No select reads every field already; one that only leaves fields out keeps the URL.
+    expect(await selected(undefined)).toBeUndefined()
+    expect(await selected({ name: true })).toEqual({ name: true })
+    expect(await selected({ untappdRating: false })).toEqual({ untappdRating: false })
   })
 
   it('searches Untappd by beer name on open and lists the exact name match first', async () => {
