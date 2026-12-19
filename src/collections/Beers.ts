@@ -369,7 +369,7 @@ export const Beers: CollectionConfig = {
             },
             {
               type: 'row',
-              admin: { className: 'beer-prices' },
+              admin: { className: 'beer-pours' },
               fields: [
                 {
                   name: 'draftPrice',

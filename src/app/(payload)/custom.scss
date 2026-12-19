@@ -17,7 +17,7 @@
     }
   }
 
-  :is(.beer-pair, .beer-traits, .beer-prices, .beer-ratings) > .row__fields {
+  :is(.beer-pair, .beer-traits, .beer-pours, .beer-prices, .beer-ratings) > .row__fields {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--spacer-2-5);
@@ -25,6 +25,39 @@
 
     > .field-type {
       margin-inline: 0;
+    }
+  }
+
+  // Keep the two Payload fields independent, but share one label line and
+  // one hint below the half-pour input. Full pour stacks above on phones.
+  .beer-pours > .row__fields {
+    grid-template-columns: max-content minmax(0, 1fr);
+    row-gap: var(--spacer-2);
+
+    > :first-child {
+      grid-column: 1 / -1;
+    }
+
+    > .number + .number,
+    > .checkbox {
+      display: contents;
+
+      > .field-type__wrap,
+      > .field-description {
+        grid-column: -3 / -1;
+        order: 1;
+        padding-inline-start: 0;
+      }
+    }
+
+    .checkbox-input__input,
+    .checkbox-input label {
+      margin-block: 0;
+    }
+
+    &:has(:checked) .number .field-description,
+    &:not(:has(:checked)) .checkbox > .field-description {
+      display: none;
     }
   }
 
@@ -43,12 +76,16 @@
       grid-template-columns: 3fr 2fr calc((100% - var(--spacer-2-5)) / 2);
     }
 
+    .beer-pours > .row__fields {
+      grid-template-columns: calc((100% - var(--spacer-2-5)) / 2) max-content minmax(0, 1fr);
+
+      > :first-child {
+        grid-area: 1 / 1 / span 2;
+      }
+    }
+
     .beer-prices > .row__fields {
       grid-template-columns: repeat(3, minmax(0, 1fr));
-
-      > .checkbox {
-        align-self: center;
-      }
     }
 
     .beer-ratings > .row__fields {
