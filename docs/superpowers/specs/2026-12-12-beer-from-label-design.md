@@ -60,7 +60,7 @@ A zip. `label.json` at the root, plus `texture/`, `mask/` and `custom/` assets
 
 | Label key | Shape | Beer field |
 |---|---|---|
-| `name` | array of text runs, one per printed line | `name` (the lines joined with spaces, as typed; the label's `uppercase` is display only) |
+| `name` | array of text runs, one per printed line | `name`: the lines joined with spaces. A name typed all caps or all lowercase becomes Title Case ("BLUE AGATE" → "Blue Agate"), split on spaces only; a mixed-case name stays as typed. The label's `uppercase` is display only |
 | `abv` | runs, text `"9"` | `abv` (number) |
 | `styleLine` | runs, one per printed line | `style`: the lines joined with spaces, then an exact, case-insensitive name match against the `styles` collection |
 | `description` | runs; one with `header: true` and text `HOPS`, then one run per hop | `hops`: the runs after the HOPS header, joined `", "` |

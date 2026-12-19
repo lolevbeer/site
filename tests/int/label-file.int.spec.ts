@@ -114,13 +114,16 @@ describe('readLabelFile', () => {
     expect(readLabelFile(zipWith({}), '850051366224').upc).toBe('860009737655')
   })
 
-  it.each(['', '   '])('keeps an explicit blank barcode %j blank despite a master default', (barcode) => {
-    const result = readLabelFile(zipWith({ barcode }), '850051366224')
-    expect(result.upc).toBeUndefined()
-    expect(result.notes).toContain('The label has no UPC')
-    const { changes } = planLabelFill(result, {}, uha)
-    expect(changes.map(({ path }) => path)).toEqual(['name', 'abv', 'style', 'hops'])
-  })
+  it.each(['', '   '])(
+    'keeps an explicit blank barcode %j blank despite a master default',
+    (barcode) => {
+      const result = readLabelFile(zipWith({ barcode }), '850051366224')
+      expect(result.upc).toBeUndefined()
+      expect(result.notes).toContain('The label has no UPC')
+      const { changes } = planLabelFill(result, {}, uha)
+      expect(changes.map(({ path }) => path)).toEqual(['name', 'abv', 'style', 'hops'])
+    },
+  )
 
   it('joins a name or style typed on several lines', () => {
     const r = readLabelFile(
@@ -132,6 +135,16 @@ describe('readLabelFile', () => {
     expect(r.name).toBe('Nectaron SubZero')
     expect(r.style).toBe('Hazy India Pale Ale')
     expect(r.notes).toEqual([])
+  })
+
+  it('title-cases a name typed all caps or all lowercase, and keeps a mixed-case one', () => {
+    const nameOf = (...lines: string[]) =>
+      readLabelFile(zipWith({ name: lines.map((line) => run(line)) })).name
+    expect(nameOf('BLUE AGATE')).toBe('Blue Agate')
+    expect(nameOf('ball python')).toBe('Ball Python')
+    expect(nameOf('BLUE', 'AGATE')).toBe('Blue Agate')
+    expect(nameOf('McKenzie Pils')).toBe('McKenzie Pils')
+    expect(nameOf('Lupula DDH')).toBe('Lupula DDH')
   })
 
   it("drops Label Lab's bold and white-ink markers, as the label prints", () => {
@@ -150,11 +163,12 @@ describe('readLabelFile', () => {
   it('keeps a marker that has no closing partner, as the label prints it', () => {
     const r = readLabelFile(
       zipWith({
-        name: [run('A_B')],
+        // Mixed case, so the name's title-casing leaves it alone.
+        name: [run('Hop_Kief')],
         description: [run('HOPS', true), run('HBC_586'), run('2 ** 3'), run('a_b_c_d')],
       }),
     )
-    expect(r.name).toBe('A_B')
+    expect(r.name).toBe('Hop_Kief')
     expect(r.hops).toBe('HBC_586, 2 ** 3, abc_d')
   })
 
