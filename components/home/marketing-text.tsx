@@ -2,9 +2,7 @@
 
 /**
  * Hidden staff tool: shows copy-ready marketing text when the homepage URL
- * hash is `#marketing`. The text is built on the server by
- * lib/utils/marketing-copy.ts, so the homepage ships a few KB of strings for
- * this instead of full menus and schedules.
+ * hash is `#marketing`. Only opening the overlay requests the copy.
  */
 
 import React, { useEffect, useState } from 'react';
@@ -38,7 +36,7 @@ const SECTIONS: { id: string; label: string; key: keyof MarketingCopy }[] = [
   { id: 'upcoming-section', label: 'Copy Upcoming', key: 'upcoming' },
 ];
 
-export function MarketingText({ copy }: { copy: MarketingCopy }) {
+export function MarketingText() {
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
@@ -52,7 +50,27 @@ export function MarketingText({ copy }: { copy: MarketingCopy }) {
     return () => window.removeEventListener('hashchange', checkHash);
   }, []);
 
-  if (!isVisible) return null;
+  return isVisible ? <MarketingOverlay /> : null;
+}
+
+function MarketingOverlay() {
+  const [copy, setCopy] = useState<MarketingCopy | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadCopy() {
+      try {
+        const response = await fetch('/api/marketing-copy', { signal: controller.signal });
+        if (!response.ok) throw new Error(`Marketing copy: ${response.status}`);
+        setCopy(await response.json());
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
+      }
+    }
+    void loadCopy();
+    return () => controller.abort();
+  }, []);
 
   return (
     <div className="fixed inset-0 bg-background z-50 overflow-auto p-8">
@@ -62,7 +80,9 @@ export function MarketingText({ copy }: { copy: MarketingCopy }) {
         </div>
 
         <div id="marketing-text-content" className="space-y-8 font-mono text-sm whitespace-pre-wrap">
-          {SECTIONS.map(({ id, label, key }, index) => (
+          {failed && <p role="alert">Could not load marketing copy. Reload to retry.</p>}
+          {!failed && !copy && <p role="status">Loading marketing copy…</p>}
+          {copy && SECTIONS.map(({ id, label, key }, index) => (
             <React.Fragment key={id}>
               {index > 0 && <div className="border-t-2 border-foreground my-4"></div>}
               <div className="relative">

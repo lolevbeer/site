@@ -7,7 +7,6 @@ import { cache } from 'react';
 import {
   getDraftMenu,
   getCansMenu,
-  getAvailableBeersFromMenus,
   getComingSoonBeers,
   getAllLocations,
   getWeeklyHoursWithHolidays,
@@ -18,7 +17,7 @@ import {
 import { getSiteContent } from './site-content';
 import { arrayToLocationMap } from './array-helpers';
 import { extractBeerFromMenuItem, extractProductFromMenuItem } from './menu-item-utils';
-import type { Menu as PayloadMenu, Beer as PayloadBeer, Event as PayloadEvent, Location as PayloadLocation } from '@/src/payload-types';
+import type { Menu as PayloadMenu, Event as PayloadEvent, Location as PayloadLocation } from '@/src/payload-types';
 
 /** Inferred types from API functions */
 type ComingSoonEntry = Awaited<ReturnType<typeof getComingSoonBeers>>[number];
@@ -34,9 +33,7 @@ export interface NextEventInfo {
 export interface HomePageData {
   // Core data
   locations: PayloadLocation[];
-  availableBeers: PayloadBeer[];
   comingSoonBeers: ComingSoonEntry[];
-  authenticated: boolean;
   siteContent: Awaited<ReturnType<typeof getSiteContent>>;
 
   // Location-specific data
@@ -44,8 +41,6 @@ export interface HomePageData {
   cansMenusByLocation: Record<string, PayloadMenu | null>;
   eventsByLocation: Record<string, PayloadEvent[]>;
   foodByLocation: Record<string, CombinedFood[]>;
-  eventsMarketingByLocation: Record<string, PayloadEvent[]>;
-  foodMarketingByLocation: Record<string, CombinedFood[]>;
   weeklyHours: Record<string, WeeklyHoursDay[]>;
 
   // Derived data for components
@@ -89,51 +84,34 @@ function deriveNextEvent(events: PayloadEvent[]): NextEventInfo | null {
   };
 }
 
-/**
- * Fetch all data required for the homepage in a single optimized operation.
- * Uses React cache for automatic deduplication within a request.
- */
+/** Home shows three entries per location; the on-demand marketing view needs ten. */
+export async function getMenusAndSchedules(locations: PayloadLocation[], limit: number) {
+  const slugs = locations.map((location) => location.slug || location.id);
+  const [draft, cans, events, food] = await Promise.all([
+    Promise.all(slugs.map(getDraftMenu)),
+    Promise.all(slugs.map(getCansMenu)),
+    Promise.all(slugs.map((slug) => getUpcomingEventsFromPayload(slug, limit))),
+    Promise.all(slugs.map((slug) => getCombinedUpcomingFood(slug, limit))),
+  ]);
+  return {
+    draftMenusByLocation: arrayToLocationMap(slugs, draft),
+    cansMenusByLocation: arrayToLocationMap(slugs, cans),
+    eventsByLocation: arrayToLocationMap(slugs, events),
+    foodByLocation: arrayToLocationMap(slugs, food),
+  };
+}
+
 export const getHomePageData = cache(async (): Promise<HomePageData> => {
-  // Fetch location-independent data in parallel
-  const [locations, availableBeers, comingSoonBeers, siteContent] = await Promise.all([
-    getAllLocations(),
-    getAvailableBeersFromMenus(),
+  const locationsPromise = getAllLocations();
+  const [locations, menus, weeklyHours, comingSoonBeers, siteContent] = await Promise.all([
+    locationsPromise,
+    locationsPromise.then((locations) => getMenusAndSchedules(locations, 3)),
+    locationsPromise.then(getWeeklyHoursForLocations),
     getComingSoonBeers(),
     getSiteContent(),
   ]);
-
-  // Auth is handled client-side to avoid cookies() breaking static generation
-  const authenticated = false;
-  const locationSlugs = locations.map((loc) => loc.slug || loc.id);
-
-  // Fetch location-specific data in parallel (including weekly hours)
-  const [
-    draftMenuResults,
-    cansMenuResults,
-    eventsMarketingResults,
-    foodMarketingResults,
-    weeklyHours,
-  ] = await Promise.all([
-    Promise.all(locationSlugs.map((slug) => getDraftMenu(slug))),
-    Promise.all(locationSlugs.map((slug) => getCansMenu(slug))),
-    Promise.all(locationSlugs.map((slug) => getUpcomingEventsFromPayload(slug, 10))),
-    Promise.all(locationSlugs.map((slug) => getCombinedUpcomingFood(slug, 10))),
-    getWeeklyHoursForLocations(locations),
-  ]);
-
-  // The homepage sections show the first 3 of the same 10 the marketing
-  // sections fetch — slice instead of issuing a second query per location
-  // under a separate cache key.
-  const eventsResults = eventsMarketingResults.map((events) => events.slice(0, 3));
-  const foodResults = foodMarketingResults.map((food) => food.slice(0, 3));
-
-  // Transform arrays into location-keyed objects
-  const draftMenusByLocation = arrayToLocationMap(locationSlugs, draftMenuResults);
-  const cansMenusByLocation = arrayToLocationMap(locationSlugs, cansMenuResults);
-  const eventsByLocation = arrayToLocationMap(locationSlugs, eventsResults);
-  const foodByLocation = arrayToLocationMap(locationSlugs, foodResults);
-  const eventsMarketingByLocation = arrayToLocationMap(locationSlugs, eventsMarketingResults);
-  const foodMarketingByLocation = arrayToLocationMap(locationSlugs, foodMarketingResults);
+  const { draftMenusByLocation, cansMenusByLocation, eventsByLocation, foodByLocation } = menus;
+  const locationSlugs = Object.keys(draftMenusByLocation);
 
   // Derive additional data needed by components
   // Only count items that have a beer or product assigned (exclude empty slots)
@@ -160,16 +138,9 @@ export const getHomePageData = cache(async (): Promise<HomePageData> => {
 
   return {
     locations,
-    availableBeers,
     comingSoonBeers,
-    authenticated,
     siteContent,
-    draftMenusByLocation,
-    cansMenusByLocation,
-    eventsByLocation,
-    foodByLocation,
-    eventsMarketingByLocation,
-    foodMarketingByLocation,
+    ...menus,
     weeklyHours,
     beerCount,
     cansCount,

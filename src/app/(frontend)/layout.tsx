@@ -1,14 +1,12 @@
 import { Suspense, type ReactNode } from 'react'
 import type { Metadata, Viewport } from 'next'
-import { Poppins } from 'next/font/google'
+import { poppins } from '../fonts'
 import { Analytics } from '@vercel/analytics/next'
-import { MotionConfig } from 'framer-motion'
+import { MotionProvider } from '@/components/motion/motion-provider'
 import { NuqsAdapter } from 'nuqs/adapters/next/app'
 import { LocationProvider } from '@/components/location/location-provider'
 import { ThemeProvider } from 'next-themes'
-import { ConditionalLayout } from '@/components/layout/conditional-layout'
-import { FooterGate } from '@/components/layout/footer-gate'
-import { Toaster } from '@/components/ui/sonner'
+import { Header } from '@/components/layout/header'
 import { ErrorBoundary } from '@/components/error-boundary'
 import { SkipNav } from '@/components/ui/skip-nav'
 import { GoogleAnalytics } from '@/components/analytics/google-analytics'
@@ -29,9 +27,7 @@ import './globals.css'
 /**
  * Fetches the footer's per-location weekly hours and renders the taproom
  * columns. Rendered inside a `<Suspense>` boundary so the shell can stream
- * before the hours resolve. Only the taproom slot is suspended, not the whole
- * footer: a suspended footer would ship its brand column (27 KB of inline
- * logo SVG) twice, once in the fallback and once in the streamed result.
+ * before the hours resolve. Only the taproom slot is suspended.
  * Takes `locations` from the shell rather than re-fetching them, so this is
  * one query, not two.
  */
@@ -44,14 +40,6 @@ async function FooterHours({
     <FooterTaprooms locations={locations} weeklyHours={await getWeeklyHoursForLocations(locations)} />
   )
 }
-
-const poppins = Poppins({
-  weight: ['400', '600', '700'],
-  variable: '--font-poppins',
-  subsets: ['latin'],
-  display: 'swap',
-  preload: true,
-})
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -157,10 +145,6 @@ export default async function AppLayout({
         <meta name="apple-mobile-web-app-title" content="Lolev" />
         <meta name="mobile-web-app-capable" content="yes" />
 
-        {/* Resource Hints for Performance */}
-        <link rel="preconnect" href="https://api.mapbox.com" />
-        <link rel="dns-prefetch" href="https://api.mapbox.com" />
-
         {/* RSS Feed Autodiscovery */}
         <link
           rel="alternate"
@@ -188,11 +172,12 @@ export default async function AppLayout({
                   <AuthProvider>
                     <MotionHydrationSentinel />
                     <SkipNav />
-                    {/* Framer animations honor prefers-reduced-motion site-wide. */}
-                    <MotionConfig reducedMotion="user">
-                      <ConditionalLayout>{children}</ConditionalLayout>
-                    </MotionConfig>
-                    <Toaster />
+                    <MotionProvider>
+                      <Header />
+                      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
+                        {children}
+                      </main>
+                    </MotionProvider>
                     <Analytics />
                     <ConversionTracker />
                   </AuthProvider>
@@ -202,15 +187,13 @@ export default async function AppLayout({
           </div>
           {/* Outside LocationProvider so the taproom text is in the HTML shell,
               but inside ThemeProvider so the footer switcher shares the site theme. */}
-          <FooterGate>
-            <Footer
-              taprooms={
-                <Suspense fallback={<FooterTaprooms locations={locations} />}>
-                  <FooterHours locations={locations} />
-                </Suspense>
-              }
-            />
-          </FooterGate>
+          <Footer
+            taprooms={
+              <Suspense fallback={<FooterTaprooms locations={locations} />}>
+                <FooterHours locations={locations} />
+              </Suspense>
+            }
+          />
         </ThemeProvider>
       </body>
     </html>

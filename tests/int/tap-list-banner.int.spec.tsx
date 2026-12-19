@@ -21,10 +21,6 @@ vi.mock('@/lib/hooks/use-events-stream', () => ({
     theme: 'light',
   }),
 }))
-vi.mock('@/components/home/featured-menu', () => ({
-  FeaturedBeers: () => <div data-testid="featured-beers" />,
-  FeaturedCans: () => <div data-testid="featured-cans" />,
-}))
 
 import { LiveMenu } from '@/components/menu/live-menu'
 import { LiveEvents } from '@/components/events/live-events'

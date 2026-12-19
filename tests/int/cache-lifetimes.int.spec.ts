@@ -23,7 +23,6 @@ vi.mock('@/lib/jobs/payload', () => ({ getJobBySlug: vi.fn() }))
 import {
   fetchGlobal,
   getAllUpcomingEventsFromPayload,
-  getAvailableBeersFromMenus,
   getComingSoonBeers,
   getDraftMenu,
   getMenusByLocation,
@@ -46,7 +45,6 @@ describe('tagged, clock-independent reads', () => {
     ['weekly hours (root layout footer)', () => getWeeklyHoursWithHolidays('loc-1')],
     ['draft menu (beer pages)', () => getDraftMenu('lolev-lawrenceville')],
     ['menus for a location', () => getMenusByLocation('lolev-lawrenceville')],
-    ['available beers', () => getAvailableBeersFromMenus()],
     ['coming soon', () => getComingSoonBeers()],
     // Day-keyed: the Pittsburgh date is in the cache key, so only saves and
     // midnight change the result.

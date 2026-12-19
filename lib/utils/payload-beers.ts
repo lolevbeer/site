@@ -12,14 +12,12 @@ import { cache } from 'react'
  * Get all beers from Payload CMS with availability data
  */
 export const getAllBeers = cache(async (): Promise<Beer[]> => {
-  const [payloadBeers, locations] = await Promise.all([
+  const [payloadBeers, menusByLocation] = await Promise.all([
     getAllBeersFromPayload(),
-    getAllLocations(),
+    getAllLocations().then((locations) =>
+      Promise.all(locations.map((loc) => getMenusByLocation(loc.slug || loc.id))),
+    ),
   ])
-  const locationSlugs = locations.map((loc) => loc.slug || loc.id)
-
-  const menuPromises = locationSlugs.map((slug) => getMenusByLocation(slug))
-  const menusByLocation = await Promise.all(menuPromises)
 
   const allMenus = menusByLocation.flat()
 

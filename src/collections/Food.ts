@@ -5,6 +5,7 @@ import { locationField } from '@/src/collections/shared/event-fields'
 
 export const Food: CollectionConfig = {
   slug: 'food',
+  indexes: [{ fields: ['location', 'date'] }],
   access: {
     read: readFood,
     create: foodManagerAccess,

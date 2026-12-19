@@ -18,7 +18,12 @@ import { Locations } from '@/src/collections/Locations'
 import { revalidateForCollection, revalidationPlugin } from '@/src/plugins/revalidation-plugin'
 import type { Config } from 'payload'
 
-type Hook = (args: { doc: object; req?: object; context?: object }) => Promise<unknown>
+type Hook = (args: {
+  doc: object
+  previousDoc?: object
+  req?: object
+  context?: object
+}) => Promise<unknown>
 
 async function hooksFor(slug: string) {
   const config = await revalidationPlugin({
@@ -138,6 +143,50 @@ describe('kiosk push keys', () => {
     revalidateTag.mockReset()
     publishKioskInvalidate.mockReset()
     findByID.mockReset()
+  })
+
+  it('expires only the changed URL on menu save and delete', async () => {
+    const { afterChange, afterDelete } = await hooksFor('menus')
+    for (const hook of [afterChange, afterDelete]) {
+      revalidateTag.mockClear()
+      await hook({ doc: { url: 'l-cans' } })
+      expect(hardExpired()).toEqual(['menu-l-cans'])
+      expect(revalidateTag).toHaveBeenCalledWith('menus', 'max')
+    }
+  })
+
+  it('keeps very long menu URLs within the Next tag limit', async () => {
+    const { afterChange } = await hooksFor('menus')
+    await afterChange({ doc: { url: 'a'.repeat(252) } })
+    expect(hardExpired()).toEqual(['kiosk-menus'])
+  })
+
+  it('refreshes both URLs on a rename, including a cached 404 at the new URL', async () => {
+    const { afterChange } = await hooksFor('menus')
+    await afterChange({ previousDoc: { url: 'old' }, doc: { url: 'new' } })
+    expect(hardExpired()).toEqual(['menu-new', 'menu-old'])
+    expect(publishKioskInvalidate).toHaveBeenCalledWith({ kind: 'menu', keys: ['old', 'new'] })
+  })
+
+  it('falls back to all boards when a draft hides the previous published URL or on batch saves', async () => {
+    const { afterChange } = await hooksFor('menus')
+    await afterChange({ previousDoc: { _status: 'draft' }, doc: { url: 'new' } })
+    expect(hardExpired()).toEqual(['kiosk-menus'])
+    revalidateTag.mockClear()
+    revalidateForCollection('menus')
+    expect(hardExpired()).toEqual(['kiosk-menus'])
+  })
+
+  it('keeps unrelated location lookups warm after holiday edits', async () => {
+    const { afterChange } = await hooksFor('holiday-hours')
+    await afterChange({ doc: {} })
+    expect(revalidateTag.mock.calls).toEqual([['holiday-hours', 'max']])
+  })
+
+  it('limits bulk review refreshes to pages that read reviews', () => {
+    revalidateForCollection('beer-reviews')
+    expect(revalidateTag.mock.calls).toEqual([['beer-reviews', { expire: 0 }]])
+    expect(revalidatePath).toHaveBeenCalledWith('/beer/[variant]', 'page')
   })
 
   it('scopes a menu save to that menu url', async () => {

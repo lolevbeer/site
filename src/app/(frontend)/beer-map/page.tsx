@@ -6,6 +6,7 @@
 import { Metadata } from 'next'
 import { Suspense } from 'react'
 import { BeerMapContent } from '@/components/beer/beer-map-content'
+import { Toaster } from '@/components/ui/sonner'
 import { BeerMapCanvas } from '@/components/beer/beer-map-canvas'
 import { MapLoadingSkeleton } from '@/components/map/map-loading-skeleton'
 import {
@@ -57,9 +58,12 @@ export default async function BeerMapPage() {
 
   return (
     <>
+      <link rel="preconnect" href="https://api.mapbox.com" />
+      <link rel="dns-prefetch" href="https://api.mapbox.com" />
       {locationSchemas.map((schema, index) => (
         <JsonLd key={index} data={schema} />
       ))}
+      <Toaster />
       <BeerMapContent weeklyHours={weeklyHours}>
         <Suspense fallback={<MapLoadingSkeleton />}>
           <BeerMapCanvas />

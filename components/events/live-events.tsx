@@ -8,9 +8,9 @@ import { useClockBucket } from '@/lib/hooks/use-clock-bucket'
 import { useTodayEST } from '@/lib/hooks/use-today-est'
 import { Logo } from '@/components/ui/logo'
 import { TapListBanner } from '@/components/ui/tap-list-banner'
-import { FeaturedCans } from '@/components/home/featured-menu'
+import { BoardMenu } from '@/components/menu/board-menu'
 import type { BreweryEvent } from '@/lib/types/event'
-import type { FoodItem } from '@/src/app/(frontend)/e/[location]/page'
+import type { FoodItem } from '@/src/app/(kiosk)/e/[location]/page'
 import type { PayloadMenu } from '@/lib/utils/payload-api'
 import { seededLightColors } from '@/lib/utils/seeded-colors'
 import { getThemeVars } from '@/lib/utils/display-theme'
@@ -422,7 +422,7 @@ export function LiveEvents({
                 {regulars.length > 0 && <RegularsStrip regulars={regulars} />}
               </div>
             ) : cansMenu ? (
-              <FeaturedCans menu={cansMenu} hideHeader />
+              <BoardMenu menu={cansMenu} hideHeader />
             ) : (
               <div className="flex items-center justify-center h-full">
                 <div className="text-center">

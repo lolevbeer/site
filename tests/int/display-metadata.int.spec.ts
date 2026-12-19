@@ -18,7 +18,7 @@ vi.mock('payload', () => ({
 }))
 
 import type { Metadata } from 'next'
-import { generateMetadata as generateMenuMetadata } from '@/src/app/(frontend)/m/[menuUrl]/page'
+import { generateMetadata as generateMenuMetadata } from '@/src/app/(kiosk)/m/[menuUrl]/page'
 import { getMenuByUrlFresh } from '@/lib/utils/payload-api'
 
 describe('kiosk generateMetadata', () => {

@@ -1,0 +1,24 @@
+.indicator {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: var(--nav-indicator-width, 0px);
+  transform: translateX(var(--nav-indicator-x, 0px));
+  opacity: 0;
+  transition: transform 350ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 350ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.navigation[data-indicator-ready='true'] .indicator {
+  opacity: 1;
+}
+
+.navigation[data-indicator-ready='true'] .fallback {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .indicator {
+    transition: none;
+  }
+}

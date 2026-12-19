@@ -8,12 +8,8 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { FeaturedBeers } from '@/components/home/featured-menu'
+import { BoardMenu } from '@/components/menu/board-menu'
 import type { Menu } from '@/src/payload-types'
-
-vi.mock('@/components/location/location-provider', () => ({
-  useLocationContext: () => ({ currentLocation: 'all' }),
-}))
 
 /** 8:30pm EDT on Sep 26, 2026, stored the way MarkLinesCleanedButton saves it. */
 const CLEANED_EVENING = '2026-09-27T00:30:00.000Z'
@@ -49,14 +45,14 @@ describe('/m draft board "lines cleaned" note', () => {
     ['on day 14', '2026-10-10T12:00:00-04:00', 'Draft lines cleaned 14 days ago'],
   ])('dates an 8:30pm EDT cleaning by the New York calendar, viewed %s', (_, viewedAt, text) => {
     vi.setSystemTime(new Date(viewedAt))
-    render(createElement(FeaturedBeers, { menu: draftMenu(CLEANED_EVENING) }))
+    render(createElement(BoardMenu, { menu: draftMenu(CLEANED_EVENING) }))
 
     expect(note()).toBe(text)
   })
 
   it('hides the note from day 15, once the lines are overdue', () => {
     vi.setSystemTime(new Date('2026-10-11T12:00:00-04:00'))
-    render(createElement(FeaturedBeers, { menu: draftMenu(CLEANED_EVENING) }))
+    render(createElement(BoardMenu, { menu: draftMenu(CLEANED_EVENING) }))
 
     expect(note()).toBeNull()
   })
@@ -64,7 +60,7 @@ describe('/m draft board "lines cleaned" note', () => {
   it('rolls over to "1 day ago" at midnight on a display left running', () => {
     vi.setSystemTime(new Date('2026-09-26T23:30:00-04:00'))
     // Cleaned at 10am EDT, the same calendar day in UTC and New York.
-    render(createElement(FeaturedBeers, { menu: draftMenu('2026-09-26T14:00:00.000Z') }))
+    render(createElement(BoardMenu, { menu: draftMenu('2026-09-26T14:00:00.000Z') }))
     expect(note()).toBe('Draft lines cleaned today')
 
     act(() => {
@@ -75,7 +71,7 @@ describe('/m draft board "lines cleaned" note', () => {
 
   it('leaves the note out of server HTML, so hydration always matches', () => {
     vi.setSystemTime(new Date('2026-09-26T21:00:00-04:00'))
-    const html = renderToString(createElement(FeaturedBeers, { menu: draftMenu(CLEANED_EVENING) }))
+    const html = renderToString(createElement(BoardMenu, { menu: draftMenu(CLEANED_EVENING) }))
 
     expect(html).not.toContain('Draft lines cleaned')
   })

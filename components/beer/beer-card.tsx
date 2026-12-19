@@ -28,35 +28,41 @@ function LiveDot() {
   )
 }
 
-interface BeerCardProps {
-  beer: Beer
+type MinimalBeer = Pick<
+  Beer,
+  'variant' | 'name' | 'type' | 'abv' | 'image' | 'availability' | 'untappdRating' | 'topBeerDrops'
+>
+
+type BeerCardProps = {
   showLocation?: boolean
   showAvailability?: boolean
   className?: string
-  variant?: 'full' | 'minimal'
   priority?: boolean
   headingLevel?: 'h2' | 'h3'
-}
+} & (
+  | { beer: MinimalBeer; variant: 'minimal' }
+  | { beer: Beer; variant?: 'full' }
+)
 
-export const BeerCard = React.memo(function BeerCard({
-  beer,
-  showLocation = false,
-  showAvailability = true,
-  className = '',
-  variant = 'full',
-  priority = false,
-  headingLevel: Heading = 'h3',
-}: BeerCardProps) {
+export const BeerCard = React.memo(function BeerCard(props: BeerCardProps) {
+  const {
+    showLocation = false,
+    showAvailability = true,
+    className = '',
+    priority = false,
+    headingLevel: Heading = 'h3',
+  } = props
   const { currentLocation } = useLocationContext()
-  const beerSlug = getBeerSlug(beer)
+  const beerSlug = getBeerSlug(props.beer)
 
   // Don't show beer if it's hidden from site
-  if (beer.availability.hideFromSite) {
+  if (props.beer.availability.hideFromSite) {
     return null
   }
 
   // Minimal variant matches the simpler homepage cans card.
-  if (variant === 'minimal') {
+  if (props.variant === 'minimal') {
+    const beer = props.beer
     const beerHref = showLocation ? `/${currentLocation}/beer/${beerSlug}` : `/beer/${beerSlug}`
 
     return (
@@ -106,6 +112,8 @@ export const BeerCard = React.memo(function BeerCard({
       </MotionCard>
     )
   }
+
+  const beer = props.beer
 
   return (
     <MotionCard>

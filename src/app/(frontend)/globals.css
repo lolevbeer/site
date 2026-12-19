@@ -1,5 +1,4 @@
 @import 'tailwindcss';
-@import 'mapbox-gl/dist/mapbox-gl.css';
 @plugin "tailwindcss-animate";
 
 /* `dark:` follows the theme switcher's `.dark` class, not the OS setting. */
@@ -516,7 +515,7 @@
 .mapboxgl-popup-close-button {
   display: none !important;
 }
-/* Fullscreen cans menu (FeaturedCans): scale each beer name to its own column
+/* Fullscreen cans menu (BoardMenu): scale each beer name to its own column
    width rather than the viewport height, so a long name ("Peregrine Falcon")
    shrinks just enough to stay on one line once a large menu narrows the
    columns. The bare 2.8vh is the fallback for the menu TVs (Samsung Frame),

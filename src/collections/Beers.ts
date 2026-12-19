@@ -8,6 +8,7 @@ import { adminAccess, beerManagerAccess, beerManagerFieldAccess, hasRole } from 
 import { fetchUntappdData, type UntappdReview } from '@/src/utils/untappd'
 import { logger } from '@/lib/utils/logger'
 import { syncBeerReviews, type LegacyUntappdReview } from '@/src/utils/beer-reviews'
+import { menuTag } from '@/lib/utils/cache'
 import { documentSeoField } from '@/src/fields/seo'
 import { isDraftOnlySave, isTrue } from '@/src/utils/draft-save'
 import { getBaseUrl } from '@/lib/utils/get-base-url'
@@ -44,7 +45,7 @@ async function revalidateMenusForBeer(req: PayloadRequest, beerId: string | numb
   const urls: string[] = []
   for (const menu of menus.docs) {
     if (menu.url) {
-      revalidateTag(`menu-${menu.url}`, { expire: 0 })
+      revalidateTag(menuTag(menu.url), { expire: 0 })
       urls.push(menu.url)
     }
   }

@@ -20,9 +20,6 @@ vi.mock('next/link', () => ({
   ),
 }))
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }))
-vi.mock('framer-motion', () => ({
-  motion: { div: () => null },
-}))
 
 import { ADMIN_BROWSER_KEY, AuthProvider, useAuth } from '@/lib/hooks/use-auth'
 import { BeerLinkWrapper } from '@/components/beer/beer-link-wrapper'

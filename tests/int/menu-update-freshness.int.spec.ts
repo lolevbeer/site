@@ -117,7 +117,7 @@ describe('menu update freshness: Ably push vs tag flush', () => {
 
   // What the website's tagged menu reader does: unstable_cache keyed by url, tagged menu-<url>.
   const getMenuVersion = unstable_cache(async () => committedVersion, ['menu-by-url', MENU_URL], {
-    tags: ['menus', 'kiosk-menus', MENU_TAG],
+    tags: ['kiosk-menus', MENU_TAG],
   })
 
   /** A display's fetch: its own request scope against the shared incremental cache. */

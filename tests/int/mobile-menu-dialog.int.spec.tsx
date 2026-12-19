@@ -10,6 +10,7 @@ vi.mock('next/link', () => ({
 vi.mock('@/components/location/location-tabs', () => ({ LocationTabs: () => null }))
 
 import { Header } from '@/components/layout/header'
+import { MotionProvider } from '@/components/motion/motion-provider'
 
 let isDesktop = false
 const desktopListeners = new Set<(event: MediaQueryListEvent) => void>()
@@ -54,7 +55,7 @@ beforeEach(() => {
 
 describe('mobile navigation dialog', () => {
   it('contains focus and restores it to the trigger after Escape', async () => {
-    render(createElement(Header))
+    render(createElement(MotionProvider, { children: createElement(Header) }))
     const { dialog, trigger } = openMenu()
     const close = screen.getByRole('button', { name: 'Close menu' })
 
@@ -78,7 +79,7 @@ describe('mobile navigation dialog', () => {
   })
 
   it('closes from the header button, which becomes the X while open', async () => {
-    render(createElement(Header))
+    render(createElement(MotionProvider, { children: createElement(Header) }))
     const { trigger } = openMenu()
 
     expect(trigger.getAttribute('aria-label')).toBe('Close menu')
@@ -92,7 +93,7 @@ describe('mobile navigation dialog', () => {
   })
 
   it('closes on outside interaction and releases scroll lock', async () => {
-    render(createElement(Header))
+    render(createElement(MotionProvider, { children: createElement(Header) }))
     const { dialog, trigger } = openMenu()
 
     await waitFor(() => expect(document.body.dataset.scrollLocked).toBe('1'))
@@ -109,7 +110,7 @@ describe('mobile navigation dialog', () => {
   })
 
   it('closes when the viewport transitions to desktop', async () => {
-    render(createElement(Header))
+    render(createElement(MotionProvider, { children: createElement(Header) }))
     const { trigger } = openMenu()
 
     await waitFor(() => expect(document.body.dataset.scrollLocked).toBe('1'))

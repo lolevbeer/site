@@ -5,7 +5,7 @@
  * TCL — read from across the taproom. Two things follow from that, and both
  * are easy to lose track of inside component styles, so they live here.
  *
- * Kept in their own module rather than in featured-menu.tsx so that
+ * Kept in their own module rather than in board-menu.tsx so that
  * draft-beer-card.tsx can use them without importing the component that
  * renders it.
  */

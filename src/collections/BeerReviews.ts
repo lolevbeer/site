@@ -2,6 +2,7 @@ import type { Access, CollectionConfig } from 'payload'
 import { beerManagerAccess, hasRole } from '@/src/access/roles'
 import { pruneLegacyReview } from '@/src/utils/beer-reviews'
 import { revalidateBeerPageForReview } from '@/src/utils/revalidate-beer-page'
+import { relationshipId } from '@/src/utils/relationship-id'
 import { logger } from '@/lib/utils/logger'
 
 const canReadBeerReviews: Access = ({ req: { user } }) => {
@@ -16,6 +17,7 @@ const canReadBeerReviews: Access = ({ req: { user } }) => {
 
 export const BeerReviews: CollectionConfig = {
   slug: 'beer-reviews',
+  indexes: [{ fields: ['beer', 'approved', 'reviewedAt'] }],
   labels: {
     singular: 'Beer Review',
     plural: 'Beer Reviews',
@@ -33,8 +35,11 @@ export const BeerReviews: CollectionConfig = {
   },
   hooks: {
     afterChange: [
-      async ({ context, doc, req }) => {
+      async ({ context, doc, previousDoc, req }) => {
         if (context?.skipRevalidate) return doc
+        if (previousDoc?.beer && relationshipId(previousDoc.beer) !== relationshipId(doc.beer)) {
+          await revalidateBeerPageForReview(req.payload, previousDoc.beer, req)
+        }
         await revalidateBeerPageForReview(req.payload, doc.beer, req)
         return doc
       },

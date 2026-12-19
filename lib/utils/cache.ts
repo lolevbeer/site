@@ -6,6 +6,7 @@
 // Cache tags for each collection/global
 export const CACHE_TAGS = {
   beers: 'beers',
+  beerReviews: 'beer-reviews',
   menus: 'menus',
   // Only the kiosk menu stream carries this, so it can be hard-expired without
   // forcing synchronous rebuilds of public pages that share 'menus'.
@@ -25,6 +26,18 @@ export const CACHE_TAGS = {
 } as const
 
 export type CacheTag = (typeof CACHE_TAGS)[keyof typeof CACHE_TAGS]
+
+// Next ignores tags longer than 256 characters. Fall back to the shared
+// tag rather than leave an unusually long slug stale after a save.
+export function reviewTag(slug: string): string {
+  const tag = `reviews-${slug}`
+  return tag.length <= 256 ? tag : CACHE_TAGS.beerReviews
+}
+
+export function menuTag(url: string): string {
+  const tag = `menu-${url}`
+  return tag.length <= 256 ? tag : CACHE_TAGS.kioskMenus
+}
 
 /**
  * Cache-key part for per-viewer caches: user id plus the access fields that

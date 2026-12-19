@@ -48,7 +48,6 @@ import {
   getAllDistributorsGeoJSON,
   getAllLocations,
   getAllUpcomingEventsFromPayload,
-  getAvailableBeersFromMenus,
   getBeerBySlug,
   getCombinedUpcomingFood,
   getComingSoonBeers,
@@ -125,16 +124,6 @@ describe('Payload query shape for cacheable beer lists', () => {
     expect(populate?.beers?.positiveReviews).toBeUndefined()
     expect(populate?.beers?.labelBase).toBeUndefined()
   })
-
-  it('getAvailableBeersFromMenus uses the same narrowed menu populate', async () => {
-    find.mockResolvedValue({ docs: [] })
-    await getAvailableBeersFromMenus()
-
-    const query = menusQuery()
-    const populate = query?.populate as { beers?: Record<string, boolean> } | undefined
-    expect(populate?.beers?.name).toBe(true)
-    expect(populate?.beers?.positiveReviews).toBeUndefined()
-  })
 })
 
 describe('public fetchers read as an anonymous visitor', () => {
@@ -151,7 +140,6 @@ describe('public fetchers read as an anonymous visitor', () => {
     ['getMenuByUrl', () => getMenuByUrl('lawrenceville-draft'), ['menus']],
     ['getMenuByUrlFresh', () => getMenuByUrlFresh('lawrenceville-draft'), ['menus']],
     ['getAllLocations', () => getAllLocations(), ['locations']],
-    ['getAvailableBeersFromMenus', () => getAvailableBeersFromMenus(), ['menus']],
     ['getComingSoonBeers', () => getComingSoonBeers(), ['coming-soon']],
     ['fetchGlobal', () => fetchGlobal('site-content'), ['site-content']],
     [
@@ -222,12 +210,69 @@ describe('getBeerBySlug reads as an anonymous visitor', () => {
 
     const beer = await getBeerBySlug('published-beer')
 
+    expect(unstableCache).toHaveBeenCalledWith(
+      expect.any(Function),
+      ['beer-published-beer'],
+      expect.objectContaining({
+        tags: expect.arrayContaining(['beer-reviews', 'reviews-published-beer']),
+      }),
+    )
     expect(beer?.positiveReviews).toEqual([])
     const calls = find.mock.calls.map((call) => call[0] as Record<string, unknown>)
     expect(calls.map((args) => args.collection)).toEqual(['beers', 'beer-reviews'])
     for (const args of calls) {
       expect(args, String(args.collection)).toMatchObject({ overrideAccess: false })
     }
+  })
+})
+
+describe('cold public read budgets', () => {
+  it('reads a menu, a beer with reviews and the distributor map in four bounded queries without count requests', async () => {
+    find.mockImplementation(async ({ collection }) => ({
+      docs: collection === 'beers' ? [{ id: 'b1', slug: 'akko' }] : [],
+    }))
+    await Promise.all([getMenuByUrl('l-cans'), getBeerBySlug('akko'), getAllDistributorsGeoJSON()])
+    expect(find).toHaveBeenCalledTimes(4)
+    for (const [args] of find.mock.calls) {
+      expect(args.pagination, args.collection).toBe(false)
+      expect(args.limit, args.collection).toBeGreaterThan(0)
+    }
+  })
+
+  it('projects only map data while retaining international addresses and coordinates', async () => {
+    const row = {
+      id: 'd1',
+      name: 'Shop',
+      location: [4.9, 52.4],
+      address: 'Street 1',
+      city: 'Amsterdam',
+      country: 'NL',
+      customerType: 'Retail',
+      phone: 'private',
+    }
+    find.mockImplementation(async ({ select }) => ({
+      docs: [
+        { id: row.id, ...Object.fromEntries(Object.entries(row).filter(([key]) => select[key])) },
+      ],
+    }))
+    const { features } = await getAllDistributorsGeoJSON()
+    expect(features[0]).toMatchObject({
+      geometry: { coordinates: [4.9, 52.4] },
+      properties: {
+        uniqueId: 'd1',
+        Name: 'Shop',
+        address: 'Street 1, Amsterdam, Netherlands',
+        customerType: 'Retail',
+      },
+    })
+    expect(find.mock.calls[0][0].select).not.toHaveProperty('phone')
+  })
+
+  it('keeps the location lookup for upcoming events free of relationship expansion', async () => {
+    find.mockResolvedValue({ docs: [] })
+    await getUpcomingEventsFromPayload('missing', 3)
+    expect(find).toHaveBeenCalledTimes(1)
+    expect(find.mock.calls[0][0]).toMatchObject({ depth: 0, pagination: false, limit: 1 })
   })
 })
 
@@ -239,7 +284,7 @@ describe('menu data cache', () => {
     // 'kiosk-menus' is the tag only this kiosk-facing cache carries, so the
     // revalidation plugin can hard-expire it without touching public pages.
     expect(unstableCache).toHaveBeenCalledWith(expect.any(Function), ['menu-url-l-draft'], {
-      tags: ['menus', 'kiosk-menus', 'menu-l-draft'],
+      tags: ['kiosk-menus', 'menu-l-draft'],
       revalidate: 3600,
     })
   })

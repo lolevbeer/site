@@ -184,6 +184,7 @@ export async function getPublicBeerReviews(
     where: { beer: { equals: beerId } },
     depth: 0,
     limit: 100,
+    pagination: false,
     sort: '-reviewedAt',
     overrideAccess: false,
   })

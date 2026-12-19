@@ -3,7 +3,7 @@
 import { useMemo } from 'react'
 import { useMenuStream } from '@/lib/hooks/use-menu-stream'
 import { useClockBucket } from '@/lib/hooks/use-clock-bucket'
-import { FeaturedBeers, FeaturedCans } from '@/components/home/featured-menu'
+import { BoardMenu } from './board-menu'
 import { RealtimeIndicator } from '@/components/menu/realtime-indicator'
 import { TapListBanner } from '@/components/ui/tap-list-banner'
 import type { Menu } from '@/src/payload-types'
@@ -71,20 +71,9 @@ export function MenuBoard({
   // Apply CSS variables directly - bypasses .dark class for browser compatibility
   const themeVars = getThemeVars(theme)
 
-  // 'other' type renders like draft
-  const board =
-    displayMenu.type === 'cans' ? (
-      <FeaturedCans
-        menu={displayMenu}
-        animated
-        itemColors={itemColors}
-        labelVideos={displayMenu.animateCans ?? true}
-      />
-    ) : displayMenu.type === 'draft' || displayMenu.type === 'other' ? (
-      <FeaturedBeers menu={displayMenu} animated itemColors={itemColors} />
-    ) : null
-
-  if (!board) return null
+  if (displayMenu.type !== 'cans' && displayMenu.type !== 'draft' && displayMenu.type !== 'other') {
+    return null
+  }
 
   const location = displayMenu.location
   const locationSlug = typeof location === 'object' ? location?.slug : undefined
@@ -97,7 +86,15 @@ export function MenuBoard({
       style={themeVars}
     >
       {/* flex-1 box so the h-full board shrinks to make room for the portrait banner. */}
-      <div className="flex-1 min-h-0">{board}</div>
+      <div className="flex-1 min-h-0">
+        <BoardMenu
+          key={displayMenu.type}
+          menu={displayMenu}
+          animated
+          itemColors={itemColors}
+          labelVideos={displayMenu.type === 'cans' && (displayMenu.animateCans ?? true)}
+        />
+      </div>
       {locationSlug ? <TapListBanner locationSlug={locationSlug} /> : null}
       <RealtimeIndicator connected={realtime} pulseKey={pushCount} />
     </div>

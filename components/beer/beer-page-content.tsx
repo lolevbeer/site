@@ -2,17 +2,14 @@
  * Beer Page Content Component
  * Client component for interactive beer listing with inline filters.
  * Uses nuqs for URL-based filter persistence (shareable/bookmarkable).
- * A collapsed "All beers" list under the grid links every beer page, so beers
- * hidden by the default filter (not in cans) still have a crawlable link.
+ * The page renders the complete alphabetical index separately on the server.
  */
 
 'use client'
 
-import React, { Suspense, useMemo } from 'react'
-import Link from 'next/link'
+import React, { Suspense, useMemo, useState } from 'react'
 import { useQueryState, parseAsString } from 'nuqs'
-import { Beer } from '@/lib/types/beer'
-import { getBeerSlug } from '@/lib/utils/formatters'
+import type { BeerCatalogItem } from '@/lib/utils/beer-catalog'
 import { BeerCard } from '@/components/beer/beer-card'
 import { Button } from '@/components/ui/button'
 import {
@@ -38,14 +35,9 @@ import {
 
 import { AVAILABILITY_OPTIONS, DEFAULT_AVAILABILITY } from '@/lib/config/beer-filters'
 import { StaggerChildren, StaggerItem } from '@/components/motion'
-import { PageBreadcrumbs } from '@/components/ui/page-breadcrumbs'
-import { PageTransition } from '@/components/motion'
-import { HubIntro } from '@/components/ui/hub-intro'
 
 interface BeerPageContentProps {
-  beers: Beer[]
-  /** CMS intro paragraph shown under the heading. */
-  intro?: string
+  beers: BeerCatalogItem[]
 }
 
 interface BeerListingProps extends BeerPageContentProps {
@@ -61,19 +53,19 @@ interface BeerListingProps extends BeerPageContentProps {
 }
 
 const noop = () => {}
+const PAGE_SIZE = 24
 
 /**
  * Filter controls read the query string, which bails out of static rendering.
  * The catalog itself renders with the default filters so beer names are in
  * the HTML. The suspended child applies `?q=`, style, and availability.
  */
-export function BeerPageContent({ beers, intro }: BeerPageContentProps) {
+export function BeerPageContent({ beers }: BeerPageContentProps) {
   return (
     <Suspense
       fallback={
         <BeerListing
           beers={beers}
-          intro={intro}
           search=""
           availability={DEFAULT_AVAILABILITY}
           selectedType="all"
@@ -81,12 +73,12 @@ export function BeerPageContent({ beers, intro }: BeerPageContentProps) {
         />
       }
     >
-      <BeerPageFiltered beers={beers} intro={intro} />
+      <BeerPageFiltered beers={beers} />
     </Suspense>
   )
 }
 
-function BeerPageFiltered({ beers, intro }: BeerPageContentProps) {
+function BeerPageFiltered({ beers }: BeerPageContentProps) {
   const [search, setSearch] = useQueryState('q', { defaultValue: '' })
   const [availability, setAvailability] = useQueryState(
     'avail',
@@ -110,7 +102,6 @@ function BeerPageFiltered({ beers, intro }: BeerPageContentProps) {
   return (
     <BeerListing
       beers={beers}
-      intro={intro}
       search={search ?? ''}
       availability={availability}
       selectedType={selectedType ?? 'all'}
@@ -126,7 +117,6 @@ function BeerPageFiltered({ beers, intro }: BeerPageContentProps) {
 
 function BeerListing({
   beers,
-  intro,
   search,
   availability,
   selectedType,
@@ -138,6 +128,13 @@ function BeerListing({
   onClear = noop,
 }: BeerListingProps) {
   const { currentLocation } = useLocationContext()
+  const filterKey = JSON.stringify([search, availability, selectedType, selectedTag, currentLocation])
+  const [pagination, setPagination] = useState({ filterKey, limit: PAGE_SIZE })
+
+  // Reset before committing a changed filter, not in an effect after a stale grid paints.
+  if (pagination.filterKey !== filterKey) {
+    setPagination({ filterKey, limit: PAGE_SIZE })
+  }
 
   const beerTypes = useMemo(() => {
     const types = new Set<string>()
@@ -198,118 +195,95 @@ function BeerListing({
     return filtered
   }, [beers, search, selectedType, selectedTag, availability, currentLocation])
 
-  // 'en' pins the collation: server and browser defaults can differ, which
-  // would reorder this server-rendered list on hydration.
-  const beersByName = useMemo(
-    () => beers.slice().sort((a, b) => a.name.localeCompare(b.name, 'en')),
-    [beers],
-  )
+  const visibleBeers = filteredBeers.slice(0, pagination.limit)
+  const hasMoreBeers = visibleBeers.length < filteredBeers.length
 
   return (
-    <PageTransition>
-      <div className="container mx-auto px-4 py-8">
-        <PageBreadcrumbs className="mb-6" />
-
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold tracking-tight">Our Beers</h1>
-          <HubIntro text={intro} />
-          <p className="mt-3 text-muted-foreground text-balance">
-            Looking for cans or draft near you?{' '}
-            <Link
-              href="/beer-map"
-              prefetch={false}
-              className="text-primary font-medium hover:underline"
-            >
-              Find Our Beer on the map
-            </Link>
-            .
-          </p>
-        </div>
-
-        {/* Only search and location stay pinned: the whole filter stack covered
-            ~40% of a phone screen while scrolling (#335). Siblings, not nested,
-            because a sticky element stops sticking when its parent scrolls away. */}
-        <section
-          aria-label="Search and location"
-          className="sticky top-16 z-20 glass rounded-lg p-3 mb-3"
-        >
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="relative min-w-0 flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                type="search"
-                aria-label="Search beers"
-                placeholder="Search beers"
-                value={search}
-                onChange={(e) => onSearchChange(e.target.value)}
-                className="pl-9 pr-9"
-              />
-              {search && (
-                <button
-                  onClick={() => onSearchChange('')}
-                  className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  type="button"
-                  aria-label="Clear search"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
-            </div>
-
-            <LocationTabs className="w-full sm:w-auto" />
-          </div>
-        </section>
-
-        <section aria-label="Beer filters" className="px-3 mb-6">
-          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <SegmentedControl
-              aria-label="Filter by availability"
-              className="w-full sm:w-auto"
-              onValueChange={onAvailabilityChange}
-              options={AVAILABILITY_OPTIONS}
-              value={availability}
+    <>
+      {/* Only search and location stay pinned: the whole filter stack covered
+          ~40% of a phone screen while scrolling (#335). Siblings, not nested,
+          because a sticky element stops sticking when its parent scrolls away. */}
+      <section
+        aria-label="Search and location"
+        className="sticky top-16 z-20 glass rounded-lg p-3 mb-3"
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="search"
+              aria-label="Search beers"
+              placeholder="Search beers"
+              value={search}
+              onChange={(e) => onSearchChange(e.target.value)}
+              className="pl-9 pr-9"
             />
+            {search && (
+              <button
+                onClick={() => onSearchChange('')}
+                className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                type="button"
+                aria-label="Clear search"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
 
-            <Select value={selectedType} onValueChange={onTypeChange}>
-              <SelectTrigger aria-label="Filter by beer style" className="w-full sm:w-44">
-                <SelectValue placeholder="All Styles" />
+          <LocationTabs className="w-full sm:w-auto" />
+        </div>
+      </section>
+
+      <section aria-label="Beer filters" className="px-3 mb-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          <SegmentedControl
+            aria-label="Filter by availability"
+            className="w-full sm:w-auto"
+            onValueChange={onAvailabilityChange}
+            options={AVAILABILITY_OPTIONS}
+            value={availability}
+          />
+
+          <Select value={selectedType} onValueChange={onTypeChange}>
+            <SelectTrigger aria-label="Filter by beer style" className="w-full sm:w-44">
+              <SelectValue placeholder="All Styles" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Styles</SelectItem>
+              {beerTypes.map((type) => (
+                <SelectItem key={type} value={type}>
+                  {type}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {beerTags.length > 0 && (
+            <Select value={selectedTag} onValueChange={onTagChange}>
+              <SelectTrigger aria-label="Filter by beer series" className="w-full sm:w-44">
+                <SelectValue placeholder="All Series" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Styles</SelectItem>
-                {beerTypes.map((type) => (
-                  <SelectItem key={type} value={type}>
-                    {type}
+                <SelectItem value="all">All Series</SelectItem>
+                {beerTags.map((tag) => (
+                  <SelectItem key={tag} value={tag}>
+                    {tag}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
+          )}
+        </div>
+      </section>
 
-            {beerTags.length > 0 && (
-              <Select value={selectedTag} onValueChange={onTagChange}>
-                <SelectTrigger aria-label="Filter by beer series" className="w-full sm:w-44">
-                  <SelectValue placeholder="All Series" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Series</SelectItem>
-                  {beerTags.map((tag) => (
-                    <SelectItem key={tag} value={tag}>
-                      {tag}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          </div>
-        </section>
-
-        {/* Beer Grid - Full width */}
+      <div id="beer-catalog-grid">
         {filteredBeers.length > 0 ? (
           <StaggerChildren
             inView
             className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6"
           >
-            {filteredBeers.map((beer, index) => (
-              <StaggerItem key={`${beer.variant}-${index}`}>
+            {visibleBeers.map((beer) => (
+              <StaggerItem key={beer.variant}>
                 <BeerCard headingLevel="h2" beer={beer} variant="minimal" showLocation={false} />
               </StaggerItem>
             ))}
@@ -340,27 +314,29 @@ function BeerListing({
             )}
           </Empty>
         )}
-
-        {/* Every beer page, filters aside: the only crawlable link to most of them. */}
-        <details className="mt-12 text-center">
-          <summary className="cursor-pointer text-sm font-medium text-muted-foreground hover:text-foreground">
-            All beers ({beers.length})
-          </summary>
-          <ul className="mt-4 columns-2 sm:columns-3 lg:columns-4 gap-6 text-left text-sm">
-            {beersByName.map((beer) => (
-              <li key={beer.variant}>
-                <Link
-                  href={`/beer/${getBeerSlug(beer)}`}
-                  prefetch={false}
-                  className="inline-block py-1 text-muted-foreground hover:text-foreground hover:underline"
-                >
-                  {beer.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </details>
       </div>
-    </PageTransition>
+
+      <div className="mt-6 flex flex-col items-center gap-3">
+        <p
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          className="text-sm text-muted-foreground"
+        >
+          Showing {visibleBeers.length} of {filteredBeers.length} {filteredBeers.length === 1 ? 'beer' : 'beers'}
+        </p>
+        {filteredBeers.length > PAGE_SIZE && (
+          <Button
+            type="button"
+            variant="outline"
+            aria-controls="beer-catalog-grid"
+            disabled={!hasMoreBeers}
+            onClick={() => setPagination({ filterKey, limit: pagination.limit + PAGE_SIZE })}
+          >
+            {hasMoreBeers ? 'Load more beers' : 'All beers loaded'}
+          </Button>
+        )}
+      </div>
+    </>
   )
 }

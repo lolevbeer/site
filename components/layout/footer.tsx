@@ -3,7 +3,7 @@
 import React from 'react'
 import Link from 'next/link'
 import { SocialLinks } from './social-links'
-import { HandwrittenLolevLogo } from '@/components/icons'
+import logo from '@/components/icons/handwritten-lolev.svg'
 import { footerOnlyItems, navigationItems } from './navigation'
 import { ThemeSwitcher } from '@/components/ui/theme-switcher'
 
@@ -48,7 +48,12 @@ export function Footer({ taprooms }: FooterProps) {
               ))}
             </ul>
 
-            <HandwrittenLolevLogo className="py-12 w-48 text-muted-foreground" />
+            <div
+              role="img"
+              aria-label="Lolev Beer"
+              className="my-12 aspect-[95/23] w-48 bg-muted-foreground"
+              style={{ mask: `url("${logo.src}") center / contain no-repeat` }}
+            />
 
             <SocialLinks size="sm" className="mt-auto w-full" />
           </div>

@@ -12,7 +12,6 @@ const stream = vi.hoisted(() => ({ events: [] as BreweryEvent[] }))
 vi.mock('@/lib/hooks/use-events-stream', () => ({
   useEventsStream: () => ({ events: stream.events, locationName: 'Lawrenceville', theme: 'light' }),
 }))
-vi.mock('@/components/home/featured-menu', () => ({ FeaturedCans: () => null }))
 
 import { LiveEvents } from '@/components/events/live-events'
 

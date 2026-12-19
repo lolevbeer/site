@@ -24,6 +24,7 @@ export function TapListBanner({
     >
       <Link
         href={`/${locationSlug}`}
+        prefetch={false}
         className="inline-block py-2 text-base font-medium text-primary underline underline-offset-4"
       >
         {label}

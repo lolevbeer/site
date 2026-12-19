@@ -6,7 +6,8 @@
 'use client'
 
 import { useEffect, useSyncExternalStore } from 'react'
-import { motion, useReducedMotion, type Variants } from 'framer-motion'
+import { useReducedMotion, type Variants } from 'framer-motion'
+import * as m from 'framer-motion/m'
 import { cn } from '@/lib/utils'
 import { EASE_OUT_SMOOTH } from './constants'
 
@@ -119,7 +120,7 @@ export function BlurFade({
   const animateFromHidden = inView || appHydrated
 
   return (
-    <motion.div
+    <m.div
       className={cn(className)}
       initial={animateFromHidden ? 'hidden' : false}
       animate={inView ? undefined : 'visible'}
@@ -134,6 +135,6 @@ export function BlurFade({
       }}
     >
       {children}
-    </motion.div>
+    </m.div>
   )
 }

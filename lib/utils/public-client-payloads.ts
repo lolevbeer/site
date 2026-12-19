@@ -14,9 +14,8 @@
  * client component reads a new field, add it here too. The render-equality
  * tests in tests/int/public-client-payloads.int.spec.tsx compare full vs.
  * projected renders of FeaturedBeers, FeaturedCans and FoodPageClient, so a
- * missed field read by those fails there. The hero carousel and the #marketing
- * copy are reduced further: selectHeroBeers (below) and
- * lib/utils/marketing-copy.ts hand the client only the strings it renders.
+ * missed field read by those fails there. The hero carousel gets only
+ * the strings it renders; #marketing loads separately on demand.
  */
 import type { FoodVendorSchedule } from '@/lib/types/food'
 import type { Beer, Media, Menu } from '@/src/payload-types'
@@ -58,7 +57,7 @@ function toHomeImage(image: Beer['image']): Beer['image'] {
 
 /**
  * A beer with only the fields the homepage hero carousel, draft list and cans
- * grid read (see convertMenuItems in components/home/featured-menu.tsx). The
+ * grid read (see convertMenuItems in components/menu/menu-items.tsx). The
  * description, hops and sprite sheet are /m board fields the homepage omits.
  */
 export function toHomeBeer(beer: Beer): Beer {
@@ -122,21 +121,19 @@ export interface HeroBeer {
   imageUrl: string
 }
 
-/**
- * Beers that are on a cans menu and have a thumbnail, in `beers` order.
- * Selected on the server so the hero receives ~100 bytes per can instead of
- * every available beer plus every cans menu (which it only used for this).
- */
-export function selectHeroBeers(beers: Beer[], cansMenus: Menu[]): HeroBeer[] {
-  const cansIds = new Set<string>()
+/** Merge the selected cans menus across locations, newest recipe first. */
+export function selectHeroBeers(cansMenus: Menu[]): HeroBeer[] {
+  const beers = new Map<string, Beer>()
   for (const menu of cansMenus) {
     for (const item of menu.items ?? []) {
       const beer = extractBeerFromMenuItem(item)
-      if (beer?.id) cansIds.add(beer.id)
+      if (beer && !beer.hideFromSite) beers.set(beer.id, beer)
     }
   }
-  return beers.flatMap((beer) => {
-    const imageUrl = cansIds.has(beer.id) ? getBeerImageUrl(beer.image, beer.slug, 'thumbnail') : null
-    return imageUrl ? [{ id: beer.id, name: beer.name, slug: beer.slug, imageUrl }] : []
-  })
+  const hero: HeroBeer[] = []
+  for (const beer of [...beers.values()].sort((a, b) => (b.recipe ?? 0) - (a.recipe ?? 0))) {
+    const imageUrl = getBeerImageUrl(beer.image, beer.slug, 'thumbnail')
+    if (imageUrl) hero.push({ id: beer.id, name: beer.name, slug: beer.slug, imageUrl })
+  }
+  return hero
 }

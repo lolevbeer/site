@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { revalidateTag } from 'next/cache'
-import { CACHE_TAGS } from '@/lib/utils/cache'
+import { CACHE_TAGS, menuTag } from '@/lib/utils/cache'
 import { logger } from '@/lib/utils/logger'
 
 /**
@@ -26,10 +26,8 @@ export async function POST(request: NextRequest) {
     // Revalidate the menus cache tag
     revalidateTag(CACHE_TAGS.menus, 'max')
 
-    // Also revalidate specific menu path if provided
-    if (menuUrl) {
-      revalidateTag(`menu-${menuUrl}`, 'max')
-    }
+    const tag = typeof menuUrl === 'string' && menuUrl ? menuTag(menuUrl) : CACHE_TAGS.kioskMenus
+    revalidateTag(tag, { expire: 0 })
 
     return NextResponse.json({
       revalidated: true,

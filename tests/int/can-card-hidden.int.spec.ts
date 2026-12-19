@@ -8,6 +8,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, cleanup } from '@testing-library/react'
 import { createElement } from 'react'
 import { FeaturedCans } from '@/components/home/featured-menu'
+import { BoardMenu } from '@/components/menu/board-menu'
 import type { Menu } from '@/src/payload-types'
 
 // jsdom has no IntersectionObserver; ScrollReveal (framer-motion inView) needs one
@@ -70,7 +71,7 @@ describe('CanCard', () => {
   })
 
   it('fullscreen /m grid: hidden beer tile renders unlinked', () => {
-    const { container } = render(createElement(FeaturedCans, { menu: makeMenu() }))
+    const { container } = render(createElement(BoardMenu, { menu: makeMenu() }))
     expectVisibleLinkedHiddenUnlinked(container)
   })
 
@@ -83,7 +84,7 @@ describe('CanCard', () => {
   it('shows item promotions only on fullscreen menus', () => {
     const menu = makeMenu()
     const homepage = render(createElement(FeaturedCans, { menus: [menu] }))
-    const fullscreen = render(createElement(FeaturedCans, { menu }))
+    const fullscreen = render(createElement(BoardMenu, { menu }))
 
     expect(homepage.container.textContent).not.toContain(PROMOTION)
     expect(fullscreen.getByText(PROMOTION).classList.contains('bg-destructive')).toBe(true)

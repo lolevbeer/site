@@ -279,7 +279,7 @@ export function isTodayOrFuture(dateString: string, today: string): boolean {
   return dateKey(dateString) >= today
 }
 
-export function getBeerSlug(beer: Beer): string {
+export function getBeerSlug(beer: Pick<Beer, 'variant'>): string {
   return beer.variant.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 }
 

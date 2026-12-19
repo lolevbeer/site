@@ -59,7 +59,7 @@ vi.mock('@/components/events/live-events', () => ({ LiveEvents: () => null }))
 
 import { getActiveJobs, getJobBySlug } from '@/lib/jobs/payload'
 import FoodPage from '@/src/app/(frontend)/food/page'
-import { generateMetadata as eventsDisplayMetadata } from '@/src/app/(frontend)/e/[location]/page'
+import { generateMetadata as eventsDisplayMetadata } from '@/src/app/(kiosk)/e/[location]/page'
 
 beforeEach(() => {
   foodClient.mockClear()

@@ -14,7 +14,6 @@ import { getSiteSeo, siteDefaults } from '@/lib/utils/site-seo'
 import { getAllLocations } from '@/lib/utils/payload-api'
 import { buildPageMetadata } from '@/lib/seo/resolve-metadata'
 import { selectHeroBeers, toHomeMenu } from '@/lib/utils/public-client-payloads'
-import { buildMarketingCopy } from '@/lib/utils/marketing-copy'
 import type { Menu } from '@/src/payload-types'
 import { RichText } from '@/components/ui/rich-text'
 
@@ -86,7 +85,7 @@ export default async function Home(): Promise<React.ReactElement> {
   const homeCansMenusByLocation = projectMenus(data.cansMenusByLocation);
   const homeDraftMenus = Object.values(homeDraftMenusByLocation).filter((m): m is Menu => m !== null);
   const homeCansMenus = Object.values(homeCansMenusByLocation).filter((m): m is Menu => m !== null);
-  const heroBeers = selectHeroBeers(data.availableBeers, homeCansMenus);
+  const heroBeers = selectHeroBeers(homeCansMenus);
 
   return (
     <>
@@ -107,17 +106,7 @@ export default async function Home(): Promise<React.ReactElement> {
       ))}
 
       <PageTransition>
-        {/* Staff-only #marketing view; its text is built here so the client gets strings, not menus. */}
-        <MarketingText
-          copy={buildMarketingCopy({
-            locations: data.locations,
-            draftMenusByLocation: data.draftMenusByLocation,
-            cansMenusByLocation: data.cansMenusByLocation,
-            eventsByLocation: data.eventsMarketingByLocation,
-            foodByLocation: data.foodMarketingByLocation,
-            comingSoonBeers: data.comingSoonBeers,
-          })}
-        />
+        <MarketingText />
 
         <HomeContent
           heroBeers={heroBeers}

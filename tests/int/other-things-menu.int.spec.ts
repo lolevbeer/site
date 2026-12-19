@@ -1,18 +1,11 @@
 import { findPayloadField } from '../helpers/payload-fields'
 import { cleanup, render } from '@testing-library/react'
 import { createElement } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { FeaturedBeers } from '@/components/home/featured-menu'
+import { afterEach, describe, expect, it } from 'vitest'
+import { BoardMenu } from '@/components/menu/board-menu'
 import { Products } from '@/src/collections/Products'
 import type { Menu } from '@/src/payload-types'
 import { OTHER_MENU_CATEGORIES, type OtherMenuCategory } from '@/lib/config/other-menu'
-
-vi.mock('@/components/location/location-provider', () => ({
-  useLocationContext: () => ({ currentLocation: 'all' }),
-}))
-vi.mock('@/lib/hooks/use-auth', () => ({
-  useAuth: () => ({ isAuthenticated: false }),
-}))
 
 function product(name: string, options: string[] = [], category?: OtherMenuCategory, price = '8') {
   return {
@@ -42,7 +35,7 @@ function otherMenu(items: ReturnType<typeof product>[]): Menu {
 }
 
 function renderOtherThings(items: ReturnType<typeof product>[], itemColors?: string[]) {
-  const { container } = render(createElement(FeaturedBeers, { menu: otherMenu(items), itemColors }))
+  const { container } = render(createElement(BoardMenu, { menu: otherMenu(items), itemColors }))
   const board = container.querySelector('[data-other-things-board]')
   expect(board).not.toBeNull()
   return board as HTMLElement

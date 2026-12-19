@@ -41,7 +41,7 @@ vi.mock('@/lib/utils/payload-api', () => ({
 
 import { Locations } from '@/src/collections/Locations'
 import { findLocationBySlug } from '@/lib/config/locations'
-import EventsDisplayPage from '@/src/app/(frontend)/e/[location]/page'
+import EventsDisplayPage from '@/src/app/(kiosk)/e/[location]/page'
 import LocationPage, { generateMetadata } from '@/src/app/(frontend)/[location]/page'
 import { getDraftMenu } from '@/lib/utils/payload-api'
 import { generateUniqueSlug } from '@/src/collections/utils/generateUniqueSlug'

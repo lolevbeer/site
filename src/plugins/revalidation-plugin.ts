@@ -17,7 +17,7 @@ import { after } from 'next/server'
 import type { Config, Plugin, CollectionConfig, GlobalConfig, PayloadRequest } from 'payload'
 
 import { publishKioskInvalidate } from '@/lib/ably/publish'
-import { CACHE_TAGS } from '@/lib/utils/cache'
+import { CACHE_TAGS, menuTag } from '@/lib/utils/cache'
 import { isDraftOnlySave } from '@/src/utils/draft-save'
 
 // Collection to cache tags mapping
@@ -28,8 +28,7 @@ const COLLECTION_CACHE_MAP: Record<string, string[]> = {
   // menus that actually contain the beer. Caches that embed beer docs inside
   // menu queries subscribe to 'beers' directly (see lib/utils/payload-api.ts).
   beers: ['beers', 'coming-soon'],
-  'beer-reviews': ['beers'],
-  menus: ['menus', CACHE_TAGS.kioskMenus], // kioskMenus: see KIOSK_FRESH_TAGS
+  menus: [CACHE_TAGS.menus],
   events: ['events'],
   'recurring-events': ['events'],
   food: ['food'],
@@ -40,7 +39,7 @@ const COLLECTION_CACHE_MAP: Record<string, string[]> = {
   'recurring-food-schedules': ['recurring-food', 'food'],
   'recurring-food-exclusions': ['recurring-food', 'food'],
   products: ['products', 'menus', CACHE_TAGS.kioskMenus], // Products affect menu displays
-  'holiday-hours': ['holiday-hours', 'locations'],
+  'holiday-hours': [CACHE_TAGS.holidayHours],
   faqs: ['faqs'],
   jobs: ['jobs'],
   'job-applications': [],
@@ -62,7 +61,6 @@ const SITE_WIDE_GLOBALS = new Set(['site-seo'])
 // Paths to revalidate for each collection
 const COLLECTION_PATHS: Record<string, string[]> = {
   beers: ['/', '/beer'],
-  'beer-reviews': ['/', '/beer'],
   menus: ['/'],
   events: ['/', '/events'],
   'recurring-events': ['/', '/events'],
@@ -98,7 +96,6 @@ const COLLECTION_PATH_BUILDERS: Record<string, (doc: Record<string, unknown>) =>
       .filter((slug): slug is string => typeof slug === 'string' && slug.length > 0)
       .flatMap((slug) => [`/${slug}`, `/e/${slug}`])
   },
-  menus: (doc) => (doc.url ? [`/m/${doc.url}`] : []),
   jobs: (doc) => {
     const paths: string[] = []
     if (typeof doc.slug === 'string' && doc.slug) paths.push(`/jobs/${doc.slug}`)
@@ -117,8 +114,13 @@ const COLLECTION_BATCH_EXTRAS: Record<
   string,
   { tags?: string[]; paths?: Array<[string, 'page' | 'layout']> }
 > = {
+  // Individual reviews refresh their own beer in BeerReviews hooks.
+  'beer-reviews': {
+    tags: [CACHE_TAGS.beerReviews],
+    paths: [['/beer/[variant]', 'page']],
+  },
   beers: {
-    // getMenuByUrl reads 'menus' and 'kiosk-menus', not 'beers'; a batch skips
+    // getMenuByUrl reads 'kiosk-menus', not 'beers'; a batch skips
     // the per-menu tags Beers.afterChange would have expired.
     tags: ['menus', CACHE_TAGS.kioskMenus],
     // `/beer/[variant]` is a 3600s ISR route; invalidating the dynamic segment
@@ -185,13 +187,6 @@ async function publishKioskSignal(
   req?: PayloadRequest,
 ): Promise<void> {
   const scope = (key?: string) => (key ? [key] : undefined)
-  if (slug === 'menus') {
-    void publishKioskInvalidate({
-      kind: 'menu',
-      keys: scope(typeof doc?.url === 'string' ? doc.url : undefined),
-    })
-    return
-  }
   if (LOCATION_SCOPED_KIOSK_SLUGS.has(slug)) {
     // No doc or req (a whole-collection batch): nothing to resolve, refresh all.
     const location = doc && req ? await resolveLocationSlug(doc, req) : undefined
@@ -206,8 +201,36 @@ async function publishKioskSignal(
   if (slug === 'locations') void publishKioskInvalidate({ kind: 'events' })
 }
 
-function invalidateCollection(slug: string, doc?: Record<string, unknown>): void {
+function invalidateCollection(
+  slug: string,
+  doc?: Record<string, unknown>,
+  previousDoc?: Record<string, unknown>,
+): void {
   ;(COLLECTION_CACHE_MAP[slug] || []).forEach(revalidateCollectionTag)
+  if (slug === 'menus') {
+    // Website lists share 'menus'. Poll responses subscribe only to their URL
+    // and the kiosk fallback. A rename must also retire the old board.
+    const url = doc?.url
+    const old = previousDoc?.url
+    if (
+      typeof url === 'string' &&
+      url &&
+      previousDoc?._status !== 'draft' &&
+      doc?._status !== 'draft'
+    ) {
+      const keys = typeof old === 'string' && old && old !== url ? [old, url] : [url]
+      for (const key of keys) {
+        revalidateTag(menuTag(key), { expire: 0 })
+        revalidatePath(`/m/${key}`)
+      }
+      void publishKioskInvalidate({ kind: 'menu', keys })
+    } else {
+      // A batch or draft may not identify the last published URL.
+      if (typeof url === 'string' && url) revalidatePath(`/m/${url}`)
+      revalidateCollectionTag(CACHE_TAGS.kioskMenus)
+      void publishKioskInvalidate({ kind: 'menu' })
+    }
+  }
   ;(COLLECTION_PATHS[slug] || []).forEach((path) => revalidatePath(path))
   ;(COLLECTION_LAYOUT_PATHS[slug] || []).forEach((path) => revalidatePath(path, 'layout'))
   if (doc) {
@@ -218,7 +241,7 @@ function invalidateCollection(slug: string, doc?: Record<string, unknown>): void
   }
 }
 
-// Tags the kiosk stream responses carry, hard-expired so a cached read after a
+// Tags for displays and moderated content, hard-expired so a cached read after a
 // save is fresh rather than stale-while-revalidate. The expiry is queued, not
 // awaited, so the Ably push can still beat it: menu displays therefore refetch
 // on a push from their uncached /fresh endpoints. 'menus' and
@@ -227,16 +250,15 @@ function invalidateCollection(slug: string, doc?: Record<string, unknown>): void
 // (CACHE_TAGS.kioskMenus exists to avoid that for menus).
 // 'events' is shared with public events pages too; that cost is accepted because
 // event saves are rare and the events stream has no kiosk-only tag yet.
-const KIOSK_FRESH_TAGS = new Set<string>([
+const FRESH_TAGS = new Set<string>([
   CACHE_TAGS.kioskMenus,
   CACHE_TAGS.events,
   CACHE_TAGS.comingSoon,
+  CACHE_TAGS.beerReviews,
 ])
 
 function revalidateCollectionTag(tag: string): void {
-  // Kiosk caches return fresh data on the first read after a save, rather than
-  // stale data followed by a background refresh.
-  revalidateTag(tag, KIOSK_FRESH_TAGS.has(tag) ? { expire: 0 } : 'max')
+  revalidateTag(tag, FRESH_TAGS.has(tag) ? { expire: 0 } : 'max')
 }
 
 /**
@@ -292,10 +314,12 @@ export function revalidateForCollectionAfterResponse(slug: string, shouldRun: ()
 function createCollectionAfterChangeHook(slug: string) {
   return async ({
     doc,
+    previousDoc,
     req,
     context,
   }: {
     doc: Record<string, unknown>
+    previousDoc?: Record<string, unknown>
     req?: PayloadRequest
     context?: Record<string, unknown>
   }) => {
@@ -310,7 +334,7 @@ function createCollectionAfterChangeHook(slug: string) {
       void publishKioskInvalidate({ kind: 'menu' })
       return doc
     }
-    invalidateCollection(slug, doc)
+    invalidateCollection(slug, doc, previousDoc)
     // Optional Ably push so kiosk TVs poll immediately. No-op when ABLY_API_KEY
     // is unset. May do one location lookup to scope the push; never fails the
     // CMS write.

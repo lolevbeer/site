@@ -4,7 +4,8 @@ import React from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { motion, AnimatePresence } from 'framer-motion'
+import { AnimatePresence } from 'framer-motion'
+import * as m from 'framer-motion/m'
 import { cn } from '@/lib/utils'
 import { SocialLinks } from './social-links'
 import { isNavItemActive, navigationItems } from './navigation'
@@ -33,7 +34,7 @@ export function MobileMenu({ isOpen, onClose, isScrolled = false }: MobileMenuPr
       {isOpen && (
         <Dialog.Portal forceMount>
           <Dialog.Overlay asChild forceMount>
-            <motion.div
+            <m.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -57,7 +58,7 @@ export function MobileMenu({ isOpen, onClose, isScrolled = false }: MobileMenuPr
               }
             }}
           >
-            <motion.div
+            <m.div
               initial={{ x: '100%', filter: 'blur(4px)' }}
               animate={{ x: 0, filter: 'blur(0px)' }}
               exit={{ x: '100%', filter: 'blur(4px)' }}
@@ -87,7 +88,7 @@ export function MobileMenu({ isOpen, onClose, isScrolled = false }: MobileMenuPr
                   {navigationItems.map((item, index) => {
                     const isActive = isNavItemActive(pathname, item.href)
                     return (
-                      <motion.div
+                      <m.div
                         key={item.href}
                         initial={{ opacity: 0, y: 16 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -111,13 +112,13 @@ export function MobileMenu({ isOpen, onClose, isScrolled = false }: MobileMenuPr
                         >
                           {item.label}
                         </Link>
-                      </motion.div>
+                      </m.div>
                     )
                   })}
                 </nav>
 
                 {/* Footer with social links */}
-                <motion.div
+                <m.div
                   initial={{ opacity: 0, y: 16 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{
@@ -131,9 +132,9 @@ export function MobileMenu({ isOpen, onClose, isScrolled = false }: MobileMenuPr
                   <div className="flex justify-center">
                     <SocialLinks size="sm" />
                   </div>
-                </motion.div>
+                </m.div>
               </div>
-            </motion.div>
+            </m.div>
           </Dialog.Content>
         </Dialog.Portal>
       )}

@@ -7,7 +7,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { BeerCard } from '@/components/beer/beer-card'
-import { GlassType, type Beer } from '@/lib/types/beer'
 
 const imageProps = vi.hoisted(() => ({ sizes: '' }))
 vi.mock('@/components/location/location-provider', () => ({
@@ -29,11 +28,9 @@ const beer = {
   name: 'Lupula',
   type: 'Hazy IPA',
   abv: 7,
-  glass: GlassType.PINT,
-  description: '',
-  pricing: {},
+  image: false,
   availability: {},
-} as Beer
+}
 
 it('shows style and ABV, with the tile as its only link', () => {
   render(<BeerCard beer={beer} variant="minimal" />)

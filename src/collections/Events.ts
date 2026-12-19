@@ -10,6 +10,7 @@ import {
 
 export const Events: CollectionConfig = {
   slug: 'events',
+  indexes: [{ fields: ['location', 'visibility', 'date'] }],
   // Admin deletes go to the trash and can be restored (#368).
   trash: true,
   access: {

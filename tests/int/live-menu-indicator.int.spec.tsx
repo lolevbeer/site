@@ -21,10 +21,9 @@ vi.mock('@/lib/hooks/use-menu-stream', () => ({
     menu: stream.value.menu === undefined ? initialMenu : stream.value.menu,
   }),
 }))
-vi.mock('@/components/home/featured-menu', () => ({
-  FeaturedBeers: () => <div data-testid="featured-beers" />,
-  FeaturedCans: ({ labelVideos }: { labelVideos?: boolean }) => (
-    <div data-testid="featured-cans" data-label-videos={String(labelVideos)} />
+vi.mock('@/components/menu/board-menu', () => ({
+  BoardMenu: ({ menu, labelVideos }: { menu: Menu; labelVideos?: boolean }) => (
+    <div data-testid={menu.type} data-label-videos={String(labelVideos)} />
   ),
 }))
 
@@ -45,20 +44,11 @@ describe('LiveMenu boards', () => {
     expect(container.innerHTML).toBe('')
   })
 
-  it.each([
-    ['draft', 'featured-beers'],
-    ['other', 'featured-beers'],
-    ['cans', 'featured-cans'],
-  ])('renders the %s menu with the %s board', (type, testId) => {
-    render(<LiveMenu menuUrl="l-draft" initialMenu={menu(type)} />)
-    expect(screen.getByTestId(testId)).toBeTruthy()
-  })
-
   it('passes animateCans through to the cans labels, defaulting to on', () => {
     const { rerender } = render(<LiveMenu menuUrl="c" initialMenu={menu('cans')} />)
-    expect(screen.getByTestId('featured-cans').getAttribute('data-label-videos')).toBe('true')
+    expect(screen.getByTestId('cans').getAttribute('data-label-videos')).toBe('true')
     rerender(<LiveMenu menuUrl="c" initialMenu={menu('cans', { animateCans: false })} />)
-    expect(screen.getByTestId('featured-cans').getAttribute('data-label-videos')).toBe('false')
+    expect(screen.getByTestId('cans').getAttribute('data-label-videos')).toBe('false')
   })
 
   it('renders nothing for an unknown menu type, even when connected', () => {
@@ -77,7 +67,7 @@ describe('LiveMenu theme frame', () => {
   ] as const)('%s board frame sets --color-highlight %s', (theme, color) => {
     stream.value = { ...stream.value, theme }
     render(<LiveMenu menuUrl="l-draft" initialMenu={menu('draft')} />)
-    const frame = screen.getByTestId('featured-beers').closest<HTMLElement>('.h-dvh')!
+    const frame = screen.getByTestId('draft').closest<HTMLElement>('.h-dvh')!
     expect(frame.style.getPropertyValue('--color-highlight')).toBe(color)
   })
 })
@@ -94,7 +84,7 @@ describe('LiveMenu realtime indicator', () => {
       stream.value = { ...stream.value, realtime: true }
       render(<LiveMenu menuUrl="l-draft" initialMenu={menu(type)} />)
       const bolt = screen.getByRole('img', { name: 'Live updates connected' })
-      const board = screen.getByTestId(type === 'cans' ? 'featured-cans' : 'featured-beers')
+      const board = screen.getByTestId(type)
       // Same frame as the board, so it inherits the theme's CSS variables.
       expect(bolt.parentElement).toBe(board.closest('.h-dvh'))
       // Hidden on phones, where the tap-list banner sits in that corner.

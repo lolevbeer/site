@@ -5,7 +5,8 @@
 'use client';
 
 import { useRef } from 'react';
-import { motion, useInView, useReducedMotion } from 'framer-motion';
+import { useInView, useReducedMotion } from 'framer-motion';
+import * as m from 'framer-motion/m';
 import { cn } from '@/lib/utils';
 import { EASE_OUT_SMOOTH } from './constants';
 
@@ -62,7 +63,7 @@ export function StaggerChildren({
   const animateState = inView && !isInView ? 'hidden' : 'visible';
 
   return (
-    <motion.div
+    <m.div
       ref={inView ? ref : undefined}
       className={cn(className)}
       initial="hidden"
@@ -71,7 +72,7 @@ export function StaggerChildren({
       variants={containerVariants}
     >
       {children}
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -89,8 +90,8 @@ export function StaggerItem({
   }
 
   return (
-    <motion.div className={cn(className)} variants={itemVariants}>
+    <m.div className={cn(className)} variants={itemVariants}>
       {children}
-    </motion.div>
+    </m.div>
   );
 }

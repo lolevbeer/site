@@ -7,6 +7,7 @@ import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FeaturedBeers, FeaturedCans } from '@/components/home/featured-menu'
+import { BoardMenu } from '@/components/menu/board-menu'
 import { MS_PER_DAY } from '@/lib/utils/date'
 import type { Menu } from '@/src/payload-types'
 
@@ -73,7 +74,7 @@ afterEach(() => {
 
 describe('Fullscreen draft menu row sizing', () => {
   it('uses two separate header bars and distributes natural-height rows', () => {
-    const { container } = render(createElement(FeaturedBeers, { menu: makeDraftMenu() }))
+    const { container } = render(createElement(BoardMenu, { menu: makeDraftMenu() }))
     const columns = Array.from(container.querySelectorAll('[role="list"]'))
     const boardGrid = columns[0]?.parentElement
     const headerBar = boardGrid?.previousElementSibling as HTMLElement | null
@@ -115,7 +116,7 @@ describe('Fullscreen draft menu row sizing', () => {
 
   it('shows no ABV for a beer without one, on the board and on can cards', () => {
     const { container } = render(
-      createElement(FeaturedBeers, { menu: makeDraftMenu([beerItem('no-abv', { abv: null })]) }),
+      createElement(BoardMenu, { menu: makeDraftMenu([beerItem('no-abv', { abv: null })]) }),
     )
     expect(rowFor(container, 'no-abv').textContent).not.toMatch(/(^|[^.\d])0%/)
     cleanup()
@@ -146,7 +147,7 @@ describe('menu "Just Released" badge', () => {
       beerItem('Old Stout', { createdAt: createdDaysAgo(90), justReleased: true }),
     ])
 
-    const { container } = render(createElement(FeaturedBeers, { menu }))
+    const { container } = render(createElement(BoardMenu, { menu }))
 
     expect(rowFor(container, 'Fresh Pale').textContent).toContain('Just Released')
     expect(rowFor(container, 'Old Stout').textContent).not.toContain('Just Released')
@@ -155,7 +156,7 @@ describe('menu "Just Released" badge', () => {
   it('leaves the time-based badge out of server HTML, so hydration always matches', () => {
     const menu = makeDraftMenu([beerItem('Fresh Pale', { createdAt: createdDaysAgo(2) })])
 
-    expect(renderToString(createElement(FeaturedBeers, { menu }))).not.toContain('Just Released')
+    expect(renderToString(createElement(BoardMenu, { menu }))).not.toContain('Just Released')
   })
 
   it('drops the badge on a display left running past the 7-day mark', () => {
@@ -165,7 +166,7 @@ describe('menu "Just Released" badge', () => {
     vi.setSystemTime(Date.parse('2026-09-27T12:00:00.000Z'))
     const menu = makeDraftMenu([beerItem('Almost Week', { createdAt: createdDaysAgo(6.95) })])
 
-    const { container } = render(createElement(FeaturedBeers, { menu }))
+    const { container } = render(createElement(BoardMenu, { menu }))
     expect(rowFor(container, 'Almost Week').textContent).toContain('Just Released')
 
     act(() => {

@@ -11,8 +11,9 @@
  */
 import { describe, it, expect, afterEach } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { render, cleanup } from '@testing-library/react'
+import { render, cleanup, waitFor } from '@testing-library/react'
 import { BlurFade, PageTransition } from '@/components/motion'
+import { MotionProvider } from '@/components/motion/motion-provider'
 import {
   __resetBlurFadeHydrationForTests,
   MotionHydrationSentinel,
@@ -73,6 +74,20 @@ describe('BlurFade hydration-flag propagation across mounts', () => {
     const { container } = render(<BlurFade><h1>B</h1></BlurFade>)
 
     expect(container.innerHTML).toMatch(/opacity:\s*0\b/)
+  })
+
+  it('reveals a client-navigation entrance after the lazy animation features load', async () => {
+    render(<MotionHydrationSentinel />)
+
+    const { container } = render(
+      <MotionProvider>
+        <BlurFade duration={0}><h1>Destination</h1></BlurFade>
+      </MotionProvider>,
+    )
+
+    await waitFor(() => {
+      expect(container.firstElementChild?.getAttribute('style')).toMatch(/opacity:\s*1\b/)
+    })
   })
 
   it('without the sentinel, a BlurFade mount does not flip the flag for later mounts', () => {

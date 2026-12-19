@@ -57,7 +57,9 @@ vi.mock('@/components/ui/carousel', () => {
 
 afterEach(cleanup)
 
-const bytes = (value: unknown) => JSON.stringify(value).length
+// Raw UTF-8 bytes before compression. Absolute budgets catch growth even
+// when both the source docs and their projections grow at the same rate.
+const bytes = (value: unknown) => Buffer.byteLength(JSON.stringify(value))
 
 /** A Media doc shaped like a Vercel Blob upload with all three derivatives. */
 function media(name: string): Media {
@@ -204,27 +206,20 @@ describe('homepage menu projection', () => {
 
   it('selects the hero cans on the server, identically from projected docs', () => {
     const beers = ['alpha', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot'].map(beer)
-    const full = selectHeroBeers(beers, [menu('cans')])
-    expect(full.map((b) => b.slug)).toEqual([
-      'alpha',
-      'bravo',
-      'charlie',
-      'delta',
-      'echo',
-      'foxtrot',
-    ])
-    expect(full[0].imageUrl).toContain('alpha-thumbnail.png')
-    expect(selectHeroBeers(beers.map(toHomeBeer), [toHomeMenu(menu('cans'))])).toEqual(full)
-    // A beer that is not on a cans menu is left out.
-    expect(selectHeroBeers([...beers, beer('golf', 6)], [menu('cans')])).toEqual(full)
+    const full = selectHeroBeers([menu('cans'), menu('cans')])
+    // Duplicate locations collapse, hidden delta is skipped, highest recipe wins.
+    expect(full.map((b) => b.slug)).toEqual(['foxtrot', 'echo', 'charlie', 'bravo', 'alpha'])
+    expect(full[0].imageUrl).toContain('foxtrot-thumbnail.png')
+    expect(selectHeroBeers([toHomeMenu(menu('cans'))])).toEqual(full)
     expect(bytes(full)).toBeLessThan(bytes(beers) / 20)
+    expect(bytes(full)).toBeLessThan(768)
 
     const html = render(createElement(HeroSection, { beers: full })).container.innerHTML
-    expect(html).toContain('alpha-thumbnail.png')
-    expect(html).toContain('Beer alpha beer can')
+    expect(html).toContain('foxtrot-thumbnail.png')
+    expect(html).toContain('Beer foxtrot beer can')
   })
 
-  it('builds the #marketing copy on the server as a few KB of text', () => {
+  it('loads server-built copy only when #marketing opens', async () => {
     const comingSoon: NonNullable<ComingSoon['beers']> = [
       { id: 'cs-1', beer: beer('golf', 0), style: null },
       {
@@ -259,12 +254,22 @@ describe('homepage menu projection', () => {
     ])
     expect(bytes(copy)).toBeLessThan(bytes(input) / 20)
 
-    window.location.hash = '#marketing'
-    const html = render(createElement(MarketingText, { copy })).container.innerHTML
-    window.location.hash = ''
-    expect(html).toContain('Beer alpha • Hazy IPA • 6.5%')
-    expect(html).toContain('Beer golf')
-    expect(html).toContain('Pilsner')
+    const fetchCopy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(copy))
+    try {
+      render(<MarketingText />)
+      expect(fetchCopy).not.toHaveBeenCalled()
+      window.location.hash = '#marketing'
+      fireEvent(window, new HashChangeEvent('hashchange'))
+      expect(await screen.findByText('Beer golf')).toBeTruthy()
+      expect(screen.getByText('Pilsner')).toBeTruthy()
+      expect(screen.getAllByText('Beer alpha • Hazy IPA • 6.5%')).toHaveLength(2)
+      window.location.hash = ''
+      fireEvent(window, new HashChangeEvent('hashchange'))
+      expect(screen.queryByText('Beer golf')).toBeNull()
+    } finally {
+      window.location.hash = ''
+      fetchCopy.mockRestore()
+    }
   })
 
   it('tolerates a menu with a null location and a beer with a null style', () => {
@@ -309,6 +314,7 @@ describe('homepage menu projection', () => {
     const full = [menu('draft'), menu('cans')]
     const projected = full.map(toHomeMenu)
     console.info(`[R34] homepage menus: ${bytes(full)} B -> ${bytes(projected)} B`)
+    expect(bytes(projected)).toBeLessThan(11 * 1024)
     expect(bytes(projected)).toBeLessThan(bytes(full) / 3)
   })
 })
@@ -375,6 +381,7 @@ describe('/food client projection', () => {
     expect(projected.textContent).toContain('Vendor 3')
     expect(projected.textContent).not.toContain('Vendor 0')
     console.info(`[R34] /food schedules: ${bytes(schedules)} B -> ${bytes(projectedSchedules)} B`)
+    expect(bytes(projectedSchedules)).toBeLessThan(8 * 1024)
     expect(bytes(projectedSchedules)).toBeLessThan(bytes(schedules) * 0.7)
   })
 })

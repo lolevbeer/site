@@ -36,7 +36,6 @@ vi.mock('@/src/payload.config', () => ({ default: {} }))
 import {
   getAllBeersFromPayload,
   getAllLocations,
-  getAvailableBeersFromMenus,
   getUpcomingEventsFromPayload,
   getComingSoonBeers,
 } from '@/lib/utils/payload-api'
@@ -57,11 +56,6 @@ describe('ISR fetchers propagate transient errors (do not cache empty)', () => {
   it('getAllLocations rejects (cascade root — empty here empties the whole homepage)', async () => {
     find.mockRejectedValue(TRANSIENT)
     await expect(getAllLocations()).rejects.toThrow(/transient/)
-  })
-
-  it('getAvailableBeersFromMenus rejects instead of returning []', async () => {
-    find.mockRejectedValue(TRANSIENT)
-    await expect(getAvailableBeersFromMenus()).rejects.toThrow(/transient/)
   })
 
   it('getUpcomingEventsFromPayload rejects instead of returning []', async () => {

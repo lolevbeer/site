@@ -21,7 +21,7 @@
  */
 
 import { cache } from 'react'
-import { getPayload, type Where } from 'payload'
+import { getPayload, type Payload, type Where } from 'payload'
 import config from '@/src/payload.config'
 import { unstable_cache } from 'next/cache'
 import {
@@ -47,7 +47,7 @@ export type PayloadMenu = Menu
 import type { LocationSlug } from '@/lib/types/location'
 import { BreweryEvent, EventType, EventStatus } from '@/lib/types/event'
 import { logger } from '@/lib/utils/logger'
-import { CACHE_TAGS } from '@/lib/utils/cache'
+import { CACHE_TAGS, menuTag, reviewTag } from '@/lib/utils/cache'
 import { extractBeerFromMenuItem } from './menu-item-utils'
 import { getMediaUrl } from './media-utils'
 import { getTodayEST } from './date'
@@ -56,26 +56,22 @@ import { formatAddress } from './formatters'
 import { expandRecurringEvents, mergeScheduledEvents } from '@/src/utils/recurring-events'
 
 /**
- * Resolve a location slug to its document.
- *
- * Shared by the per-location fetchers below: they all start by turning a slug
- * into a location id, and all treat "not found" as a valid (cacheable) empty
- * result rather than an error. Returns `undefined` when no location matches.
+ * On a cold page render, menus, events and both food readers share one
+ * lookup per taproom. Only IDs and display names are needed, never nested
+ * menus, images or the full weekly schedule.
  */
-const findLocationBySlug = async (
-  payload: Awaited<ReturnType<typeof getPayload>>,
-  locationSlug: string,
-  depth?: number,
-) => {
+const findLocationBySlug = cache(async (payload: Payload, locationSlug: string) => {
   const result = await payload.find({
     collection: 'locations',
     overrideAccess: false,
     where: { slug: { equals: locationSlug } },
     limit: 1,
-    depth,
+    pagination: false,
+    depth: 0,
+    select: { active: true, slug: true, name: true, draftMenu: true, cansMenu: true },
   })
   return result.docs[0]
-}
+})
 
 /**
  * Catalog / sitemap / RSS / llms.txt beer fields. Next.js `unstable_cache`
@@ -136,6 +132,7 @@ export const getAllBeersFromPayload = async (): Promise<CatalogBeer[]> => {
           collection: 'beers',
           overrideAccess: false,
           limit: 1000,
+          pagination: false,
           where: {
             hideFromSite: {
               not_equals: true,
@@ -180,6 +177,7 @@ export const getBeerBySlug = cache(async (slug: string): Promise<PayloadBeer | n
           },
         },
         limit: 1,
+        pagination: false,
         depth: 2,
         // Reviews are loaded via getPublicBeerReviews below; the join would
         // duplicate them in the unstable_cache entry.
@@ -199,7 +197,7 @@ export const getBeerBySlug = cache(async (slug: string): Promise<PayloadBeer | n
       return { ...beer, positiveReviews: reviews }
     },
     [`beer-${slug}`],
-    { tags: [CACHE_TAGS.beers], revalidate: 3600 },
+    { tags: [CACHE_TAGS.beers, CACHE_TAGS.beerReviews, reviewTag(slug)], revalidate: 3600 },
   )()
 })
 
@@ -244,6 +242,7 @@ export const getMenusByLocation = async (locationSlug: string): Promise<PayloadM
           depth: 3, // Include location, beers, and beer relations (style, image)
           populate: CATALOG_MENU_POPULATE,
           limit: 100,
+          pagination: false,
         })
 
         return menusResult.docs
@@ -262,17 +261,6 @@ export const getMenusByLocation = async (locationSlug: string): Promise<PayloadM
 type WebsiteMenuType = 'draft' | 'cans'
 
 /**
- * Location lookup for the website menu selections. Depth 0: only the selected
- * menu ids are needed, not the populated menus. React `cache()` lets the draft
- * and cans getters of one render share it, which unstable_cache alone would run
- * twice on concurrent cold misses.
- */
-const findLocationForMenus = cache(async (locationSlug: string) => {
-  const payload = await getPayload({ config })
-  return findLocationBySlug(payload, locationSlug, 0)
-})
-
-/**
  * Resolve the explicit website menu selection, never the first menu of a type.
  * One cache entry per type, so a caller that wants one menu (e/[location] wants
  * cans) never fetches or stores the other.
@@ -283,11 +271,11 @@ async function getLocationMenu(
 ): Promise<PayloadMenu | null> {
   return unstable_cache(
     async () => {
-      const location = await findLocationForMenus(locationSlug)
+      const payload = await getPayload({ config })
+      const location = await findLocationBySlug(payload, locationSlug)
       const selected = location?.[`${type}Menu`]
       if (!location || !selected) return null
 
-      const payload = await getPayload({ config })
       const result = await payload.find({
         collection: 'menus',
         overrideAccess: false,
@@ -300,6 +288,7 @@ async function getLocationMenu(
         depth: 3,
         populate: CATALOG_MENU_POPULATE,
         limit: 1,
+        pagination: false,
       })
       return result.docs[0] ?? null
     },
@@ -337,7 +326,7 @@ export async function getCansMenu(locationSlug: string): Promise<PayloadMenu | n
  * every /m page render and in the /api/menu-stream response the displays poll
  * (10s after a change, 30s when idle), so populated Beer/Product/Media docs
  * carry only what the displays render — derived from convertMenuItems
- * (components/home/featured-menu.tsx) and the poll route's updatedAt timestamp
+ * (components/menu/menu-items.tsx) and the poll route's updatedAt timestamp
  * check. Notably excluded: positiveReviews (unbounded review array), the
  * untappd/upc admin fields, and the labelBase/labelMetalness/labelTextures
  * generator uploads.
@@ -387,7 +376,7 @@ const MENU_POPULATE = {
   // adds them whenever `url` is selected; listed so a trimmed select keeps them.
   media: { url: true, variants: true, filename: true, prefix: true, _objectKey: true },
   // linesLastCleaned drives the "Draft lines cleaned N days ago" line on the
-  // /m draft displays (formatLinesCleanedDate in featured-menu.tsx).
+  // /m draft displays (formatLinesCleanedDate in board-menu.tsx).
   locations: { slug: true, name: true, linesLastCleaned: true, updatedAt: true },
 } as const
 
@@ -432,6 +421,7 @@ async function findMenuByUrl(url: string): Promise<PayloadMenu | null> {
     depth: 3, // Include location, beers, and beer relations (style, image)
     populate: MENU_POPULATE,
     limit: 1,
+    pagination: false,
   })
 
   return result.docs[0] || null
@@ -439,7 +429,7 @@ async function findMenuByUrl(url: string): Promise<PayloadMenu | null> {
 
 /**
  * Get menu by URL slug (e.g., 'lawrenceville-draft', 'zelienople-cans')
- * Cached until the 'menus' tag, this menu's own `menu-${url}` tag, or the
+ * Cached until this menu's own `menu-${url}` tag or the
  * kiosk-only 'kiosk-menus' tag is invalidated. Only the cached
  * /api/menu-stream/[url] route reads this.
  */
@@ -454,7 +444,7 @@ export const getMenuByUrl = async (url: string): Promise<PayloadMenu | null> => 
       // explains 'kiosk-menus'. Edits reach this cache through those tags, so
       // the time-based fallback can be long.
       {
-        tags: [CACHE_TAGS.menus, CACHE_TAGS.kioskMenus, `menu-${url}`],
+        tags: [CACHE_TAGS.kioskMenus, menuTag(url)],
         revalidate: 3600, // 1 hour fallback
       },
     )()
@@ -613,68 +603,6 @@ export function extractVendorInfo(
   }
 }
 
-// getBeerImageUrl moved to formatters.ts for client-side compatibility
-
-/**
- * Get available beers from all location menus
- * Returns unique beers that appear on any published menu
- * Cached until 'menus' or 'beers' tags are invalidated
- */
-export const getAvailableBeersFromMenus = async (): Promise<PayloadBeer[]> => {
-  try {
-    return await unstable_cache(
-      async (): Promise<PayloadBeer[]> => {
-        const payload = await getPayload({ config })
-
-        // Get all published menus from all locations
-        const menusResult = await payload.find({
-          collection: 'menus',
-          overrideAccess: false,
-          where: {
-            _status: {
-              equals: 'published',
-            },
-          },
-          depth: 3, // Include location, beers, and beer relations (style, image)
-          populate: CATALOG_MENU_POPULATE,
-          limit: 1000,
-        })
-
-        // Extract unique beers from all menus
-        const beerMap = new Map<string, PayloadBeer>()
-
-        for (const menu of menusResult.docs) {
-          if (!menu.items) continue
-
-          for (const item of menu.items) {
-            const beer = extractBeerFromMenuItem(item)
-            if (!beer) continue
-
-            // Skip beers that are hidden from site
-            if (beer.hideFromSite) continue
-
-            // Add to map (using ID as key to deduplicate)
-            if (!beerMap.has(beer.id)) {
-              beerMap.set(beer.id, beer)
-            }
-          }
-        }
-
-        // Convert to array and sort by recipe (descending - newest first)
-        const beers = Array.from(beerMap.values())
-        beers.sort((a, b) => (b.recipe || 0) - (a.recipe || 0))
-
-        return beers
-      },
-      ['available-beers-from-menus'],
-      { tags: [CACHE_TAGS.menus, CACHE_TAGS.beers], revalidate: 3600 },
-    )()
-  } catch (error) {
-    logger.error('Error fetching available beers from menus', error)
-    throw error
-  }
-}
-
 /**
  * Get Coming Soon beers from Payload global
  * Cached until 'coming-soon' tag is invalidated
@@ -785,6 +713,18 @@ export const getWeeklyHoursWithHolidays = cache(
               },
             },
             limit: 1,
+            pagination: false,
+            depth: 0,
+            select: {
+              timezone: true,
+              monday: true,
+              tuesday: true,
+              wednesday: true,
+              thursday: true,
+              friday: true,
+              saturday: true,
+              sunday: true,
+            },
           })
 
           const location = locationResult.docs[0]
@@ -823,6 +763,7 @@ export const getWeeklyHoursWithHolidays = cache(
               ],
             },
             limit: 7,
+            pagination: false,
             depth: 0,
           })
 
@@ -938,7 +879,7 @@ function eventWindow(): { from: string; through: string; years: number[] } {
 }
 
 async function findUpcomingPublicEvents(
-  payload: Awaited<ReturnType<typeof getPayload>>,
+  payload: Payload,
   limit: number,
   locationId?: string,
 ): Promise<PayloadEvent[]> {
@@ -957,6 +898,7 @@ async function findUpcomingPublicEvents(
       },
       sort: 'date',
       limit,
+      pagination: false,
       depth: 1,
     }),
     payload.find({
@@ -972,6 +914,7 @@ async function findUpcomingPublicEvents(
       },
       sort: ['year', 'day'],
       limit: 1000,
+      pagination: false,
       depth: 1,
     }),
   ])
@@ -1046,10 +989,7 @@ const ONE_OFF_EVENT_ID = new RegExp(`^${OBJECT_ID}$`)
 /** expandRecurringEvents ids occurrences `recurring-<definition>-<YYYY-MM-DD>`. */
 const RECURRING_EVENT_ID = new RegExp(`^recurring-(${OBJECT_ID})-(\\d{4}-\\d{2}-\\d{2})$`)
 
-async function findPublicEventById(
-  payload: Awaited<ReturnType<typeof getPayload>>,
-  id: string,
-): Promise<PayloadEvent | null> {
+async function findPublicEventById(payload: Payload, id: string): Promise<PayloadEvent | null> {
   const { from, through } = eventWindow()
   const upcomingPublic = (date: string): Where[] => [
     { date: { greater_than_equal: date } },
@@ -1175,6 +1115,7 @@ export const getUpcomingFoodFromPayload = async (
           },
           sort: 'date',
           limit,
+          pagination: false,
           depth: 2,
         })
 
@@ -1304,7 +1245,9 @@ const getUpcomingRecurringFood = async (
               id: { in: Array.from(vendorIds) },
             },
             limit: vendorIds.size,
-            depth: 2,
+            pagination: false,
+            depth: 1,
+            select: { name: true, site: true, logo: true },
           })
           for (const vendor of vendorResult.docs) {
             vendorMap[vendor.id] = {
@@ -1443,6 +1386,17 @@ export const getAllDistributorsGeoJSON = async (): Promise<DistributorGeoJSON> =
           collection: 'distributors',
           overrideAccess: false,
           limit: 2000,
+          pagination: false,
+          select: {
+            name: true,
+            location: true,
+            customerType: true,
+            address: true,
+            city: true,
+            state: true,
+            zip: true,
+            country: true,
+          },
           where: {
             active: {
               equals: true,
