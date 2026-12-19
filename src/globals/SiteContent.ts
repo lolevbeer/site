@@ -93,22 +93,28 @@ export const SiteContent: GlobalConfig = {
           label: 'Messages',
           fields: [
             {
-              name: 'errorMessage',
-              type: 'text',
-              label: 'Error Message',
-              defaultValue: "We encountered an unexpected error. Don't worry, your data is safe.",
-            },
-            {
-              name: 'todaysEventsTitle',
-              type: 'text',
-              label: "Today's Events Title",
-              defaultValue: "Today's Event",
-            },
-            {
-              name: 'todaysFoodTitle',
-              type: 'text',
-              label: "Today's Food Title",
-              defaultValue: "Today's Food",
+              type: 'row',
+              fields: [
+                {
+                  name: 'errorMessage',
+                  type: 'text',
+                  label: 'Error Message',
+                  defaultValue:
+                    "We encountered an unexpected error. Don't worry, your data is safe.",
+                },
+                {
+                  name: 'todaysEventsTitle',
+                  type: 'text',
+                  label: "Today's Events Title",
+                  defaultValue: "Today's Event",
+                },
+                {
+                  name: 'todaysFoodTitle',
+                  type: 'text',
+                  label: "Today's Food Title",
+                  defaultValue: "Today's Food",
+                },
+              ],
             },
           ],
         },
@@ -122,29 +128,36 @@ export const SiteContent: GlobalConfig = {
               type: 'group',
               label: false,
               access: { read: adminFieldAccess },
-              fields: (
-                [
-                  ['donations', 'Donation requests'],
-                  ['jobs', 'Job applications'],
-                  ['eventInquiries', 'Private-event inquiries'],
-                  ['hours', 'Hours that differ from Google'],
-                ] as const
-              ).map(([name, label]) => ({
-                name,
-                label,
-                type: 'text' as const,
-                admin: {
-                  components: {
-                    afterInput: [
-                      '@/src/components/admin/SlackChannelTestButton#SlackChannelTestButton',
-                    ],
-                  },
+              // One row whose four half-width fields wrap two to a line.
+              fields: [
+                {
+                  type: 'row',
+                  fields: (
+                    [
+                      ['donations', 'Donation requests'],
+                      ['jobs', 'Job applications'],
+                      ['eventInquiries', 'Private-event inquiries'],
+                      ['hours', 'Hours that differ from Google'],
+                    ] as const
+                  ).map(([name, label]) => ({
+                    name,
+                    label,
+                    type: 'text' as const,
+                    admin: {
+                      width: '50%',
+                      components: {
+                        afterInput: [
+                          '@/src/components/admin/SlackChannelTestButton#SlackChannelTestButton',
+                        ],
+                      },
+                    },
+                    validate: (value: string | null | undefined) =>
+                      !value?.trim() ||
+                      isSlackChannel(value) ||
+                      'Use #channel-name or a channel ID like C0123456789.',
+                  })),
                 },
-                validate: (value: string | null | undefined) =>
-                  !value?.trim() ||
-                  isSlackChannel(value) ||
-                  'Use #channel-name or a channel ID like C0123456789.',
-              })),
+              ],
             },
           ],
         },

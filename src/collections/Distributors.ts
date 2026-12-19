@@ -27,44 +27,49 @@ export const Distributors: CollectionConfig = {
   },
   fields: [
     {
-      name: 'name',
-      type: 'text',
-      required: true,
-      admin: {
-        description: 'Business or location name',
-      },
-      label: 'Business name',
+      type: 'row',
+      fields: [
+        {
+          name: 'name',
+          type: 'text',
+          required: true,
+          label: 'Business name',
+        },
+        {
+          name: 'customerType',
+          type: 'select',
+          options: [...CUSTOMER_TYPES],
+          index: true,
+          label: 'Customer type',
+        },
+      ],
     },
     {
-      name: 'customerType',
-      type: 'select',
-      options: [...CUSTOMER_TYPES],
-      index: true,
-      admin: {
-        description: 'Type of customer/location',
-      },
-      label: 'Customer type',
-    },
-    {
-      name: 'country',
-      type: 'text',
-      index: true,
-      // Enforced here, not only in the CSV parser, so admin edits obey it too
-      validate: (value: string | null | undefined) =>
-        !value || isCountryCode(value) || 'Country must be a two-letter ISO code, e.g. NL, JP, GB',
-      admin: {
-        description:
-          'Two-letter ISO country code (e.g., NL, JP, GB). Leave blank for the United States.',
-      },
-      label: 'Country code',
-    },
-    {
-      name: 'address',
-      type: 'text',
-      required: true,
-      admin: {
-        description: 'Full street address',
-      },
+      type: 'row',
+      fields: [
+        {
+          name: 'address',
+          type: 'text',
+          required: true,
+          admin: { width: '70%' },
+        },
+        {
+          name: 'country',
+          type: 'text',
+          index: true,
+          // Enforced here, not only in the CSV parser, so admin edits obey it too
+          validate: (value: string | null | undefined) =>
+            !value ||
+            isCountryCode(value) ||
+            'Country must be a two-letter ISO code, e.g. NL, JP, GB',
+          admin: {
+            width: '30%',
+            description:
+              'Two-letter ISO country code (e.g., NL, JP, GB). Leave blank for the United States.',
+          },
+          label: 'Country code',
+        },
+      ],
     },
     {
       type: 'row',
@@ -72,9 +77,6 @@ export const Distributors: CollectionConfig = {
         {
           name: 'city',
           type: 'text',
-          admin: {
-            description: 'City name',
-          },
         },
         {
           name: 'state',
@@ -87,9 +89,6 @@ export const Distributors: CollectionConfig = {
         {
           name: 'zip',
           type: 'text',
-          admin: {
-            description: 'ZIP or postal code',
-          },
           label: 'Postal code',
         },
       ],
@@ -111,9 +110,6 @@ export const Distributors: CollectionConfig = {
         {
           name: 'phone',
           type: 'text',
-          admin: {
-            description: 'Contact phone number',
-          },
           label: 'Public phone',
         },
         {

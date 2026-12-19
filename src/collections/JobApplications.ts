@@ -40,14 +40,19 @@ export const JobApplications: CollectionConfig = {
       ],
       admin: { position: 'sidebar' },
     },
-    { name: 'name', type: 'text', required: true, maxLength: 200, label: 'Applicant name' },
     {
-      name: 'job',
-      type: 'relationship',
-      relationTo: 'jobs',
-      required: true,
-      index: true,
-      label: 'Applied-for opening',
+      type: 'row',
+      fields: [
+        { name: 'name', type: 'text', required: true, maxLength: 200, label: 'Applicant name' },
+        {
+          name: 'job',
+          type: 'relationship',
+          relationTo: 'jobs',
+          required: true,
+          index: true,
+          label: 'Applied-for opening',
+        },
+      ],
     },
     {
       type: 'row',

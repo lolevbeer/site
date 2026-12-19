@@ -416,13 +416,13 @@ export interface Beer {
      */
     title?: string | null
     /**
-     * SERP snippet. Aim for ~150–160 characters.
-     */
-    description?: string | null
-    /**
      * Optional. Defaults to Search-result title (plus site name where applicable).
      */
     ogTitle?: string | null
+    /**
+     * SERP snippet. Aim for ~150–160 characters.
+     */
+    description?: string | null
     /**
      * Optional. Defaults to Search-result description.
      */
@@ -645,9 +645,6 @@ export interface Location {
    */
   linesLastCleaned?: string | null
   name: string
-  /**
-   * Is this location currently active?
-   */
   active?: boolean | null
   monday?: {
     open?: string | null
@@ -746,13 +743,13 @@ export interface Location {
      */
     title?: string | null
     /**
-     * SERP snippet. Aim for ~150–160 characters.
-     */
-    description?: string | null
-    /**
      * Optional. Defaults to Search-result title (plus site name where applicable).
      */
     ogTitle?: string | null
+    /**
+     * SERP snippet. Aim for ~150–160 characters.
+     */
+    description?: string | null
     /**
      * Optional. Defaults to Search-result description.
      */
@@ -861,15 +858,15 @@ export interface Product {
    * Price text shown on menus, e.g. "$5.00".
    */
   price?: string | null
+  /**
+   * Alcohol by volume, if applicable.
+   */
+  abv?: number | null
   description?: string | null
   /**
    * Choices shown with this item. Press Enter or Tab after each option.
    */
   options?: string[] | null
-  /**
-   * Alcohol by volume, if applicable.
-   */
-  abv?: number | null
   /**
    * Product from another brewery. Shows "Guest Tap" badge on menu.
    */
@@ -936,29 +933,14 @@ export interface HolidayHour {
    * Name for this override (e.g., "Christmas Day", "New Year's Eve")
    */
   name: string
-  /**
-   * The date this override applies to
-   */
   date: string
-  /**
-   * Which location(s) this override applies to
-   */
   locations: (string | Location)[]
-  /**
-   * Type of override
-   */
   type: 'closed' | 'modified'
   /**
    * Override hours (only used when type is "Modified Hours")
    */
   hours?: {
-    /**
-     * Opening time
-     */
     open?: string | null
-    /**
-     * Closing time
-     */
     close?: string | null
   }
   /**
@@ -984,9 +966,9 @@ export interface DonationRequest {
   organizationName: string
   askType: 'product' | 'taproom-night'
   eventName: string
+  venue: string
   eventDate: string
   attendees: number
-  venue: string
   /**
    * Location slug from the public form, when the ask is a taproom night.
    */
@@ -1076,23 +1058,23 @@ export interface EventInquiry {
    * Requested date, not a confirmed booking.
    */
   preferredDate: string
-  flexibleDate?: boolean | null
-  /**
-   * YYYY-MM-DD days the guest also offered.
-   */
-  otherDates?: string[] | null
   /**
    * 24-hour, Eastern (18:30 is 6:30pm).
    */
   startTime?: string | null
   duration?: ('3h' | '4h' | '5h+') | null
-  drinks?: ('host-tab' | 'guests-pay' | 'not-sure') | null
-  companyPaid?: ('yes' | 'no') | null
-  companyName?: string | null
-  foodPlan?: ('caterer' | 'food-truck' | 'own-food' | 'suggestions') | null
-  occasion?: ('birthday' | 'work' | 'wedding' | 'other') | null
+  flexibleDate?: boolean | null
+  /**
+   * YYYY-MM-DD days the guest also offered.
+   */
+  otherDates?: string[] | null
   taproom: string | Location
   headcount: number
+  occasion?: ('birthday' | 'work' | 'wedding' | 'other') | null
+  drinks?: ('host-tab' | 'guests-pay' | 'not-sure') | null
+  foodPlan?: ('caterer' | 'food-truck' | 'own-food' | 'suggestions') | null
+  companyPaid?: ('yes' | 'no') | null
+  companyName?: string | null
   message?: string | null
   name: string
   email: string
@@ -1270,13 +1252,13 @@ export interface Job {
      */
     title?: string | null
     /**
-     * SERP snippet. Aim for ~150–160 characters.
-     */
-    description?: string | null
-    /**
      * Optional. Defaults to Search-result title (plus site name where applicable).
      */
     ogTitle?: string | null
+    /**
+     * SERP snippet. Aim for ~150–160 characters.
+     */
+    description?: string | null
     /**
      * Optional. Defaults to Search-result description.
      */
@@ -1340,33 +1322,18 @@ export interface JobApplication {
  */
 export interface Distributor {
   id: string
-  /**
-   * Business or location name
-   */
   name: string
-  /**
-   * Type of customer/location
-   */
   customerType?: ('Retail' | 'On Premise' | 'Home-D') | null
+  address: string
   /**
    * Two-letter ISO country code (e.g., NL, JP, GB). Leave blank for the United States.
    */
   country?: string | null
-  /**
-   * Full street address
-   */
-  address: string
-  /**
-   * City name
-   */
   city?: string | null
   /**
    * US state abbreviation (e.g., PA, NY); free text outside the US
    */
   state?: string | null
-  /**
-   * ZIP or postal code
-   */
   zip?: string | null
   /**
    * US venues only: the state or DC. The CSV import defaults it to the state. Leave blank outside the US; those venues group by country.
@@ -1426,9 +1393,6 @@ export interface Distributor {
         | 'WY'
       )
     | null
-  /**
-   * Contact phone number
-   */
   phone?: string | null
   /**
    * Website URL, starting with http:// or https://
@@ -1869,8 +1833,8 @@ export interface BeersSelect<T extends boolean = true> {
     | T
     | {
         title?: T
-        description?: T
         ogTitle?: T
+        description?: T
         ogDescription?: T
         ogImage?: T
         keywords?: T
@@ -1990,9 +1954,9 @@ export interface ProductsSelect<T extends boolean = true> {
   name?: T
   category?: T
   price?: T
+  abv?: T
   description?: T
   options?: T
-  abv?: T
   guestTap?: T
   collab?: T
   updatedAt?: T
@@ -2027,9 +1991,9 @@ export interface DonationRequestsSelect<T extends boolean = true> {
   organizationName?: T
   askType?: T
   eventName?: T
+  venue?: T
   eventDate?: T
   attendees?: T
-  venue?: T
   taproom?: T
   requestDetails?: T
   howServed?: T
@@ -2082,17 +2046,17 @@ export interface EventInquiriesSelect<T extends boolean = true> {
   submissionKey?: T
   status?: T
   preferredDate?: T
-  flexibleDate?: T
-  otherDates?: T
   startTime?: T
   duration?: T
-  drinks?: T
-  companyPaid?: T
-  companyName?: T
-  foodPlan?: T
-  occasion?: T
+  flexibleDate?: T
+  otherDates?: T
   taproom?: T
   headcount?: T
+  occasion?: T
+  drinks?: T
+  foodPlan?: T
+  companyPaid?: T
+  companyName?: T
   message?: T
   name?: T
   email?: T
@@ -2183,8 +2147,8 @@ export interface JobsSelect<T extends boolean = true> {
     | T
     | {
         title?: T
-        description?: T
         ogTitle?: T
+        description?: T
         ogDescription?: T
         ogImage?: T
         keywords?: T
@@ -2222,8 +2186,8 @@ export interface JobApplicationsSelect<T extends boolean = true> {
 export interface DistributorsSelect<T extends boolean = true> {
   name?: T
   customerType?: T
-  country?: T
   address?: T
+  country?: T
   city?: T
   state?: T
   zip?: T
@@ -2366,8 +2330,8 @@ export interface LocationsSelect<T extends boolean = true> {
     | T
     | {
         title?: T
-        description?: T
         ogTitle?: T
+        description?: T
         ogDescription?: T
         ogImage?: T
         keywords?: T
@@ -2751,13 +2715,13 @@ export interface SiteSeo {
        */
       title?: string | null
       /**
-       * SERP snippet. Aim for ~150–160 characters.
-       */
-      description?: string | null
-      /**
        * Optional. Defaults to Search-result title (plus site name where applicable).
        */
       ogTitle?: string | null
+      /**
+       * SERP snippet. Aim for ~150–160 characters.
+       */
+      description?: string | null
       /**
        * Optional. Defaults to Search-result description.
        */
@@ -2784,13 +2748,13 @@ export interface SiteSeo {
        */
       title?: string | null
       /**
-       * SERP snippet. Aim for ~150–160 characters.
-       */
-      description?: string | null
-      /**
        * Optional. Defaults to Search-result title (plus site name where applicable).
        */
       ogTitle?: string | null
+      /**
+       * SERP snippet. Aim for ~150–160 characters.
+       */
+      description?: string | null
       /**
        * Optional. Defaults to Search-result description.
        */
@@ -2821,13 +2785,13 @@ export interface SiteSeo {
        */
       title?: string | null
       /**
-       * SERP snippet. Aim for ~150–160 characters.
-       */
-      description?: string | null
-      /**
        * Optional. Defaults to Search-result title (plus site name where applicable).
        */
       ogTitle?: string | null
+      /**
+       * SERP snippet. Aim for ~150–160 characters.
+       */
+      description?: string | null
       /**
        * Optional. Defaults to Search-result description.
        */
@@ -2858,13 +2822,13 @@ export interface SiteSeo {
        */
       title?: string | null
       /**
-       * SERP snippet. Aim for ~150–160 characters.
-       */
-      description?: string | null
-      /**
        * Optional. Defaults to Search-result title (plus site name where applicable).
        */
       ogTitle?: string | null
+      /**
+       * SERP snippet. Aim for ~150–160 characters.
+       */
+      description?: string | null
       /**
        * Optional. Defaults to Search-result description.
        */
@@ -2895,13 +2859,13 @@ export interface SiteSeo {
        */
       title?: string | null
       /**
-       * SERP snippet. Aim for ~150–160 characters.
-       */
-      description?: string | null
-      /**
        * Optional. Defaults to Search-result title (plus site name where applicable).
        */
       ogTitle?: string | null
+      /**
+       * SERP snippet. Aim for ~150–160 characters.
+       */
+      description?: string | null
       /**
        * Optional. Defaults to Search-result description.
        */
@@ -2932,13 +2896,13 @@ export interface SiteSeo {
        */
       title?: string | null
       /**
-       * SERP snippet. Aim for ~150–160 characters.
-       */
-      description?: string | null
-      /**
        * Optional. Defaults to Search-result title (plus site name where applicable).
        */
       ogTitle?: string | null
+      /**
+       * SERP snippet. Aim for ~150–160 characters.
+       */
+      description?: string | null
       /**
        * Optional. Defaults to Search-result description.
        */
@@ -2965,13 +2929,13 @@ export interface SiteSeo {
        */
       title?: string | null
       /**
-       * SERP snippet. Aim for ~150–160 characters.
-       */
-      description?: string | null
-      /**
        * Optional. Defaults to Search-result title (plus site name where applicable).
        */
       ogTitle?: string | null
+      /**
+       * SERP snippet. Aim for ~150–160 characters.
+       */
+      description?: string | null
       /**
        * Optional. Defaults to Search-result description.
        */
@@ -2998,13 +2962,13 @@ export interface SiteSeo {
        */
       title?: string | null
       /**
-       * SERP snippet. Aim for ~150–160 characters.
-       */
-      description?: string | null
-      /**
        * Optional. Defaults to Search-result title (plus site name where applicable).
        */
       ogTitle?: string | null
+      /**
+       * SERP snippet. Aim for ~150–160 characters.
+       */
+      description?: string | null
       /**
        * Optional. Defaults to Search-result description.
        */
@@ -3031,13 +2995,13 @@ export interface SiteSeo {
        */
       title?: string | null
       /**
-       * SERP snippet. Aim for ~150–160 characters.
-       */
-      description?: string | null
-      /**
        * Optional. Defaults to Search-result title (plus site name where applicable).
        */
       ogTitle?: string | null
+      /**
+       * SERP snippet. Aim for ~150–160 characters.
+       */
+      description?: string | null
       /**
        * Optional. Defaults to Search-result description.
        */
@@ -3064,13 +3028,13 @@ export interface SiteSeo {
        */
       title?: string | null
       /**
-       * SERP snippet. Aim for ~150–160 characters.
-       */
-      description?: string | null
-      /**
        * Optional. Defaults to Search-result title (plus site name where applicable).
        */
       ogTitle?: string | null
+      /**
+       * SERP snippet. Aim for ~150–160 characters.
+       */
+      description?: string | null
       /**
        * Optional. Defaults to Search-result description.
        */
@@ -3097,13 +3061,13 @@ export interface SiteSeo {
        */
       title?: string | null
       /**
-       * SERP snippet. Aim for ~150–160 characters.
-       */
-      description?: string | null
-      /**
        * Optional. Defaults to Search-result title (plus site name where applicable).
        */
       ogTitle?: string | null
+      /**
+       * SERP snippet. Aim for ~150–160 characters.
+       */
+      description?: string | null
       /**
        * Optional. Defaults to Search-result description.
        */
@@ -3130,13 +3094,13 @@ export interface SiteSeo {
        */
       title?: string | null
       /**
-       * SERP snippet. Aim for ~150–160 characters.
-       */
-      description?: string | null
-      /**
        * Optional. Defaults to Search-result title (plus site name where applicable).
        */
       ogTitle?: string | null
+      /**
+       * SERP snippet. Aim for ~150–160 characters.
+       */
+      description?: string | null
       /**
        * Optional. Defaults to Search-result description.
        */
@@ -3163,13 +3127,13 @@ export interface SiteSeo {
        */
       title?: string | null
       /**
-       * SERP snippet. Aim for ~150–160 characters.
-       */
-      description?: string | null
-      /**
        * Optional. Defaults to Search-result title (plus site name where applicable).
        */
       ogTitle?: string | null
+      /**
+       * SERP snippet. Aim for ~150–160 characters.
+       */
+      description?: string | null
       /**
        * Optional. Defaults to Search-result description.
        */
@@ -3285,8 +3249,8 @@ export interface SiteSeoSelect<T extends boolean = true> {
           | T
           | {
               title?: T
-              description?: T
               ogTitle?: T
+              description?: T
               ogDescription?: T
               ogImage?: T
               keywords?: T
@@ -3296,8 +3260,8 @@ export interface SiteSeoSelect<T extends boolean = true> {
           | T
           | {
               title?: T
-              description?: T
               ogTitle?: T
+              description?: T
               ogDescription?: T
               ogImage?: T
               keywords?: T
@@ -3308,8 +3272,8 @@ export interface SiteSeoSelect<T extends boolean = true> {
           | T
           | {
               title?: T
-              description?: T
               ogTitle?: T
+              description?: T
               ogDescription?: T
               ogImage?: T
               keywords?: T
@@ -3320,8 +3284,8 @@ export interface SiteSeoSelect<T extends boolean = true> {
           | T
           | {
               title?: T
-              description?: T
               ogTitle?: T
+              description?: T
               ogDescription?: T
               ogImage?: T
               keywords?: T
@@ -3332,8 +3296,8 @@ export interface SiteSeoSelect<T extends boolean = true> {
           | T
           | {
               title?: T
-              description?: T
               ogTitle?: T
+              description?: T
               ogDescription?: T
               ogImage?: T
               keywords?: T
@@ -3344,8 +3308,8 @@ export interface SiteSeoSelect<T extends boolean = true> {
           | T
           | {
               title?: T
-              description?: T
               ogTitle?: T
+              description?: T
               ogDescription?: T
               ogImage?: T
               keywords?: T
@@ -3355,8 +3319,8 @@ export interface SiteSeoSelect<T extends boolean = true> {
           | T
           | {
               title?: T
-              description?: T
               ogTitle?: T
+              description?: T
               ogDescription?: T
               ogImage?: T
               keywords?: T
@@ -3366,8 +3330,8 @@ export interface SiteSeoSelect<T extends boolean = true> {
           | T
           | {
               title?: T
-              description?: T
               ogTitle?: T
+              description?: T
               ogDescription?: T
               ogImage?: T
               keywords?: T
@@ -3377,8 +3341,8 @@ export interface SiteSeoSelect<T extends boolean = true> {
           | T
           | {
               title?: T
-              description?: T
               ogTitle?: T
+              description?: T
               ogDescription?: T
               ogImage?: T
               keywords?: T
@@ -3388,8 +3352,8 @@ export interface SiteSeoSelect<T extends boolean = true> {
           | T
           | {
               title?: T
-              description?: T
               ogTitle?: T
+              description?: T
               ogDescription?: T
               ogImage?: T
               keywords?: T
@@ -3399,8 +3363,8 @@ export interface SiteSeoSelect<T extends boolean = true> {
           | T
           | {
               title?: T
-              description?: T
               ogTitle?: T
+              description?: T
               ogDescription?: T
               ogImage?: T
               keywords?: T
@@ -3410,8 +3374,8 @@ export interface SiteSeoSelect<T extends boolean = true> {
           | T
           | {
               title?: T
-              description?: T
               ogTitle?: T
+              description?: T
               ogDescription?: T
               ogImage?: T
               keywords?: T
@@ -3421,8 +3385,8 @@ export interface SiteSeoSelect<T extends boolean = true> {
           | T
           | {
               title?: T
-              description?: T
               ogTitle?: T
+              description?: T
               ogDescription?: T
               ogImage?: T
               keywords?: T

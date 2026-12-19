@@ -120,9 +120,12 @@ describe('notifyCollectionOnSlack channel', () => {
 
 describe('Site Content Slack channel fields', () => {
   it('accept blank, #name, or a channel id and reject anything else', () => {
-    const group = findPayloadField(SiteContent.fields, 'slackChannels') as {
-      fields: Array<{ name: string; validate: (v: string) => unknown }>
-    }
+    // The four fields share one row inside the group, two to a line.
+    const group = (
+      findPayloadField(SiteContent.fields, 'slackChannels') as unknown as {
+        fields: [{ fields: Array<{ name: string; validate: (v: string) => unknown }> }]
+      }
+    ).fields[0]
     expect(group.fields.map((f) => f.name)).toEqual([
       'donations',
       'jobs',

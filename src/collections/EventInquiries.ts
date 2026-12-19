@@ -68,30 +68,18 @@ export const EventInquiries: CollectionConfig = {
       admin: { position: 'sidebar' },
     },
     {
-      name: 'preferredDate',
-      type: 'date',
-      required: true,
-      admin: {
-        date: { pickerAppearance: 'dayOnly', displayFormat: 'MMM d, yyyy' },
-        description: 'Requested date, not a confirmed booking.',
-      },
-      label: 'Preferred date',
-    },
-    { name: 'flexibleDate', type: 'checkbox', defaultValue: false, label: 'Date is flexible' },
-    {
-      // YYYY-MM-DD strings, not date fields: no timezone shift for whole days.
-      name: 'otherDates',
-      type: 'text',
-      hasMany: true,
-      label: 'Other dates that work',
-      admin: {
-        condition: (data) => Boolean(data?.flexibleDate),
-        description: 'YYYY-MM-DD days the guest also offered.',
-      },
-    },
-    {
       type: 'row',
       fields: [
+        {
+          name: 'preferredDate',
+          type: 'date',
+          required: true,
+          admin: {
+            date: { pickerAppearance: 'dayOnly', displayFormat: 'MMM d, yyyy' },
+            description: 'Requested date, not a confirmed booking.',
+          },
+          label: 'Preferred date',
+        },
         {
           // HH:MM text from the form's time input, not a date field: no timezone shift.
           name: 'startTime',
@@ -109,10 +97,67 @@ export const EventInquiries: CollectionConfig = {
       ],
     },
     {
-      name: 'drinks',
-      type: 'select',
-      options: [...EVENT_INQUIRY_DRINKS],
-      label: 'Drinks',
+      type: 'row',
+      fields: [
+        { name: 'flexibleDate', type: 'checkbox', defaultValue: false, label: 'Date is flexible' },
+        {
+          // YYYY-MM-DD strings, not date fields: no timezone shift for whole days.
+          name: 'otherDates',
+          type: 'text',
+          hasMany: true,
+          label: 'Other dates that work',
+          admin: {
+            condition: (data) => Boolean(data?.flexibleDate),
+            description: 'YYYY-MM-DD days the guest also offered.',
+          },
+        },
+      ],
+    },
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'taproom',
+          type: 'relationship',
+          relationTo: 'locations',
+          required: true,
+          label: 'Taproom',
+        },
+        {
+          name: 'headcount',
+          type: 'number',
+          required: true,
+          min: 1,
+          max: EVENT_INQUIRY_MAX_HEADCOUNT,
+          label: 'Estimated guests',
+        },
+        {
+          name: 'occasion',
+          type: 'select',
+          options: EVENT_INQUIRY_OCCASIONS.map(({ value, adminLabel }) => ({
+            value,
+            label: adminLabel,
+          })),
+          label: 'Occasion',
+        },
+      ],
+    },
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'drinks',
+          type: 'select',
+          options: [...EVENT_INQUIRY_DRINKS],
+          label: 'Drinks',
+        },
+        {
+          name: 'foodPlan',
+          type: 'select',
+          options: [...EVENT_INQUIRY_FOOD_PLANS],
+          label: 'Food plan',
+        },
+      ],
     },
     {
       type: 'row',
@@ -133,45 +178,15 @@ export const EventInquiries: CollectionConfig = {
       ],
     },
     {
-      name: 'foodPlan',
-      type: 'select',
-      options: [...EVENT_INQUIRY_FOOD_PLANS],
-      label: 'Food plan',
-    },
-    {
-      name: 'occasion',
-      type: 'select',
-      options: EVENT_INQUIRY_OCCASIONS.map(({ value, adminLabel }) => ({
-        value,
-        label: adminLabel,
-      })),
-      label: 'Occasion',
-    },
-    {
-      name: 'taproom',
-      type: 'relationship',
-      relationTo: 'locations',
-      required: true,
-      label: 'Taproom',
-    },
-    {
-      name: 'headcount',
-      type: 'number',
-      required: true,
-      min: 1,
-      max: EVENT_INQUIRY_MAX_HEADCOUNT,
-      label: 'Estimated guests',
-    },
-    {
       name: 'message',
       type: 'textarea',
       maxLength: EVENT_INQUIRY_MAX_TEXT,
       label: 'Event requirements / message',
     },
-    { name: 'name', type: 'text', required: true, maxLength: 200, label: 'Requester name' },
     {
       type: 'row',
       fields: [
+        { name: 'name', type: 'text', required: true, maxLength: 200, label: 'Requester name' },
         { name: 'email', type: 'email', required: true },
         {
           name: 'phone',

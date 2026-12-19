@@ -18,50 +18,53 @@ export const HolidayHours: CollectionConfig = {
   },
   fields: [
     {
-      name: 'name',
-      type: 'text',
-      required: true,
-      admin: {
-        description: 'Name for this override (e.g., "Christmas Day", "New Year\'s Eve")',
-      },
-      label: 'Occasion',
-    },
-    {
-      name: 'date',
-      type: 'date',
-      required: true,
-      admin: {
-        date: {
-          pickerAppearance: 'dayOnly',
-          displayFormat: 'MMM d, yyyy',
+      type: 'row',
+      fields: [
+        {
+          name: 'name',
+          type: 'text',
+          required: true,
+          admin: {
+            description: 'Name for this override (e.g., "Christmas Day", "New Year\'s Eve")',
+          },
+          label: 'Occasion',
         },
-        description: 'The date this override applies to',
-      },
-    },
-    {
-      name: 'locations',
-      type: 'relationship',
-      relationTo: 'locations',
-      hasMany: true,
-      required: true,
-      admin: {
-        description: 'Which location(s) this override applies to',
-      },
-      label: 'Taprooms',
-    },
-    {
-      name: 'type',
-      type: 'select',
-      required: true,
-      defaultValue: 'closed',
-      options: [
-        { label: 'Closed', value: 'closed' },
-        { label: 'Modified Hours', value: 'modified' },
+        {
+          name: 'date',
+          type: 'date',
+          required: true,
+          admin: {
+            date: {
+              pickerAppearance: 'dayOnly',
+              displayFormat: 'MMM d, yyyy',
+            },
+          },
+        },
       ],
-      admin: {
-        description: 'Type of override',
-      },
-      label: 'Hours change',
+    },
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'locations',
+          type: 'relationship',
+          relationTo: 'locations',
+          hasMany: true,
+          required: true,
+          label: 'Taprooms',
+        },
+        {
+          name: 'type',
+          type: 'select',
+          required: true,
+          defaultValue: 'closed',
+          options: [
+            { label: 'Closed', value: 'closed' },
+            { label: 'Modified Hours', value: 'modified' },
+          ],
+          label: 'Hours change',
+        },
+      ],
     },
     {
       name: 'hours',
@@ -83,7 +86,6 @@ export const HolidayHours: CollectionConfig = {
                   pickerAppearance: 'timeOnly',
                   displayFormat: 'h:mm a',
                 },
-                description: 'Opening time',
               },
             },
             {
@@ -95,7 +97,6 @@ export const HolidayHours: CollectionConfig = {
                   pickerAppearance: 'timeOnly',
                   displayFormat: 'h:mm a',
                 },
-                description: 'Closing time',
               },
             },
           ],

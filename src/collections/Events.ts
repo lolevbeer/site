@@ -3,8 +3,7 @@ import { eventManagerAccess } from '@/src/access/roles'
 import { readEvents } from '@/src/access/schedules'
 import {
   eventDetailFields,
-  locationField,
-  organizerField,
+  nameRowField,
   timeRowField,
   visibilityField,
 } from '@/src/collections/shared/event-fields'
@@ -35,20 +34,24 @@ export const Events: CollectionConfig = {
   },
   fields: [
     visibilityField,
-    organizerField,
-    locationField,
+    nameRowField,
     {
-      name: 'date',
-      type: 'date',
-      required: true,
-      index: true,
-      admin: {
-        date: {
-          displayFormat: 'MMM d, yyyy',
+      type: 'row',
+      fields: [
+        {
+          name: 'date',
+          type: 'date',
+          required: true,
+          index: true,
+          admin: {
+            date: {
+              displayFormat: 'MMM d, yyyy',
+            },
+          },
         },
-      },
+        ...timeRowField.fields,
+      ],
     },
-    timeRowField,
     {
       name: 'dateWarning',
       type: 'ui',

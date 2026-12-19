@@ -70,18 +70,29 @@ export const DonationRequests: CollectionConfig = {
         components: { Field: '@/src/components/admin/DonationReplyButton#DonationReplyButton' },
       },
     },
-    { name: 'organizationName', ...text() },
     {
-      name: 'askType',
-      type: 'select',
-      required: true,
-      options: [
-        { label: 'Product pickup', value: 'product' },
-        { label: 'Taproom fundraiser night', value: 'taproom-night' },
+      type: 'row',
+      fields: [
+        { name: 'organizationName', ...text() },
+        {
+          name: 'askType',
+          type: 'select',
+          required: true,
+          options: [
+            { label: 'Product pickup', value: 'product' },
+            { label: 'Taproom fundraiser night', value: 'taproom-night' },
+          ],
+          label: 'Request type',
+        },
       ],
-      label: 'Request type',
     },
-    { name: 'eventName', ...text() },
+    {
+      type: 'row',
+      fields: [
+        { name: 'eventName', ...text() },
+        { name: 'venue', ...text({ maxLength: 400 }) },
+      ],
+    },
     {
       type: 'row',
       fields: [
@@ -99,18 +110,17 @@ export const DonationRequests: CollectionConfig = {
           max: DONATION_MAX_ATTENDEES,
           label: 'Estimated attendance',
         },
+        {
+          name: 'taproom',
+          type: 'text',
+          maxLength: 80,
+          admin: {
+            description: 'Location slug from the public form, when the ask is a taproom night.',
+            condition: (_: unknown, sibling: { askType?: string }) =>
+              sibling?.askType === 'taproom-night',
+          },
+        },
       ],
-    },
-    { name: 'venue', ...text({ maxLength: 400 }) },
-    {
-      name: 'taproom',
-      type: 'text',
-      maxLength: 80,
-      admin: {
-        description: 'Location slug from the public form, when the ask is a taproom night.',
-        condition: (_: unknown, sibling: { askType?: string }) =>
-          sibling?.askType === 'taproom-night',
-      },
     },
     { name: 'requestDetails', ...longText() },
     {
@@ -131,10 +141,10 @@ export const DonationRequests: CollectionConfig = {
         },
       }),
     },
-    { name: 'contactName', ...text() },
     {
       type: 'row',
       fields: [
+        { name: 'contactName', ...text() },
         { name: 'email', type: 'email', required: true, label: 'Contact email' },
         { name: 'phone', ...text({ maxLength: 32 }) },
       ],

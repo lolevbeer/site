@@ -55,22 +55,27 @@ export const SiteSeo: GlobalConfig = {
           description: 'Used when a page leaves its SEO fields blank.',
           fields: [
             {
-              name: 'defaultTitle',
-              type: 'text',
-              label: 'Default title',
-              admin: {
-                description:
-                  'Homepage / fallback <title>. Example: Lolev Beer • Craft Brewery in Zelienople & Pittsburgh',
-              },
-            },
-            {
-              name: 'titleTemplate',
-              type: 'text',
-              label: 'Title template',
-              admin: {
-                description:
-                  'Next.js title template with %s for the page title. Example: %s • Lolev Beer. Leave blank for "%s • Lolev Beer".',
-              },
+              type: 'row',
+              fields: [
+                {
+                  name: 'defaultTitle',
+                  type: 'text',
+                  label: 'Default title',
+                  admin: {
+                    description:
+                      'Homepage / fallback <title>. Example: Lolev Beer • Craft Brewery in Zelienople & Pittsburgh',
+                  },
+                },
+                {
+                  name: 'titleTemplate',
+                  type: 'text',
+                  label: 'Title template',
+                  admin: {
+                    description:
+                      'Next.js title template with %s for the page title. Example: %s • Lolev Beer. Leave blank for "%s • Lolev Beer".',
+                  },
+                },
+              ],
             },
             {
               name: 'description',
@@ -103,20 +108,25 @@ export const SiteSeo: GlobalConfig = {
               },
             },
             {
-              name: 'twitterSite',
-              type: 'text',
-              label: 'Twitter / X site handle',
-              admin: {
-                description: 'e.g. @lolevbeer',
-              },
-            },
-            {
-              name: 'twitterCreator',
-              type: 'text',
-              label: 'Twitter / X creator handle',
-              admin: {
-                description: 'e.g. @lolevbeer',
-              },
+              type: 'row',
+              fields: [
+                {
+                  name: 'twitterSite',
+                  type: 'text',
+                  label: 'Twitter / X site handle',
+                  admin: {
+                    description: 'e.g. @lolevbeer',
+                  },
+                },
+                {
+                  name: 'twitterCreator',
+                  type: 'text',
+                  label: 'Twitter / X creator handle',
+                  admin: {
+                    description: 'e.g. @lolevbeer',
+                  },
+                },
+              ],
             },
           ],
         },

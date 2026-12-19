@@ -55,18 +55,23 @@ export const Food: CollectionConfig = {
       },
     },
     {
-      name: 'vendor',
-      type: 'relationship',
-      relationTo: 'food-vendors',
-      required: true,
-      index: true,
-      admin: {
-        description: 'Food vendor serving on this date.',
-        sortOptions: 'name',
-      },
-      label: 'Vendor',
+      type: 'row',
+      fields: [
+        {
+          name: 'vendor',
+          type: 'relationship',
+          relationTo: 'food-vendors',
+          required: true,
+          index: true,
+          admin: {
+            description: 'Food vendor serving on this date.',
+            sortOptions: 'name',
+          },
+          label: 'Vendor',
+        },
+        locationField,
+      ],
     },
-    locationField,
     {
       type: 'row',
       fields: [

@@ -5,42 +5,54 @@
 import type { Field, GroupField, TextField } from 'payload'
 
 const seoFields: Field[] = [
+  // Search and social fields side by side; a narrow column (the Beers sidebar) stacks them.
   {
-    name: 'title',
-    type: 'text',
-    label: 'Search-result title',
-    admin: {
-      description:
-        'Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.',
-    },
+    type: 'row',
+    fields: [
+      {
+        name: 'title',
+        type: 'text',
+        label: 'Search-result title',
+        admin: {
+          description:
+            'Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.',
+        },
+      },
+      {
+        name: 'ogTitle',
+        type: 'text',
+        label: 'Social-share title',
+        admin: {
+          description:
+            'Optional. Defaults to Search-result title (plus site name where applicable).',
+        },
+      },
+    ],
   },
   {
-    name: 'description',
-    type: 'textarea',
-    label: 'Search-result description',
-    maxLength: 320,
-    admin: {
-      rows: 3,
-      description: 'SERP snippet. Aim for ~150–160 characters.',
-    },
-  },
-  {
-    name: 'ogTitle',
-    type: 'text',
-    label: 'Social-share title',
-    admin: {
-      description: 'Optional. Defaults to Search-result title (plus site name where applicable).',
-    },
-  },
-  {
-    name: 'ogDescription',
-    type: 'textarea',
-    label: 'Social-share description',
-    maxLength: 320,
-    admin: {
-      rows: 2,
-      description: 'Optional. Defaults to Search-result description.',
-    },
+    type: 'row',
+    fields: [
+      {
+        name: 'description',
+        type: 'textarea',
+        label: 'Search-result description',
+        maxLength: 320,
+        admin: {
+          rows: 3,
+          description: 'SERP snippet. Aim for ~150–160 characters.',
+        },
+      },
+      {
+        name: 'ogDescription',
+        type: 'textarea',
+        label: 'Social-share description',
+        maxLength: 320,
+        admin: {
+          rows: 2,
+          description: 'Optional. Defaults to Search-result description.',
+        },
+      },
+    ],
   },
   {
     name: 'ogImage',
