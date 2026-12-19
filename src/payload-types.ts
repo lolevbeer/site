@@ -327,41 +327,31 @@ export interface UserAuthOperations {
  */
 export interface Beer {
   id: string
-  /**
-   * The last person to save this. Automated updates, such as the nightly Untappd sync, keep the previous person.
-   */
-  updatedBy?: (string | null) | User
   name: string
   style: string | Style
   glass: 'pint' | 'stein' | 'teku' | 'uha'
   abv: number
-  /**
-   * Customer-facing description on the beer page.
-   */
-  description?: string | null
-  hops?: string | null
-  /**
-   * One optional reusable label. Search existing tags or add one.
-   */
   tag?: (string | null) | Tag
+  hops?: string | null
+  description?: string | null
+  upc?: string | null
   draftPrice: number
   /**
-   * Calculated from Full pour unless Half pours only is on; then use the price entered here.
+   * Calculated from the full pour by default.
    */
   halfPour?: number | null
   /**
-   * Served in half pours only: hides the full draft price on the site and uses the half pour price above as entered.
+   * Hide the full price and use the half price as entered.
    */
   halfPourOnly?: boolean | null
   fourPack?: number | null
   /**
-   * Set automatically from the four pack price
+   * Set from the 4-pack on save.
    */
   canSingle?: number | null
   bottlePrice?: number | null
-  upc?: string | null
   /**
-   * Beer image (auto-filled by the 3D label tool; upload to override)
+   * Upload to replace the generated can image.
    */
   image?: (string | null) | Media
   /**
@@ -376,21 +366,9 @@ export interface Beer {
    * Generated can-rotation sprite sheet (WebP; animated in CSS on menu displays)
    */
   labelVideo?: (string | null) | Media
-  /**
-   * Untappd URL (e.g., /b/lolev-beer-lupula/123456)
-   */
   untappd?: string | null
-  /**
-   * Rating (auto-fetched)
-   */
   untappdRating?: number | null
-  /**
-   * Rating count (auto-fetched)
-   */
   untappdRatingCount?: number | null
-  /**
-   * Top Beer Drops URL (e.g., https://topbeerdrops.com/...)
-   */
   topBeerDrops?: string | null
   reviews?: {
     docs?: (string | BeerReview)[]
@@ -398,15 +376,15 @@ export interface Beer {
     totalDocs?: number
   }
   /**
-   * Hide from the /beer catalog (and sitemap/feeds). Usually for guest beers. Does NOT hide the beer from menu displays (/m).
+   * Hidden from the catalog and feeds, still shown on menus.
    */
   hideFromSite?: boolean | null
   /**
-   * Collaboration brew with another brewery. Shows a "Collab" badge instead of the automatic "Just Released" one.
+   * Show a collab badge instead of “Just Released”.
    */
   collab?: boolean | null
   /**
-   * Brewery name shown in the collaboration badge. Leave blank to show “Collab”.
+   * Leave blank for a “Collab” badge.
    */
   collabBrewery?: string | null
   /**
@@ -466,10 +444,140 @@ export interface Beer {
      */
     canonicalPath?: string | null
   }
+  /**
+   * The last person to save this. Automated updates, such as the nightly Untappd sync, keep the previous person.
+   */
+  updatedBy?: (string | null) | User
   updatedAt: string
   createdAt: string
   deletedAt?: string | null
   _status?: ('draft' | 'published') | null
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "styles".
+ */
+export interface Style {
+  id: string
+  /**
+   * Reuse an existing style, e.g. IPA or Stout. Renaming changes the label on linked beers.
+   */
+  name: string
+  updatedAt: string
+  createdAt: string
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tags".
+ */
+export interface Tag {
+  id: string
+  /**
+   * Reusable label, e.g. Seasonal or Award Winner. Each beer selects one tag; renaming updates linked labels.
+   */
+  name: string
+  updatedAt: string
+  createdAt: string
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: string
+  /**
+   * Describe meaningful content, e.g. Guests at the Lawrenceville taproom. Do not use the filename. Later edits require an admin.
+   */
+  alt: string
+  prefix?: string | null
+  _objectKey?: string | null
+  updatedAt: string
+  createdAt: string
+  url?: string | null
+  thumbnailURL?: string | null
+  filename?: string | null
+  mimeType?: string | null
+  filesize?: number | null
+  width?: number | null
+  height?: number | null
+  _stored?: boolean | null
+  _transforms?: UploadTransforms
+  original?: {
+    filename?: string | null
+    url?: string | null
+    mimeType?: string | null
+    filesize?: number | null
+    width?: number | null
+    height?: number | null
+    prefix?: string | null
+    _objectKey?: string | null
+    _stored?: boolean | null
+  }
+  focalX?: number | null
+  focalY?: number | null
+  variants?: {
+    thumbnail?: {
+      url?: string | null
+      width?: number | null
+      height?: number | null
+      mimeType?: string | null
+      filesize?: number | null
+      filename?: string | null
+      prefix?: string | null
+      _objectKey?: string | null
+      _stored?: boolean | null
+    }
+    card?: {
+      url?: string | null
+      width?: number | null
+      height?: number | null
+      mimeType?: string | null
+      filesize?: number | null
+      filename?: string | null
+      prefix?: string | null
+      _objectKey?: string | null
+      _stored?: boolean | null
+    }
+    detail?: {
+      url?: string | null
+      width?: number | null
+      height?: number | null
+      mimeType?: string | null
+      filesize?: number | null
+      filename?: string | null
+      prefix?: string | null
+      _objectKey?: string | null
+      _stored?: boolean | null
+    }
+  }
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "beer-reviews".
+ */
+export interface BeerReview {
+  id: string
+  beer: string | Beer
+  reviewer: string
+  rating: number
+  text: string
+  reviewedAt?: string | null
+  /**
+   * Required unique link identifying this review.
+   */
+  sourceUrl: string
+  source: 'untappd'
+  /**
+   * Original date text supplied by Untappd when an exact timestamp is unavailable.
+   */
+  sourceDate?: string | null
+  externalImageUrl?: string | null
+  /**
+   * Approved reviews can be included in public beer data.
+   */
+  approved: boolean
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -770,132 +878,6 @@ export interface Product {
    * Collaboration product. Shows "Collab" badge on menu.
    */
   collab?: boolean | null
-  updatedAt: string
-  createdAt: string
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media".
- */
-export interface Media {
-  id: string
-  /**
-   * Describe meaningful content, e.g. Guests at the Lawrenceville taproom. Do not use the filename. Later edits require an admin.
-   */
-  alt: string
-  prefix?: string | null
-  _objectKey?: string | null
-  updatedAt: string
-  createdAt: string
-  url?: string | null
-  thumbnailURL?: string | null
-  filename?: string | null
-  mimeType?: string | null
-  filesize?: number | null
-  width?: number | null
-  height?: number | null
-  _stored?: boolean | null
-  _transforms?: UploadTransforms
-  original?: {
-    filename?: string | null
-    url?: string | null
-    mimeType?: string | null
-    filesize?: number | null
-    width?: number | null
-    height?: number | null
-    prefix?: string | null
-    _objectKey?: string | null
-    _stored?: boolean | null
-  }
-  focalX?: number | null
-  focalY?: number | null
-  variants?: {
-    thumbnail?: {
-      url?: string | null
-      width?: number | null
-      height?: number | null
-      mimeType?: string | null
-      filesize?: number | null
-      filename?: string | null
-      prefix?: string | null
-      _objectKey?: string | null
-      _stored?: boolean | null
-    }
-    card?: {
-      url?: string | null
-      width?: number | null
-      height?: number | null
-      mimeType?: string | null
-      filesize?: number | null
-      filename?: string | null
-      prefix?: string | null
-      _objectKey?: string | null
-      _stored?: boolean | null
-    }
-    detail?: {
-      url?: string | null
-      width?: number | null
-      height?: number | null
-      mimeType?: string | null
-      filesize?: number | null
-      filename?: string | null
-      prefix?: string | null
-      _objectKey?: string | null
-      _stored?: boolean | null
-    }
-  }
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "styles".
- */
-export interface Style {
-  id: string
-  /**
-   * Reuse an existing style, e.g. IPA or Stout. Renaming changes the label on linked beers.
-   */
-  name: string
-  updatedAt: string
-  createdAt: string
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "tags".
- */
-export interface Tag {
-  id: string
-  /**
-   * Reusable label, e.g. Seasonal or Award Winner. Each beer selects one tag; renaming updates linked labels.
-   */
-  name: string
-  updatedAt: string
-  createdAt: string
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "beer-reviews".
- */
-export interface BeerReview {
-  id: string
-  beer: string | Beer
-  reviewer: string
-  rating: number
-  text: string
-  reviewedAt?: string | null
-  /**
-   * Required unique link identifying this review.
-   */
-  sourceUrl: string
-  source: 'untappd'
-  /**
-   * Original date text supplied by Untappd when an exact timestamp is unavailable.
-   */
-  sourceDate?: string | null
-  externalImageUrl?: string | null
-  /**
-   * Approved reviews can be included in public beer data.
-   */
-  approved: boolean
   updatedAt: string
   createdAt: string
 }
@@ -1854,21 +1836,20 @@ export interface PayloadQueryPreset {
  * via the `definition` "beers_select".
  */
 export interface BeersSelect<T extends boolean = true> {
-  updatedBy?: T
   name?: T
   style?: T
   glass?: T
   abv?: T
-  description?: T
-  hops?: T
   tag?: T
+  hops?: T
+  description?: T
+  upc?: T
   draftPrice?: T
   halfPour?: T
   halfPourOnly?: T
   fourPack?: T
   canSingle?: T
   bottlePrice?: T
-  upc?: T
   image?: T
   labelBase?: T
   labelMetalness?: T
@@ -1896,6 +1877,7 @@ export interface BeersSelect<T extends boolean = true> {
         noIndex?: T
         canonicalPath?: T
       }
+  updatedBy?: T
   updatedAt?: T
   createdAt?: T
   deletedAt?: T

@@ -67,7 +67,7 @@ export function LabelTextureGenerator() {
   return (
     <div className="field-type">
       <FieldLabel as="h3" label="3D label textures" />
-      <div style={{ display: 'flex', gap: 'var(--spacer-3)', flexWrap: 'wrap' }}>
+      <div className="beer-pdf-pickers">
         <LabelFilePicker
           label="Label art PDF"
           accept="application/pdf"
@@ -89,7 +89,7 @@ export function LabelTextureGenerator() {
         </Button>
         <FieldDescription
           path="labelTextures"
-          description="Creates the label texture, metallic map, beer image, and menu sprite sheet. Stay on this tab until it finishes."
+          description="Stay on this tab until the image, textures and menu sprite finish uploading."
         />
       </div>
       {progress && (

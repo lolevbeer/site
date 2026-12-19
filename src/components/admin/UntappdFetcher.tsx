@@ -129,7 +129,7 @@ export function UntappdFetcher() {
   }
 
   return (
-    <div style={{ marginBottom: '20px' }}>
+    <div className="field-type">
       {error && (
         <div style={{ marginBottom: '10px' }}>
           <Banner type="danger">{error}</Banner>
