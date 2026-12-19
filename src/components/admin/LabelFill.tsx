@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Admin field at the top of the beer editor's Details tab: "Fill from label".
+ * Admin field at the top of the beer editor's Details & pricing tab: "Fill from label".
  * The editor picks a Label Lab `.label` file; the field reads it (see
  * lib/beers/label-file), sets the beer form's name, ABV, style, hops, UPC and
  * the UPC's tier prices and glass, and lists what changed and what it could not
@@ -29,10 +29,8 @@
  * reach). A newer pick or master choice supersedes an older one, which then
  * applies nothing.
  *
- * Payload unmounts the tab when the editor leaves it (the prices and images
- * the fill sets are on other tabs), so the field's status lives outside the
- * component, one per form: a run goes on, still sets the image fields (the
- * form outlives the tab), and the field shows the same status on return. A run
+ * Payload unmounts inactive tabs. Status lives on the form so a run can
+ * still set the image fields and show its status when the editor returns. A run
  * that ends while its form's field is off screen also says so in a toast.
  * Another beer's form, or a new one, starts clean. Renders nothing for a viewer who cannot
  * save the beer.

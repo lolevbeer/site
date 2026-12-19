@@ -287,7 +287,7 @@ export const Beers: CollectionConfig = {
       type: 'tabs',
       tabs: [
         {
-          label: 'Details',
+          label: 'Details & pricing',
           fields: [
             {
               name: 'labelFill',
@@ -359,11 +359,6 @@ export const Beers: CollectionConfig = {
               type: 'textarea',
               admin: { rows: 3 },
             },
-          ],
-        },
-        {
-          label: 'Pricing',
-          fields: [
             {
               name: 'upc',
               label: 'UPC',
