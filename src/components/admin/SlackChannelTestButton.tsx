@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * "Send test message" under each Slack Channels field (Admin → Content).
+ * "Send test message" beside each Slack Channels field (Admin → Content).
  * Tests the value as typed, before saving, and says which channel it hit.
  */
 
@@ -58,24 +58,21 @@ export function SlackChannelTestButton({
   }
 
   return (
-    <div style={{ marginTop: 8 }}>
+    <>
       <Button
         buttonStyle="secondary"
+        margin={false}
         onClick={send}
         aria-disabled={sending}
         aria-label={`Send test message for ${label}`}
       >
-        {sending ? 'Sending…' : 'Send test message'}
+        {sending ? 'Sending…' : 'Send test'}
       </Button>
-      <p
-        role={status && !status.ok ? 'alert' : 'status'}
-        style={{
-          margin: '4px 0 0',
-          color: status && !status.ok ? 'var(--color-text-danger)' : undefined,
-        }}
-      >
-        {status?.text}
-      </p>
-    </div>
+      {status && (
+        <p role={status.ok ? 'status' : 'alert'} className="slack-channel__result">
+          {status.text}
+        </p>
+      )}
+    </>
   )
 }

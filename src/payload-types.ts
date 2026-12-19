@@ -393,35 +393,35 @@ export interface Beer {
     | boolean
     | null;
   /**
-   * Optional overrides for this document’s public page. Blank fields keep the auto-generated title and description.
+   * Leave fields blank to keep this page’s automatic defaults.
    */
   seo?: {
     /**
-     * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
+     * Leave blank for the generated title.
      */
     title?: string | null;
     /**
-     * Optional. Defaults to Search-result title (plus site name where applicable).
+     * Defaults to the search title.
      */
     ogTitle?: string | null;
     /**
-     * SERP snippet. Aim for ~150–160 characters.
+     * Aim for 150–160 characters.
      */
     description?: string | null;
     /**
-     * Optional. Defaults to Search-result description.
+     * Defaults to the search description.
      */
     ogDescription?: string | null;
     /**
-     * Optional social share image (1200×630 recommended). Falls back to the site default.
+     * Recommended: 1200 × 630 px. Blank uses the default image.
      */
     ogImage?: (string | null) | Media;
     /**
-     * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
+     * Press Enter after each keyword. Google ignores these.
      */
     keywords?: string[] | null;
     /**
-     * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
+     * Also removes the page from the sitemap. Links can still be followed.
      */
     noIndex?: boolean | null;
     /**
@@ -711,35 +711,35 @@ export interface Location {
    */
   aliases?: string[] | null;
   /**
-   * Optional overrides for this document’s public page. Blank fields keep the auto-generated title and description.
+   * Leave fields blank to keep this page’s automatic defaults.
    */
   seo?: {
     /**
-     * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
+     * Leave blank for the generated title.
      */
     title?: string | null;
     /**
-     * Optional. Defaults to Search-result title (plus site name where applicable).
+     * Defaults to the search title.
      */
     ogTitle?: string | null;
     /**
-     * SERP snippet. Aim for ~150–160 characters.
+     * Aim for 150–160 characters.
      */
     description?: string | null;
     /**
-     * Optional. Defaults to Search-result description.
+     * Defaults to the search description.
      */
     ogDescription?: string | null;
     /**
-     * Optional social share image (1200×630 recommended). Falls back to the site default.
+     * Recommended: 1200 × 630 px. Blank uses the default image.
      */
     ogImage?: (string | null) | Media;
     /**
-     * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
+     * Press Enter after each keyword. Google ignores these.
      */
     keywords?: string[] | null;
     /**
-     * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
+     * Also removes the page from the sitemap. Links can still be followed.
      */
     noIndex?: boolean | null;
     /**
@@ -1148,35 +1148,35 @@ export interface Job {
    */
   slug?: string | null;
   /**
-   * Optional overrides for this document’s public page. Blank fields keep the auto-generated title and description.
+   * Leave fields blank to keep this page’s automatic defaults.
    */
   seo?: {
     /**
-     * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
+     * Leave blank for the generated title.
      */
     title?: string | null;
     /**
-     * Optional. Defaults to Search-result title (plus site name where applicable).
+     * Defaults to the search title.
      */
     ogTitle?: string | null;
     /**
-     * SERP snippet. Aim for ~150–160 characters.
+     * Aim for 150–160 characters.
      */
     description?: string | null;
     /**
-     * Optional. Defaults to Search-result description.
+     * Defaults to the search description.
      */
     ogDescription?: string | null;
     /**
-     * Optional social share image (1200×630 recommended). Falls back to the site default.
+     * Recommended: 1200 × 630 px. Blank uses the default image.
      */
     ogImage?: (string | null) | Media;
     /**
-     * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
+     * Press Enter after each keyword. Google ignores these.
      */
     keywords?: string[] | null;
     /**
-     * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
+     * Also removes the page from the sitemap. Links can still be followed.
      */
     noIndex?: boolean | null;
     /**
@@ -2460,17 +2460,11 @@ export interface PayloadQueryPresetsSelect<T extends boolean = true> {
 export interface ComingSoon {
   id: string;
   /**
-   * Choose a published beer, or leave Known beer blank and select a planned style. Adding a draft here does not publish it.
+   * Choose a published beer or just a planned style. Draft beers stay hidden. Drag to reorder.
    */
   beers?:
     | {
-        /**
-         * Select the beer this entry refers to
-         */
         beer?: (string | null) | Beer;
-        /**
-         * Select the beer style
-         */
         style?: (string | null) | Style;
         id?: string | null;
       }[]
@@ -2522,46 +2516,34 @@ export interface RecurringFood {
 export interface SiteContent {
   id: string;
   /**
-   * Background image for the homepage hero section (recommended: 1920x1080px or larger)
-   */
-  heroImage?: (string | null) | Media;
-  /**
-   * Shown centred unless you pick another alignment. Headings, links, bold, italic and lists are allowed. Start with Heading 2; use Heading 3 under one.
+   * Centered by default. Start sections with Heading 2.
    */
   heroDescriptionRich?: LexicalRichText<LexicalNodes_9D695663> | null;
   heroDescription?: string | null;
   /**
-   * Links, bold, italic and lists are allowed.
+   * Use an image at least 1920 × 1080 px.
    */
+  heroImage?: (string | null) | Media;
   aboutPhilosophyRich?: LexicalRichText<LexicalNodes_C8E2B098> | null;
   aboutPhilosophy?: string | null;
-  /**
-   * Links, bold, italic and lists are allowed.
-   */
   aboutLocationsRich?: LexicalRichText<LexicalNodes_C8E2B098> | null;
   aboutLocations?: string | null;
-  errorMessage?: string | null;
   todaysEventsTitle?: string | null;
   todaysFoodTitle?: string | null;
+  errorMessage?: string | null;
   slackChannels?: {
     donations?: string | null;
     jobs?: string | null;
     eventInquiries?: string | null;
     hours?: string | null;
   };
-  /**
-   * Sarene/Encompass8 QuickLink URL for PA distributors
-   */
   distributorPaUrl?: string | null;
-  /**
-   * Sixth City/Encompass8 QuickLink URL for OH distributors
-   */
   distributorOhUrl?: string | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
 /**
- * Default titles, descriptions, and social images. Per-page overrides for every static sitemap URL. Beer, location, and job pages use the SEO group on each document.
+ * For an individual beer, taproom or job, use Search & sharing on its own record.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-seo".
@@ -2569,476 +2551,431 @@ export interface SiteContent {
 export interface SiteSeo {
   id: string;
   /**
-   * Homepage / fallback <title>. Example: Lolev Beer • Craft Brewery in Zelienople & Pittsburgh
+   * Homepage title and fallback for other pages.
    */
   defaultTitle?: string | null;
   /**
-   * Next.js title template with %s for the page title. Example: %s • Lolev Beer. Leave blank for "%s • Lolev Beer".
+   * Use %s where the page title belongs.
    */
   titleTemplate?: string | null;
   /**
-   * Site-wide description when a page has none. Taproom names are still appended in code when this is blank.
+   * Leave blank to use the taproom-based description.
    */
   description?: string | null;
   /**
-   * Merged with location names on the root layout. Mostly legacy.
-   */
-  keywords?: string[] | null;
-  /**
-   * Fallback social card (1200×630). Replaces /images/beer/og-image.jpg when set.
+   * Recommended: 1200 × 630 px.
    */
   ogImage?: (string | null) | Media;
-  /**
-   * e.g. @lolevbeer
-   */
   twitterSite?: string | null;
-  /**
-   * e.g. @lolevbeer
-   */
   twitterCreator?: string | null;
+  /**
+   * Press Enter after each keyword. Taproom names are added automatically.
+   */
+  keywords?: string[] | null;
   pages?: {
-    /**
-     * Meta for Home (/). Blank fields keep the code defaults.
-     */
     home?: {
       /**
-       * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
+       * Leave blank for the generated title.
        */
       title?: string | null;
       /**
-       * Optional. Defaults to Search-result title (plus site name where applicable).
+       * Defaults to the search title.
        */
       ogTitle?: string | null;
       /**
-       * SERP snippet. Aim for ~150–160 characters.
+       * Aim for 150–160 characters.
        */
       description?: string | null;
       /**
-       * Optional. Defaults to Search-result description.
+       * Defaults to the search description.
        */
       ogDescription?: string | null;
       /**
-       * Optional social share image (1200×630 recommended). Falls back to the site default.
+       * Recommended: 1200 × 630 px. Blank uses the default image.
        */
       ogImage?: (string | null) | Media;
       /**
-       * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
+       * Press Enter after each keyword. Google ignores these.
        */
       keywords?: string[] | null;
       /**
-       * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
+       * Also removes the page from the sitemap. Links can still be followed.
        */
       noIndex?: boolean | null;
     };
-    /**
-     * Meta for Beer catalog (/beer). Blank fields keep the code defaults.
-     */
     beer?: {
       /**
-       * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
+       * Leave blank for the generated title.
        */
       title?: string | null;
       /**
-       * Optional. Defaults to Search-result title (plus site name where applicable).
+       * Defaults to the search title.
        */
       ogTitle?: string | null;
       /**
-       * SERP snippet. Aim for ~150–160 characters.
+       * Aim for 150–160 characters.
        */
       description?: string | null;
       /**
-       * Optional. Defaults to Search-result description.
+       * Defaults to the search description.
        */
       ogDescription?: string | null;
       /**
-       * Optional social share image (1200×630 recommended). Falls back to the site default.
+       * Recommended: 1200 × 630 px. Blank uses the default image.
        */
       ogImage?: (string | null) | Media;
       /**
-       * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
+       * Shown on the website below the page heading.
+       */
+      intro?: string | null;
+      /**
+       * Press Enter after each keyword. Google ignores these.
        */
       keywords?: string[] | null;
       /**
-       * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
+       * Also removes the page from the sitemap. Links can still be followed.
        */
       noIndex?: boolean | null;
-      /**
-       * Optional short paragraph shown under the page heading (Beer, Events, Food). Good for search and AI answers; leave blank to show nothing.
-       */
-      intro?: string | null;
     };
-    /**
-     * Meta for Events (/events). Blank fields keep the code defaults.
-     */
     events?: {
       /**
-       * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
+       * Leave blank for the generated title.
        */
       title?: string | null;
       /**
-       * Optional. Defaults to Search-result title (plus site name where applicable).
+       * Defaults to the search title.
        */
       ogTitle?: string | null;
       /**
-       * SERP snippet. Aim for ~150–160 characters.
+       * Aim for 150–160 characters.
        */
       description?: string | null;
       /**
-       * Optional. Defaults to Search-result description.
+       * Defaults to the search description.
        */
       ogDescription?: string | null;
       /**
-       * Optional social share image (1200×630 recommended). Falls back to the site default.
+       * Recommended: 1200 × 630 px. Blank uses the default image.
        */
       ogImage?: (string | null) | Media;
       /**
-       * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
+       * Shown on the website below the page heading.
+       */
+      intro?: string | null;
+      /**
+       * Press Enter after each keyword. Google ignores these.
        */
       keywords?: string[] | null;
       /**
-       * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
+       * Also removes the page from the sitemap. Links can still be followed.
        */
       noIndex?: boolean | null;
-      /**
-       * Optional short paragraph shown under the page heading (Beer, Events, Food). Good for search and AI answers; leave blank to show nothing.
-       */
-      intro?: string | null;
     };
-    /**
-     * Meta for Food (/food). Blank fields keep the code defaults.
-     */
     food?: {
       /**
-       * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
+       * Leave blank for the generated title.
        */
       title?: string | null;
       /**
-       * Optional. Defaults to Search-result title (plus site name where applicable).
+       * Defaults to the search title.
        */
       ogTitle?: string | null;
       /**
-       * SERP snippet. Aim for ~150–160 characters.
+       * Aim for 150–160 characters.
        */
       description?: string | null;
       /**
-       * Optional. Defaults to Search-result description.
+       * Defaults to the search description.
        */
       ogDescription?: string | null;
       /**
-       * Optional social share image (1200×630 recommended). Falls back to the site default.
+       * Recommended: 1200 × 630 px. Blank uses the default image.
        */
       ogImage?: (string | null) | Media;
       /**
-       * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
+       * Shown on the website below the page heading.
+       */
+      intro?: string | null;
+      /**
+       * Press Enter after each keyword. Google ignores these.
        */
       keywords?: string[] | null;
       /**
-       * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
+       * Also removes the page from the sitemap. Links can still be followed.
        */
       noIndex?: boolean | null;
-      /**
-       * Optional short paragraph shown under the page heading (Beer, Events, Food). Good for search and AI answers; leave blank to show nothing.
-       */
-      intro?: string | null;
     };
-    /**
-     * Meta for Private events (/private-events). Blank fields keep the code defaults.
-     */
     privateEvents?: {
       /**
-       * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
+       * Leave blank for the generated title.
        */
       title?: string | null;
       /**
-       * Optional. Defaults to Search-result title (plus site name where applicable).
+       * Defaults to the search title.
        */
       ogTitle?: string | null;
       /**
-       * SERP snippet. Aim for ~150–160 characters.
+       * Aim for 150–160 characters.
        */
       description?: string | null;
       /**
-       * Optional. Defaults to Search-result description.
+       * Defaults to the search description.
        */
       ogDescription?: string | null;
       /**
-       * Optional social share image (1200×630 recommended). Falls back to the site default.
+       * Recommended: 1200 × 630 px. Blank uses the default image.
        */
       ogImage?: (string | null) | Media;
       /**
-       * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
-       */
-      keywords?: string[] | null;
-      /**
-       * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
-       */
-      noIndex?: boolean | null;
-      /**
-       * Optional short paragraph shown under the page heading (Beer, Events, Food). Good for search and AI answers; leave blank to show nothing.
+       * Shown on the website below the page heading.
        */
       intro?: string | null;
+      /**
+       * Press Enter after each keyword. Google ignores these.
+       */
+      keywords?: string[] | null;
+      /**
+       * Also removes the page from the sitemap. Links can still be followed.
+       */
+      noIndex?: boolean | null;
     };
-    /**
-     * Meta for Beer map (/beer-map). Blank fields keep the code defaults.
-     */
     beerMap?: {
       /**
-       * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
+       * Leave blank for the generated title.
        */
       title?: string | null;
       /**
-       * Optional. Defaults to Search-result title (plus site name where applicable).
+       * Defaults to the search title.
        */
       ogTitle?: string | null;
       /**
-       * SERP snippet. Aim for ~150–160 characters.
+       * Aim for 150–160 characters.
        */
       description?: string | null;
       /**
-       * Optional. Defaults to Search-result description.
+       * Defaults to the search description.
        */
       ogDescription?: string | null;
       /**
-       * Optional social share image (1200×630 recommended). Falls back to the site default.
+       * Recommended: 1200 × 630 px. Blank uses the default image.
        */
       ogImage?: (string | null) | Media;
       /**
-       * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
+       * Press Enter after each keyword. Google ignores these.
        */
       keywords?: string[] | null;
       /**
-       * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
+       * Also removes the page from the sitemap. Links can still be followed.
        */
       noIndex?: boolean | null;
     };
-    /**
-     * Meta for Donations (/donate). Blank fields keep the code defaults.
-     */
     donate?: {
       /**
-       * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
+       * Leave blank for the generated title.
        */
       title?: string | null;
       /**
-       * Optional. Defaults to Search-result title (plus site name where applicable).
+       * Defaults to the search title.
        */
       ogTitle?: string | null;
       /**
-       * SERP snippet. Aim for ~150–160 characters.
+       * Aim for 150–160 characters.
        */
       description?: string | null;
       /**
-       * Optional. Defaults to Search-result description.
+       * Defaults to the search description.
        */
       ogDescription?: string | null;
       /**
-       * Optional social share image (1200×630 recommended). Falls back to the site default.
+       * Recommended: 1200 × 630 px. Blank uses the default image.
        */
       ogImage?: (string | null) | Media;
       /**
-       * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
+       * Press Enter after each keyword. Google ignores these.
        */
       keywords?: string[] | null;
       /**
-       * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
+       * Also removes the page from the sitemap. Links can still be followed.
        */
       noIndex?: boolean | null;
     };
-    /**
-     * Meta for Jobs list (/jobs). Blank fields keep the code defaults.
-     */
     jobs?: {
       /**
-       * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
+       * Leave blank for the generated title.
        */
       title?: string | null;
       /**
-       * Optional. Defaults to Search-result title (plus site name where applicable).
+       * Defaults to the search title.
        */
       ogTitle?: string | null;
       /**
-       * SERP snippet. Aim for ~150–160 characters.
+       * Aim for 150–160 characters.
        */
       description?: string | null;
       /**
-       * Optional. Defaults to Search-result description.
+       * Defaults to the search description.
        */
       ogDescription?: string | null;
       /**
-       * Optional social share image (1200×630 recommended). Falls back to the site default.
+       * Recommended: 1200 × 630 px. Blank uses the default image.
        */
       ogImage?: (string | null) | Media;
       /**
-       * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
+       * Press Enter after each keyword. Google ignores these.
        */
       keywords?: string[] | null;
       /**
-       * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
+       * Also removes the page from the sitemap. Links can still be followed.
        */
       noIndex?: boolean | null;
     };
-    /**
-     * Meta for About (/about). Blank fields keep the code defaults.
-     */
     about?: {
       /**
-       * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
+       * Leave blank for the generated title.
        */
       title?: string | null;
       /**
-       * Optional. Defaults to Search-result title (plus site name where applicable).
+       * Defaults to the search title.
        */
       ogTitle?: string | null;
       /**
-       * SERP snippet. Aim for ~150–160 characters.
+       * Aim for 150–160 characters.
        */
       description?: string | null;
       /**
-       * Optional. Defaults to Search-result description.
+       * Defaults to the search description.
        */
       ogDescription?: string | null;
       /**
-       * Optional social share image (1200×630 recommended). Falls back to the site default.
+       * Recommended: 1200 × 630 px. Blank uses the default image.
        */
       ogImage?: (string | null) | Media;
       /**
-       * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
+       * Press Enter after each keyword. Google ignores these.
        */
       keywords?: string[] | null;
       /**
-       * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
+       * Also removes the page from the sitemap. Links can still be followed.
        */
       noIndex?: boolean | null;
     };
-    /**
-     * Meta for FAQ (/faq). Blank fields keep the code defaults.
-     */
     faq?: {
       /**
-       * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
+       * Leave blank for the generated title.
        */
       title?: string | null;
       /**
-       * Optional. Defaults to Search-result title (plus site name where applicable).
+       * Defaults to the search title.
        */
       ogTitle?: string | null;
       /**
-       * SERP snippet. Aim for ~150–160 characters.
+       * Aim for 150–160 characters.
        */
       description?: string | null;
       /**
-       * Optional. Defaults to Search-result description.
+       * Defaults to the search description.
        */
       ogDescription?: string | null;
       /**
-       * Optional social share image (1200×630 recommended). Falls back to the site default.
+       * Recommended: 1200 × 630 px. Blank uses the default image.
        */
       ogImage?: (string | null) | Media;
       /**
-       * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
+       * Press Enter after each keyword. Google ignores these.
        */
       keywords?: string[] | null;
       /**
-       * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
+       * Also removes the page from the sitemap. Links can still be followed.
        */
       noIndex?: boolean | null;
     };
-    /**
-     * Meta for Accessibility (/accessibility). Blank fields keep the code defaults.
-     */
     accessibility?: {
       /**
-       * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
+       * Leave blank for the generated title.
        */
       title?: string | null;
       /**
-       * Optional. Defaults to Search-result title (plus site name where applicable).
+       * Defaults to the search title.
        */
       ogTitle?: string | null;
       /**
-       * SERP snippet. Aim for ~150–160 characters.
+       * Aim for 150–160 characters.
        */
       description?: string | null;
       /**
-       * Optional. Defaults to Search-result description.
+       * Defaults to the search description.
        */
       ogDescription?: string | null;
       /**
-       * Optional social share image (1200×630 recommended). Falls back to the site default.
+       * Recommended: 1200 × 630 px. Blank uses the default image.
        */
       ogImage?: (string | null) | Media;
       /**
-       * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
+       * Press Enter after each keyword. Google ignores these.
        */
       keywords?: string[] | null;
       /**
-       * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
+       * Also removes the page from the sitemap. Links can still be followed.
        */
       noIndex?: boolean | null;
     };
-    /**
-     * Meta for Privacy (/privacy). Blank fields keep the code defaults.
-     */
     privacy?: {
       /**
-       * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
+       * Leave blank for the generated title.
        */
       title?: string | null;
       /**
-       * Optional. Defaults to Search-result title (plus site name where applicable).
+       * Defaults to the search title.
        */
       ogTitle?: string | null;
       /**
-       * SERP snippet. Aim for ~150–160 characters.
+       * Aim for 150–160 characters.
        */
       description?: string | null;
       /**
-       * Optional. Defaults to Search-result description.
+       * Defaults to the search description.
        */
       ogDescription?: string | null;
       /**
-       * Optional social share image (1200×630 recommended). Falls back to the site default.
+       * Recommended: 1200 × 630 px. Blank uses the default image.
        */
       ogImage?: (string | null) | Media;
       /**
-       * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
+       * Press Enter after each keyword. Google ignores these.
        */
       keywords?: string[] | null;
       /**
-       * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
+       * Also removes the page from the sitemap. Links can still be followed.
        */
       noIndex?: boolean | null;
     };
-    /**
-     * Meta for Terms (/terms). Blank fields keep the code defaults.
-     */
     terms?: {
       /**
-       * Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.
+       * Leave blank for the generated title.
        */
       title?: string | null;
       /**
-       * Optional. Defaults to Search-result title (plus site name where applicable).
+       * Defaults to the search title.
        */
       ogTitle?: string | null;
       /**
-       * SERP snippet. Aim for ~150–160 characters.
+       * Aim for 150–160 characters.
        */
       description?: string | null;
       /**
-       * Optional. Defaults to Search-result description.
+       * Defaults to the search description.
        */
       ogDescription?: string | null;
       /**
-       * Optional social share image (1200×630 recommended). Falls back to the site default.
+       * Recommended: 1200 × 630 px. Blank uses the default image.
        */
       ogImage?: (string | null) | Media;
       /**
-       * Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.
+       * Press Enter after each keyword. Google ignores these.
        */
       keywords?: string[] | null;
       /**
-       * Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.
+       * Also removes the page from the sitemap. Links can still be followed.
        */
       noIndex?: boolean | null;
     };
@@ -3097,16 +3034,16 @@ export interface RecurringFoodSelect<T extends boolean = true> {
  * via the `definition` "site-content_select".
  */
 export interface SiteContentSelect<T extends boolean = true> {
-  heroImage?: T;
   heroDescriptionRich?: T;
   heroDescription?: T;
+  heroImage?: T;
   aboutPhilosophyRich?: T;
   aboutPhilosophy?: T;
   aboutLocationsRich?: T;
   aboutLocations?: T;
-  errorMessage?: T;
   todaysEventsTitle?: T;
   todaysFoodTitle?: T;
+  errorMessage?: T;
   slackChannels?:
     | T
     | {
@@ -3129,10 +3066,10 @@ export interface SiteSeoSelect<T extends boolean = true> {
   defaultTitle?: T;
   titleTemplate?: T;
   description?: T;
-  keywords?: T;
   ogImage?: T;
   twitterSite?: T;
   twitterCreator?: T;
+  keywords?: T;
   pages?:
     | T
     | {
@@ -3155,9 +3092,9 @@ export interface SiteSeoSelect<T extends boolean = true> {
               description?: T;
               ogDescription?: T;
               ogImage?: T;
+              intro?: T;
               keywords?: T;
               noIndex?: T;
-              intro?: T;
             };
         events?:
           | T
@@ -3167,9 +3104,9 @@ export interface SiteSeoSelect<T extends boolean = true> {
               description?: T;
               ogDescription?: T;
               ogImage?: T;
+              intro?: T;
               keywords?: T;
               noIndex?: T;
-              intro?: T;
             };
         food?:
           | T
@@ -3179,9 +3116,9 @@ export interface SiteSeoSelect<T extends boolean = true> {
               description?: T;
               ogDescription?: T;
               ogImage?: T;
+              intro?: T;
               keywords?: T;
               noIndex?: T;
-              intro?: T;
             };
         privateEvents?:
           | T
@@ -3191,9 +3128,9 @@ export interface SiteSeoSelect<T extends boolean = true> {
               description?: T;
               ogDescription?: T;
               ogImage?: T;
+              intro?: T;
               keywords?: T;
               noIndex?: T;
-              intro?: T;
             };
         beerMap?:
           | T

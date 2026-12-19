@@ -20,6 +20,7 @@ import { Jobs } from '@/src/collections/Jobs'
 import { up } from '@/src/migrations/20261114_170000_rich_text_faq_jobs'
 import { SiteContent } from '@/src/globals/SiteContent'
 import { up as upSiteContent } from '@/src/migrations/20261114_213000_rich_text_site_content'
+import { findPayloadField } from '../helpers/payload-fields'
 
 type Hook = (args: {
   data?: Record<string, unknown>
@@ -208,13 +209,7 @@ describe('syncPlainCopy on a partial save', () => {
 })
 
 describe('site content', () => {
-  const tabs = SiteContent.fields[0] as { tabs: { fields: Record<string, unknown>[] }[] }
-  const fields = tabs.tabs.flatMap((tab) => tab.fields) as {
-    name?: string
-    type: string
-    defaultValue?: unknown
-    admin?: { hidden?: boolean }
-  }[]
+  const field = (name: string) => findPayloadField(SiteContent.fields, name)
 
   it.each([
     ['heroDescriptionRich', 'heroDescription'],
@@ -223,21 +218,22 @@ describe('site content', () => {
   ] as const)(
     'staff edit %s, and %s is a hidden plain copy that keeps the default',
     (rich, plain) => {
-      const richField = fields.find((f) => f.name === rich)
-      const plainField = fields.find((f) => f.name === plain)
-      expect(richField?.type).toBe('richText')
-      expect(plainField?.type).toBe('textarea')
-      expect(plainField?.admin?.hidden).toBe(true)
+      const richField = field(rich)
+      const plainField = field(plain)
+      if (richField?.type !== 'richText' || plainField?.type !== 'textarea') {
+        throw new Error(`Expected ${rich} and its plain copy ${plain}`)
+      }
+      expect(plainField.admin?.hidden).toBe(true)
       // A default on the rich field would mask saved plain text before the migration runs.
-      expect(richField?.defaultValue).toBeUndefined()
-      expect(typeof plainField?.defaultValue).toBe('string')
+      expect(richField.defaultValue).toBeUndefined()
+      expect(typeof plainField.defaultValue).toBe('string')
       expect(SiteContent.hooks?.beforeValidate).toHaveLength(3)
     },
   )
 
   // The homepage introduction sits under the page's only h1, so its headings start at h2.
   it('keeps homepage introduction headings in outline order', async () => {
-    const hero = fields.find((f) => f.name === 'heroDescriptionRich') as unknown as {
+    const hero = field('heroDescriptionRich') as unknown as {
       validate: (value: unknown, options: unknown) => Promise<string | true>
     }
     // Payload's own rich text validation delegates to the field's editor.

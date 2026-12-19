@@ -82,13 +82,14 @@ function exclusionSaveKey(locationId: string, dateKey: string): string {
 }
 
 interface GridCellProps {
+  label: string
   value: string | null
   onChange: (vendorId: string | null) => void
   cellKey: string
   readOnly?: boolean
 }
 
-const GridCell: React.FC<GridCellProps> = ({ value, onChange, cellKey, readOnly }) => {
+const GridCell: React.FC<GridCellProps> = ({ label, value, onChange, cellKey, readOnly }) => {
   const handleChange = useCallback(
     (newValue: ValueWithRelation | null) => {
       if (newValue && typeof newValue === 'object' && 'value' in newValue) {
@@ -107,6 +108,7 @@ const GridCell: React.FC<GridCellProps> = ({ value, onChange, cellKey, readOnly 
   return (
     <RelationshipInput
       path={`cell-${cellKey}`}
+      label={label}
       relationTo={['food-vendors']}
       hasMany={false}
       // No create/edit vendor affordances in cells — both are rare and eat
@@ -364,7 +366,7 @@ const DatesList: React.FC<DatesListProps> = ({
     return (
       <div ref={mountedRootRef} className="recurring-food-grid__empty">
         {exclusionModal}
-        <div>No vendors scheduled. Select vendors in the grid above to see upcoming dates.</div>
+        <div>No vendors scheduled for {year}.</div>
         {previousYearSlots > 0 && (
           <div className="recurring-food-grid__empty-hint">
             {previousYearSlots} slot{previousYearSlots === 1 ? '' : 's'} scheduled for {year - 1}.{' '}
@@ -401,9 +403,11 @@ const DatesList: React.FC<DatesListProps> = ({
         </Banner>
       )}
       <h4 className="recurring-food-grid__dates-heading">
-        {year} Dates & skips
+        Dates & skips
         {!readOnly && (
-          <span className="recurring-food-grid__dates-hint">(open a month to skip a date)</span>
+          <span className="recurring-food-grid__dates-hint">
+            Open a month to skip or restore a date.
+          </span>
         )}
       </h4>
       <div className="recurring-food-grid__dates-list">
@@ -523,13 +527,17 @@ const LocationGrid: React.FC<LocationGridProps> = ({
   return (
     <div>
       <div className="recurring-food-grid__table-wrap">
-        <table className="recurring-food-grid__table">
+        <table
+          className="recurring-food-grid__table"
+          aria-label={`Monthly vendors for ${location.name}, ${year}`}
+        >
           <thead>
             <tr>
               <th />
               {dayLabels.map((label, i) => (
                 <th
                   key={days[i]}
+                  scope="col"
                   className={dayHasVendor[i] ? undefined : 'recurring-food-grid__day--empty'}
                 >
                   {label}
@@ -541,13 +549,14 @@ const LocationGrid: React.FC<LocationGridProps> = ({
             {visibleWeeks.map((week, weekIndex) => (
               <tr key={week}>
                 <th scope="row">{weekOrdinals[weekIndex]}</th>
-                {days.map((day) => {
+                {days.map((day, dayIndex) => {
                   const cellValue = locationSchedule[day]?.[week] || null
                   const cellKey = scheduleSaveKey(year, location.id, day, week)
 
                   return (
                     <td key={`${day}_${week}`}>
                       <GridCell
+                        label={`${weekOrdinals[weekIndex]} ${fullDayLabels[dayIndex]}`}
                         value={cellValue}
                         onChange={(vendorId) => handleCellChange(day, week, vendorId)}
                         cellKey={cellKey}
@@ -809,54 +818,53 @@ export const RecurringFoodGrid: React.FC = () => {
   }
 
   return (
-    <div>
-      <Banner type="default">
+    <div className="recurring-food-grid">
+      <div className="recurring-food-grid__toolbar">
+        <div role="tablist" aria-label="Locations" className="recurring-food-grid__tabs">
+          {locations.map((location) => (
+            <button
+              key={location.id}
+              id={`recurring-food-tab-${location.id}`}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === location.id}
+              aria-controls={`recurring-food-panel-${location.id}`}
+              onClick={() => setActiveTab(location.id)}
+              className="recurring-food-grid__tab"
+            >
+              {location.name}
+            </button>
+          ))}
+        </div>
+        <div role="group" aria-label="Schedule year" className="recurring-food-grid__year-nav">
+          <Button
+            buttonStyle="secondary"
+            margin={false}
+            onClick={() => setSelectedYear((year) => Math.max(RECURRING_YEAR_MIN, year - 1))}
+            disabled={selectedYear <= RECURRING_YEAR_MIN}
+          >
+            Previous year
+          </Button>
+          <strong className="recurring-food-grid__year-value">{selectedYear}</strong>
+          <Button
+            buttonStyle="secondary"
+            margin={false}
+            onClick={() => setSelectedYear((year) => Math.min(RECURRING_YEAR_MAX, year + 1))}
+            disabled={selectedYear >= RECURRING_YEAR_MAX}
+          >
+            Next year
+          </Button>
+        </div>
+      </div>
+      <div role="status" className="recurring-food-grid__hint">
         {canEdit
-          ? 'Changes in this grid save immediately.'
+          ? pendingKeys.size > 0
+            ? 'Saving…'
+            : 'Changes save immediately.'
           : 'View only — ask a food manager to change the schedule.'}
-      </Banner>
+      </div>
       {loadError && <Banner type="danger">{loadError}</Banner>}
       {saveError && <Banner type="danger">{saveError}</Banner>}
-      <div aria-label="Schedule year" className="recurring-food-grid__year-nav">
-        <Button
-          buttonStyle="secondary"
-          onClick={() => setSelectedYear((year) => Math.max(RECURRING_YEAR_MIN, year - 1))}
-          disabled={selectedYear <= RECURRING_YEAR_MIN}
-        >
-          Previous year
-        </Button>
-        <div className="recurring-food-grid__year-center">
-          <div className="recurring-food-grid__year-label">Schedule year</div>
-          <strong className="recurring-food-grid__year-value">{selectedYear}</strong>
-        </div>
-        <Button
-          buttonStyle="secondary"
-          onClick={() => setSelectedYear((year) => Math.min(RECURRING_YEAR_MAX, year + 1))}
-          disabled={selectedYear >= RECURRING_YEAR_MAX}
-        >
-          Next year
-        </Button>
-      </div>
-      {/* Tabs */}
-      <div role="tablist" aria-label="Locations" className="recurring-food-grid__tabs">
-        {locations.map((location) => (
-          <button
-            key={location.id}
-            id={`recurring-food-tab-${location.id}`}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === location.id}
-            aria-controls={`recurring-food-panel-${location.id}`}
-            onClick={() => setActiveTab(location.id)}
-            className={cn(
-              'recurring-food-grid__tab',
-              activeTab === location.id && 'recurring-food-grid__tab--active',
-            )}
-          >
-            {location.name}
-          </button>
-        ))}
-      </div>
 
       {/* Active location grid */}
       {activeLocation && !loadError && (

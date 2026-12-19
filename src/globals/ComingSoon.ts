@@ -16,9 +16,11 @@ export const ComingSoon: GlobalConfig = {
       name: 'beers',
       label: 'Upcoming releases',
       type: 'array',
+      labels: { singular: 'Release', plural: 'Releases' },
       admin: {
+        className: 'upcoming-releases',
         description:
-          'Choose a published beer, or leave Known beer blank and select a planned style. Adding a draft here does not publish it.',
+          'Choose a published beer or just a planned style. Draft beers stay hidden. Drag to reorder.',
       },
       fields: [
         {
@@ -26,12 +28,11 @@ export const ComingSoon: GlobalConfig = {
           fields: [
             {
               name: 'beer',
-              label: 'Known beer (optional)',
+              label: 'Beer',
               type: 'relationship',
               relationTo: 'beers',
               admin: {
-                description: 'Select the beer this entry refers to',
-                width: '50%',
+                placeholder: 'Choose a beer',
                 sortOptions: 'name',
               },
             },
@@ -41,9 +42,8 @@ export const ComingSoon: GlobalConfig = {
               type: 'relationship',
               relationTo: 'styles',
               admin: {
-                description: 'Select the beer style',
-                condition: (data, siblingData) => !siblingData?.beer,
-                width: '50%',
+                placeholder: 'Choose a style',
+                condition: (_data, siblingData) => !siblingData?.beer,
                 sortOptions: 'name',
               },
             },

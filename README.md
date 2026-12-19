@@ -326,9 +326,10 @@ Widgets use Payload's own widget card, `Pill`, `Button`, `Tabs`, `Tooltip`, docu
 
 ## Globals
 
-- **Coming Soon** — Upcoming beer announcements
-- **Recurring Food** — Year-by-year monthly food truck schedule
-- **Content** (`site-content`) — Editable site-wide content (about page, etc.)
+- **Coming Soon Beers** — Drag releases into order. Pick a published beer or leave it blank to announce a style.
+- **Food Recurring** — Choose a taproom and year. Vendor changes save immediately. Open a month under **Dates & skips** to skip or restore an individual date.
+- **Content** — Edit the homepage and About page under **Website copy**. Open **Daily headings & error message** for the shorter labels. **Slack Channels** and **Distributor Import** have their own tabs.
+- **SEO** — Set site defaults, then open **Pages** to override one URL at a time. Individual beers, taprooms and jobs have **Search & sharing** on their own records.
 
 ## Email
 
@@ -459,7 +460,7 @@ fall back to the donation channel before `#events`.
 a channel restricted to the events team. An invalid or unreadable inquiry
 channel stops the Slack post rather than sending the details elsewhere; check
 the inbox row for the error. Invite the **Lolev Beer** bot to the channel, then
-press **Send test message** under the field to confirm it can post there
+press **Send test** beside the field to confirm it can post there
 (admins only; it tests the typed value, so save afterwards).
 Inquiries land in Admin → Event Inquiries; they never create an Event. Show only
 company-paid inquiries with Filters → "Company paying" is "Yes" (set when the

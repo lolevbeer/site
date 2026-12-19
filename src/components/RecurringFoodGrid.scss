@@ -2,39 +2,45 @@
    Uses Payload theme variables so light/dark both work. */
 
 .recurring-food-grid {
+  container-type: inline-size;
+
+  &__toolbar,
+  &__tabs,
   &__year-nav {
     display: flex;
     align-items: center;
+    gap: var(--spacer-2);
+  }
+
+  &__toolbar {
     justify-content: space-between;
-    gap: 12px;
-    padding: 16px 0;
-  }
-
-  &__year-center {
-    text-align: center;
-  }
-
-  &__year-label {
-    font-size: 12px;
-    color: var(--color-text-secondary);
-  }
-
-  &__year-value {
-    font-size: 24px;
-    font-variant-numeric: tabular-nums;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--color-border);
   }
 
   &__tabs {
-    display: flex;
-    gap: 4px;
-    border-bottom: 1px solid var(--color-border);
-    margin-bottom: 16px;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  &__year-nav {
+    padding-bottom: var(--spacer-2);
+  }
+
+  &__year-value {
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__hint {
+    margin-top: var(--spacer-2);
+    color: var(--color-text-secondary);
   }
 
   &__tab {
-    padding: 12px 20px;
-    font-size: 14px;
-    font-weight: 400;
+    padding: var(--spacer-2);
+    font: inherit;
+    white-space: nowrap;
     color: var(--color-text-secondary);
     background: transparent;
     border: none;
@@ -44,7 +50,7 @@
       color 0.15s ease,
       border-bottom-color 0.15s ease;
 
-    &--active {
+    &[aria-selected='true'] {
       font-weight: 600;
       color: var(--color-text);
       border-bottom-color: var(--color-border-strong);
@@ -52,36 +58,10 @@
   }
 
   &__table-wrap {
-    padding: 10px 0;
+    padding-block: var(--spacer-2);
 
-    /* react-select inside the grid cells: keep the closed control one line
-       tall (long vendor names truncate with an ellipsis) while dropdown
-       options still wrap so full names stay readable when picking.
-       No !important needed: Payload's select rules live in the
-       `payload-default` cascade layer and this sheet is unlayered, so these
-       win outright. */
-    .rs__menu {
-      z-index: 10000;
-      min-width: 220px;
-    }
-
-    .rs__menu-list {
-      max-height: 300px;
-    }
-
-    .rs__option {
-      white-space: normal;
-      word-break: break-word;
-    }
-
-    .rs__indicators {
-      flex-shrink: 0;
-    }
-
-    .rs__indicator {
-      padding: 4px 2px;
-    }
-
+    // Payload portals menus to the document body. Compact only the closed
+    // picker, leaving option wrapping and menu placement to Payload.
     .rs__single-value {
       overflow: hidden;
       white-space: nowrap;
@@ -93,7 +73,6 @@
     .rs__value-container {
       flex-wrap: nowrap;
       overflow: hidden;
-      padding: 2px 4px;
     }
 
     /* Scannability: open slots read red, filled slots green (theme ramps keep
@@ -101,50 +80,107 @@
        cell still opens the dropdown, so its chevron is redundant name space. */
     .rs__control {
       flex-wrap: nowrap;
+      padding-inline-start: var(--spacer-2);
       background-color: var(--color-bg-danger-tertiary);
 
       &:has(.rs__single-value) {
+        padding-inline-end: var(--spacer-5);
         background-color: var(--color-bg-success-tertiary);
 
-        .rs__dropdown-indicator {
+        .dropdown-indicator {
           display: none;
         }
       }
     }
   }
 
-  /* Days with no vendors all year collapse to just the Select control.
-     Qualified with th so it out-specifies the base th { min-width } rule. */
-  &__table th.recurring-food-grid__day--empty {
-    min-width: 110px;
-    width: 110px;
-  }
-
   &__table {
     width: 100%;
+    table-layout: fixed;
     border-collapse: collapse;
-    font-size: 14px;
+    margin-bottom: var(--spacer-2);
+
+    th,
+    td {
+      padding: var(--spacer-1);
+      min-width: 0;
+    }
 
     th {
-      padding: 10px;
       text-align: center;
       font-weight: 600;
-      min-width: 180px;
+    }
 
-      &:first-child {
-        width: 60px;
-        min-width: 0;
+    th:first-child {
+      width: 2.5rem;
+    }
+  }
+
+  &__day--empty {
+    width: 12.5%;
+  }
+
+  // The relationship input also carries the label as its aria-label.
+  @container (width >= 32rem) {
+    &__table .field-label {
+      display: none;
+    }
+  }
+
+  // Transpose the same pickers in split panes: four or five occurrences
+  // across instead of seven weekdays. No duplicate inputs or form state.
+  @container (32rem <= width < 60rem) {
+    &__table {
+      display: grid;
+      grid-auto-flow: column;
+      grid-template-columns: max-content;
+      grid-auto-columns: minmax(0, 1fr);
+      grid-template-rows: repeat(8, auto);
+      align-items: center;
+
+      thead,
+      tbody,
+      tr {
+        display: contents;
+      }
+
+      th,
+      th:first-child {
+        width: auto;
+      }
+    }
+  }
+
+  // On phones keep every slot reachable without scrolling horizontally.
+  @container (width < 32rem) {
+    &__table,
+    &__table tbody {
+      display: block;
+    }
+
+    &__table thead {
+      display: none;
+    }
+
+    &__table tr {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: center;
+      border-top: 1px solid var(--color-border);
+      padding-block: var(--spacer-1);
+
+      th:first-child {
+        width: auto;
+        text-align: left;
+
+        &::after {
+          content: ' occurrence';
+        }
       }
     }
 
-    td {
-      padding: 4px;
-
-      &:first-child {
-        padding: 10px;
-        text-align: center;
-        font-weight: 500;
-      }
+    &__table .field-type {
+      gap: var(--spacer-1);
     }
   }
 
@@ -166,9 +202,8 @@
   }
 
   &__empty {
-    padding: 20px 0;
+    padding-block: var(--spacer-2);
     color: var(--color-text-secondary);
-    font-size: 14px;
   }
 
   &__empty-hint {
@@ -176,13 +211,17 @@
   }
 
   &__dates {
-    margin-top: 24px;
-    padding-top: 16px;
+    margin-top: var(--spacer-2);
+    padding-top: var(--spacer-2-5);
     border-top: 1px solid var(--color-border);
   }
 
   &__dates-heading {
-    margin: 0 0 8px 0;
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: var(--spacer-2);
+    margin: 0 0 var(--spacer-2);
     font-size: 14px;
     font-weight: 600;
     color: var(--color-text);
@@ -192,10 +231,13 @@
     font-weight: 400;
     font-size: 12px;
     color: var(--color-text-tertiary);
-    margin-left: 8px;
   }
 
   &__dates-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: var(--spacer-1) var(--spacer-3);
+    align-items: start;
     font-size: 13px;
     color: var(--color-text-secondary);
   }
@@ -216,15 +258,10 @@
     margin-bottom: 4px;
   }
 
-  &__month {
-    margin-bottom: 16px;
-  }
-
   &__month-label {
+    padding-block: var(--spacer-2);
     font-weight: 600;
-    font-size: 12px;
-    color: var(--color-text-secondary);
-    margin-bottom: 4px;
+    cursor: pointer;
   }
 
   &__date-row {
@@ -237,6 +274,7 @@
     color: inherit;
     font: inherit;
     text-align: left;
+    overflow-wrap: anywhere;
     background-color: transparent;
     cursor: pointer;
     transition:

@@ -30,7 +30,6 @@ function richCopy(
       // No default here: Payload would fill a rich field the migration has not
       // reached with it, hiding the saved plain text. syncPlainCopy builds the
       // rich value from the plain default on a first save.
-      admin: { description: 'Links, bold, italic and lists are allowed.' },
       ...overrides,
     },
     { name, type: 'textarea', defaultValue: defaultText, admin: { hidden: true } },
@@ -57,62 +56,65 @@ export const SiteContent: GlobalConfig = {
       type: 'tabs',
       tabs: [
         {
-          label: 'Homepage',
-          fields: [
-            {
-              name: 'heroImage',
-              type: 'upload',
-              relationTo: 'media',
-              label: 'Homepage background image',
-              admin: {
-                description:
-                  'Background image for the homepage hero section (recommended: 1920x1080px or larger)',
-              },
-            },
-            ...richCopy('heroDescription', 'Homepage introduction', DEFAULT_HERO_DESCRIPTION, {
-              // Under the homepage's h1, so headings start at h2 and stay in order.
-              editor: simpleEditor(['h2', 'h3'], { align: true }),
-              validate: validateHeadingOrder(2),
-              admin: {
-                // Centres the editor like the homepage does (custom.scss).
-                className: 'rich-text-centred',
-                description:
-                  'Shown centred unless you pick another alignment. Headings, links, bold, italic and lists are allowed. Start with Heading 2; use Heading 3 under one.',
-              },
-            }),
-          ],
-        },
-        {
-          label: 'About Page',
-          fields: [
-            ...richCopy('aboutPhilosophy', 'Our Philosophy', DEFAULT_ABOUT_PHILOSOPHY),
-            ...richCopy('aboutLocations', 'Our Locations', DEFAULT_ABOUT_LOCATIONS),
-          ],
-        },
-        {
-          label: 'Messages',
+          label: 'Website copy',
           fields: [
             {
               type: 'row',
+              admin: { className: 'content-pair' },
               fields: [
+                ...richCopy('heroDescription', 'Homepage introduction', DEFAULT_HERO_DESCRIPTION, {
+                  editor: simpleEditor(['h2', 'h3'], { align: true }),
+                  validate: validateHeadingOrder(2),
+                  admin: {
+                    className: 'rich-text-centred',
+                    description: 'Centered by default. Start sections with Heading 2.',
+                  },
+                }),
+                {
+                  name: 'heroImage',
+                  type: 'upload',
+                  relationTo: 'media',
+                  label: 'Homepage background',
+                  admin: { description: 'Use an image at least 1920 × 1080 px.' },
+                },
+              ],
+            },
+            {
+              type: 'row',
+              admin: { className: 'content-pair' },
+              fields: [
+                ...richCopy('aboutPhilosophy', 'About: Our Philosophy', DEFAULT_ABOUT_PHILOSOPHY),
+                ...richCopy('aboutLocations', 'About: Our Locations', DEFAULT_ABOUT_LOCATIONS),
+              ],
+            },
+            {
+              type: 'collapsible',
+              label: 'Daily headings & error message',
+              admin: { initCollapsed: true },
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'todaysEventsTitle',
+                      type: 'text',
+                      label: "Today's events heading",
+                      defaultValue: "Today's Event",
+                    },
+                    {
+                      name: 'todaysFoodTitle',
+                      type: 'text',
+                      label: "Today's food heading",
+                      defaultValue: "Today's Food",
+                    },
+                  ],
+                },
                 {
                   name: 'errorMessage',
                   type: 'text',
-                  label: 'Error Message',
+                  label: 'Error message',
                   defaultValue:
                     "We encountered an unexpected error. Don't worry, your data is safe.",
-                },
-                {
-                  name: 'todaysEventsTitle',
-                  type: 'text',
-                  label: "Today's Events Title",
-                  defaultValue: "Today's Event",
-                },
-                {
-                  name: 'todaysFoodTitle',
-                  type: 'text',
-                  label: "Today's Food Title",
-                  defaultValue: "Today's Food",
                 },
               ],
             },
@@ -121,7 +123,7 @@ export const SiteContent: GlobalConfig = {
         {
           label: 'Slack Channels',
           description:
-            'Where public-form pings and the nightly Google hours check post: #channel-name or a channel ID (C…). Invite the Lolev Beer bot to the channel, then use Send test message to confirm it can post. Blank uses the SLACK_*_CHANNEL env setting (forms only), else #events.',
+            'Invite the Lolev Beer bot, then test before saving. Blank uses the default channel. Keep private-event inquiries in a restricted channel.',
           fields: [
             {
               name: 'slackChannels',
@@ -145,6 +147,8 @@ export const SiteContent: GlobalConfig = {
                     type: 'text' as const,
                     admin: {
                       width: '50%',
+                      className: 'slack-channel',
+                      placeholder: '#channel or channel ID',
                       components: {
                         afterInput: [
                           '@/src/components/admin/SlackChannelTestButton#SlackChannelTestButton',
@@ -163,30 +167,26 @@ export const SiteContent: GlobalConfig = {
         },
         {
           label: 'Distributor Import',
+          description: 'Paste each distributor’s Encompass8 QuickLink JSON URL.',
           fields: [
             {
-              name: 'distributorPaUrl',
-              validate: validateDistributorImportUrl,
-              type: 'text',
-              label: 'Pennsylvania JSON URL',
-              access: {
-                read: adminFieldAccess,
-              },
-              admin: {
-                description: 'Sarene/Encompass8 QuickLink URL for PA distributors',
-              },
-            },
-            {
-              name: 'distributorOhUrl',
-              validate: validateDistributorImportUrl,
-              type: 'text',
-              label: 'Ohio JSON URL',
-              access: {
-                read: adminFieldAccess,
-              },
-              admin: {
-                description: 'Sixth City/Encompass8 QuickLink URL for OH distributors',
-              },
+              type: 'row',
+              fields: [
+                {
+                  name: 'distributorPaUrl',
+                  validate: validateDistributorImportUrl,
+                  type: 'text',
+                  label: 'Pennsylvania · Sarene',
+                  access: { read: adminFieldAccess },
+                },
+                {
+                  name: 'distributorOhUrl',
+                  validate: validateDistributorImportUrl,
+                  type: 'text',
+                  label: 'Ohio · Sixth City',
+                  access: { read: adminFieldAccess },
+                },
+              ],
             },
           ],
         },

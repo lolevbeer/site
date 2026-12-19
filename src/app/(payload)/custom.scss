@@ -15,7 +15,15 @@
     }
   }
 
-  :is(.compact-pair, .inline-checkbox, .menu-identity, .beer-pair, .beer-traits, .beer-prices)
+  :is(
+      .compact-pair,
+      .content-pair,
+      .inline-checkbox,
+      .menu-identity,
+      .beer-pair,
+      .beer-traits,
+      .beer-prices
+    )
     > .row__fields {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -31,6 +39,15 @@
   // no longer fit, for example inside a nested disclosure.
   .compact-pair > .row__fields {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  }
+
+  // Give the rich-text toolbars room to wrap independently of short pairs.
+  .content-pair > .row__fields {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+
+    > .field-type {
+      min-width: 0;
+    }
   }
 
   // A native field and checkbox share the label line. The control and
@@ -289,6 +306,55 @@
     padding: 0;
     list-style: none;
     overflow-wrap: anywhere;
+  }
+}
+
+.slack-channel .field-type__wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--spacer-2);
+
+  .slack-channel__result {
+    grid-column: 1 / -1;
+    margin: 0;
+    overflow-wrap: anywhere;
+
+    &[role='alert'] {
+      color: var(--color-text-danger);
+    }
+  }
+}
+
+.seo-pages > .group-field__wrap > .render-fields {
+  --spacing-field: var(--spacer-1);
+}
+
+// Keep Payload's own drag, collapse and row menus. On wide forms an open
+// release fits beside those controls rather than under a full-width header.
+.upcoming-releases {
+  container-type: inline-size;
+
+  .collapsible__content {
+    --collapsible-content-padding: var(--spacer-2);
+  }
+
+  @container (width >= 42rem) {
+    .array-field__row:not(.collapsible--collapsed) {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+
+      .collapsible__toggle-wrap {
+        height: 100%;
+        border-radius: var(--button-radius) 0 0 var(--button-radius);
+      }
+
+      .collapsible__content {
+        border-top: var(--stroke-width-small) solid var(--color-border);
+        border-left: none;
+        border-radius: 0 var(--button-radius) var(--button-radius) 0;
+      }
+    }
   }
 }
 
