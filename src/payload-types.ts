@@ -334,7 +334,6 @@ export interface Beer {
   tag?: (string | null) | Tag
   hops?: string | null
   upc?: string | null
-  description?: string | null
   draftPrice: number
   /**
    * Calculated from the full pour by default.
@@ -350,6 +349,7 @@ export interface Beer {
    */
   canSingle?: number | null
   bottlePrice?: number | null
+  description?: string | null
   /**
    * Upload to replace the generated can image.
    */
@@ -1807,13 +1807,13 @@ export interface BeersSelect<T extends boolean = true> {
   tag?: T
   hops?: T
   upc?: T
-  description?: T
   draftPrice?: T
   halfPour?: T
   halfPourOnly?: T
   fourPack?: T
   canSingle?: T
   bottlePrice?: T
+  description?: T
   image?: T
   labelBase?: T
   labelMetalness?: T

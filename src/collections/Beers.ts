@@ -368,12 +368,6 @@ export const Beers: CollectionConfig = {
               ],
             },
             {
-              name: 'description',
-              label: 'Public description',
-              type: 'textarea',
-              admin: { rows: 3 },
-            },
-            {
               type: 'row',
               admin: { className: 'beer-prices' },
               fields: [
@@ -438,6 +432,12 @@ export const Beers: CollectionConfig = {
                   label: 'Bottle ($)',
                 },
               ],
+            },
+            {
+              name: 'description',
+              label: 'Public description',
+              type: 'textarea',
+              admin: { rows: 3 },
             },
           ],
         },
