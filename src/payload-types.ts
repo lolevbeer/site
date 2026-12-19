@@ -333,8 +333,8 @@ export interface Beer {
   abv: number
   tag?: (string | null) | Tag
   hops?: string | null
-  description?: string | null
   upc?: string | null
+  description?: string | null
   draftPrice: number
   /**
    * Calculated from the full pour by default.
@@ -1806,8 +1806,8 @@ export interface BeersSelect<T extends boolean = true> {
   abv?: T
   tag?: T
   hops?: T
-  description?: T
   upc?: T
+  description?: T
   draftPrice?: T
   halfPour?: T
   halfPourOnly?: T
