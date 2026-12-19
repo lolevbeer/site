@@ -356,40 +356,31 @@ export interface Beer {
   bottlePrice?: number | null
   description?: string | null
   /**
+   * Hidden from the catalog and feeds, still shown on menus.
+   */
+  hideFromSite?: boolean | null
+  /**
    * Upload to replace the generated can image.
    */
   image?: (string | null) | Media
-  /**
-   * Generated 3D label texture
-   */
   labelBase?: (string | null) | Media
-  /**
-   * Generated metalness map (white = metallic foil)
-   */
   labelMetalness?: (string | null) | Media
-  /**
-   * Generated can-rotation sprite sheet (WebP; animated in CSS on menu displays)
-   */
   labelVideo?: (string | null) | Media
   untappd?: string | null
+  topBeerDrops?: string | null
   untappdRating?: number | null
   untappdRatingCount?: number | null
-  topBeerDrops?: string | null
   reviews?: {
     docs?: (string | BeerReview)[]
     hasNextPage?: boolean
     totalDocs?: number
   }
   /**
-   * Hidden from the catalog and feeds, still shown on menus.
-   */
-  hideFromSite?: boolean | null
-  /**
-   * Auto-generated from name, but you can override it manually
+   * Generated from the beer name if blank.
    */
   slug: string
   /**
-   * Assigned automatically to new beers; change only to fix a mistake (must be unique)
+   * Assigned automatically. Change only to correct a mistake.
    */
   recipe?: number | null
   /**
@@ -1813,16 +1804,16 @@ export interface BeersSelect<T extends boolean = true> {
   canSingle?: T
   bottlePrice?: T
   description?: T
+  hideFromSite?: T
   image?: T
   labelBase?: T
   labelMetalness?: T
   labelVideo?: T
   untappd?: T
+  topBeerDrops?: T
   untappdRating?: T
   untappdRatingCount?: T
-  topBeerDrops?: T
   reviews?: T
-  hideFromSite?: T
   slug?: T
   recipe?: T
   positiveReviews?: T

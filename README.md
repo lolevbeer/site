@@ -194,8 +194,12 @@ is the system queue, separate from hiring.
   (`src/app/(payload)/custom.scss`); Payload alone stacks every row at a
   1024px window.
 - **Beer and menus:** The beer editor groups **Details & pricing** on the first
-  tab, followed by **Label & images** and **Untappd & reviews**. The beer list
-  supports inline Tag/Untappd fill. **Fill from label** at the top of the first
+  tab, followed by **Label & images** and **Untappd & reviews**. Catalog visibility
+  is beside the public description; hiding a beer leaves it on menus. The recipe
+  number, last editor and reviews appear after the first save. **Label & images**
+  shows the can image first. To generate it from PDFs, select the label art and
+  optionally a metallic mask. **Remove mask** keeps the art PDF selected.
+  The beer list supports inline Tag/Untappd fill. **Fill from label** at the top of the first
   tab reads a Label Lab `.label` file into the form (name,
   ABV, style, hops, UPC, and the UPC's tier prices and glass) and lists what it
   changed, then renders the beer's label images (texture, metallic map, beer

@@ -17,7 +17,8 @@
     }
   }
 
-  :is(.beer-pair, .beer-traits, .beer-inline-check, .beer-prices, .beer-ratings) > .row__fields {
+  :is(.beer-pair, .beer-traits, .beer-inline-check, .beer-prices, .beer-rating-summary)
+    > .row__fields {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--spacer-2-5);
@@ -59,8 +60,7 @@
   @container (width < 30rem) {
     .beer-pair > .row__fields > *,
     .beer-traits > .row__fields > .beer-inline-check,
-    .beer-prices > .row__fields > :last-child,
-    .beer-ratings > .row__fields > .text {
+    .beer-prices > .row__fields > :last-child {
       grid-column: 1 / -1;
     }
   }
@@ -74,17 +74,27 @@
     .beer-prices > .row__fields {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
-
-    .beer-ratings > .row__fields {
-      grid-template-columns: 2fr 1fr 1fr;
-    }
   }
+}
+
+.beer-field-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacer-2);
 }
 
 .beer-pdf-pickers {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: var(--spacer-3);
+  gap: var(--spacer-2) var(--spacer-3);
+
+  // Keep the pickers level when the mask has a Remove button.
+  > .beer-file-picker {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+  }
 }
 
 .beer-file-picker {

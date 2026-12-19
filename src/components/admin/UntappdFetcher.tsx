@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { useField, Button, Banner } from '@payloadcms/ui'
+import { useField, Button, Banner, FieldDescription } from '@payloadcms/ui'
 import { logger } from '@/lib/utils/logger'
 import type { UntappdSearchResult as SearchResult } from '@/src/app/api/untappd/route'
 
@@ -161,10 +161,16 @@ export function UntappdFetcher() {
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+      <div className="beer-field-actions">
         <Button buttonStyle="secondary" onClick={handleSearch} disabled={loading || !beerName}>
           {loading ? 'Searching...' : 'Search Untappd'}
         </Button>
+        {!beerName && (
+          <FieldDescription
+            path="untappdFetcher"
+            description="Enter a beer name on Details & pricing to search."
+          />
+        )}
 
         {untappdUrl && (
           <>
