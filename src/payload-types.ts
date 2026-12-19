@@ -185,18 +185,18 @@ export interface Config {
   };
   blocks: {};
   collections: {
-    beers: Beer;
-    'beer-reviews': BeerReview;
-    styles: Style;
-    tags: Tag;
-    'label-masters': LabelMaster;
     menus: Menu;
     products: Product;
     'holiday-hours': HolidayHour;
-    'donation-requests': DonationRequest;
+    beers: Beer;
+    'label-masters': LabelMaster;
+    styles: Style;
+    tags: Tag;
+    'beer-reviews': BeerReview;
     events: Event;
-    'event-inquiries': EventInquiry;
     'recurring-events': RecurringEvent;
+    'event-inquiries': EventInquiry;
+    'donation-requests': DonationRequest;
     food: Food;
     'food-vendors': FoodVendor;
     jobs: Job;
@@ -224,18 +224,18 @@ export interface Config {
     };
   };
   collectionsSelect: {
-    beers: BeersSelect<false> | BeersSelect<true>;
-    'beer-reviews': BeerReviewsSelect<false> | BeerReviewsSelect<true>;
-    styles: StylesSelect<false> | StylesSelect<true>;
-    tags: TagsSelect<false> | TagsSelect<true>;
-    'label-masters': LabelMastersSelect<false> | LabelMastersSelect<true>;
     menus: MenusSelect<false> | MenusSelect<true>;
     products: ProductsSelect<false> | ProductsSelect<true>;
     'holiday-hours': HolidayHoursSelect<false> | HolidayHoursSelect<true>;
-    'donation-requests': DonationRequestsSelect<false> | DonationRequestsSelect<true>;
+    beers: BeersSelect<false> | BeersSelect<true>;
+    'label-masters': LabelMastersSelect<false> | LabelMastersSelect<true>;
+    styles: StylesSelect<false> | StylesSelect<true>;
+    tags: TagsSelect<false> | TagsSelect<true>;
+    'beer-reviews': BeerReviewsSelect<false> | BeerReviewsSelect<true>;
     events: EventsSelect<false> | EventsSelect<true>;
-    'event-inquiries': EventInquiriesSelect<false> | EventInquiriesSelect<true>;
     'recurring-events': RecurringEventsSelect<false> | RecurringEventsSelect<true>;
+    'event-inquiries': EventInquiriesSelect<false> | EventInquiriesSelect<true>;
+    'donation-requests': DonationRequestsSelect<false> | DonationRequestsSelect<true>;
     food: FoodSelect<false> | FoodSelect<true>;
     'food-vendors': FoodVendorsSelect<false> | FoodVendorsSelect<true>;
     jobs: JobsSelect<false> | JobsSelect<true>;
@@ -316,6 +316,267 @@ export interface UserAuthOperations {
   unlock: {
     email: string;
     password: string;
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "menus".
+ */
+export interface Menu {
+  id: string;
+  name: string;
+  location: string | Location;
+  type: 'cans' | 'draft' | 'other';
+  /**
+   * Leave a tap blank if empty. Use each item once. Cans sort by newest recipe on save.
+   */
+  items: {
+    product?:
+      | ({
+          relationTo: 'beers';
+          value: string | Beer;
+        } | null)
+      | ({
+          relationTo: 'products';
+          value: string | Product;
+        } | null);
+    price?: string | null;
+    /**
+     * Fullscreen can menu only.
+     */
+    promotion?: string | null;
+    id?: string | null;
+  }[];
+  /**
+   * Defaults to the taproom and menu type.
+   */
+  url: string;
+  themeMode?: ('auto' | 'light' | 'dark') | null;
+  /**
+   * Stocking goal, not a limit. Empty taps don’t count.
+   */
+  targetItemCount?: number | null;
+  animateCans?: boolean | null;
+  /**
+   * Used for page previews and the Slack label, not the menu board.
+   */
+  description?: string | null;
+  /**
+   * Automatic updates keep the last human editor.
+   */
+  updatedBy?: (string | null) | User;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "locations".
+ */
+export interface Location {
+  id: string;
+  markLinesCleanedToday?: boolean | null;
+  /**
+   * Admin correction: choose a date, then save this location.
+   */
+  linesLastCleaned?: string | null;
+  name: string;
+  active?: boolean | null;
+  monday?: {
+    open?: string | null;
+    close?: string | null;
+  };
+  tuesday?: {
+    open?: string | null;
+    close?: string | null;
+  };
+  wednesday?: {
+    open?: string | null;
+    close?: string | null;
+  };
+  thursday?: {
+    open?: string | null;
+    close?: string | null;
+  };
+  friday?: {
+    open?: string | null;
+    close?: string | null;
+  };
+  saturday?: {
+    open?: string | null;
+    close?: string | null;
+  };
+  sunday?: {
+    open?: string | null;
+    close?: string | null;
+  };
+  /**
+   * Published menu on the homepage and /<location> page. Leave blank to hide it.
+   */
+  draftMenu?: (string | null) | Menu;
+  /**
+   * Published menu on the homepage and /<location> page. Leave blank to hide it.
+   */
+  cansMenu?: (string | null) | Menu;
+  basicInfo?: {
+    phone?: string | null;
+    email?: string | null;
+  };
+  address?: {
+    street?: string | null;
+    city?: string | null;
+    state?: string | null;
+    zip?: string | null;
+    /**
+     * Google Maps or custom directions link. The map below previews its destination.
+     */
+    directionsUrl?: string | null;
+    /**
+     * Enables a nightly Google hours check; differences add Special Hours. Find the ID (starts with "ChIJ") at developers.google.com/maps/documentation/places/web-service/place-id. A green name and address below confirm the listing.
+     */
+    googlePlaceId?: string | null;
+  };
+  /**
+   * Site map position: longitude, latitude (e.g. -79.960098, 40.465372).
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  coordinates?: [number, number] | null;
+  timezone?: ('America/New_York' | 'America/Chicago' | 'America/Denver' | 'America/Los_Angeles') | null;
+  /**
+   * Shown under the public location heading. Leave blank to omit.
+   */
+  intro?: string | null;
+  images?: {
+    /**
+     * Location cards; recommended: 800x600px.
+     */
+    card?: (string | null) | Media;
+    /**
+     * Page banner; recommended: 1920x1080px.
+     */
+    hero?: (string | null) | Media;
+  };
+  /**
+   * Auto-generated from name (lowercase, spaces to dashes)
+   */
+  slug?: string | null;
+  /**
+   * Former slugs. /<alias> redirects to the current page and /e/<alias> still shows the events board. A rename adds the old slug automatically. Browsers cache the redirect, so a deleted alias can keep sending past visitors here; avoid reusing it as another location's slug.
+   */
+  aliases?: string[] | null;
+  /**
+   * Leave fields blank to keep this page’s automatic defaults.
+   */
+  seo?: {
+    /**
+     * Leave blank for the generated title.
+     */
+    title?: string | null;
+    /**
+     * Defaults to the search title.
+     */
+    ogTitle?: string | null;
+    /**
+     * Aim for 150–160 characters.
+     */
+    description?: string | null;
+    /**
+     * Defaults to the search description.
+     */
+    ogDescription?: string | null;
+    /**
+     * Recommended: 1200 × 630 px. Blank uses the default image.
+     */
+    ogImage?: (string | null) | Media;
+    /**
+     * Press Enter after each keyword. Google ignores these.
+     */
+    keywords?: string[] | null;
+    /**
+     * Also removes the page from the sitemap. Links can still be followed.
+     */
+    noIndex?: boolean | null;
+    /**
+     * Optional override, e.g. /beer or /lawrenceville. Must start with /. Leave blank for the normal URL.
+     */
+    canonicalPath?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: string;
+  /**
+   * Describe the image, not its filename. Only admins can edit this later.
+   */
+  alt: string;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  _stored?: boolean | null;
+  _transforms?: UploadTransforms;
+  original?: {
+    filename?: string | null;
+    url?: string | null;
+    mimeType?: string | null;
+    filesize?: number | null;
+    width?: number | null;
+    height?: number | null;
+    prefix?: string | null;
+    _objectKey?: string | null;
+    _stored?: boolean | null;
+  };
+  focalX?: number | null;
+  focalY?: number | null;
+  variants?: {
+    thumbnail?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+      prefix?: string | null;
+      _objectKey?: string | null;
+      _stored?: boolean | null;
+    };
+    card?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+      prefix?: string | null;
+      _objectKey?: string | null;
+      _stored?: boolean | null;
+    };
+    detail?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+      prefix?: string | null;
+      _objectKey?: string | null;
+      _stored?: boolean | null;
+    };
   };
 }
 /**
@@ -466,78 +727,6 @@ export interface Tag {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media".
- */
-export interface Media {
-  id: string;
-  /**
-   * Describe the image, not its filename. Only admins can edit this later.
-   */
-  alt: string;
-  prefix?: string | null;
-  _objectKey?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  _stored?: boolean | null;
-  _transforms?: UploadTransforms;
-  original?: {
-    filename?: string | null;
-    url?: string | null;
-    mimeType?: string | null;
-    filesize?: number | null;
-    width?: number | null;
-    height?: number | null;
-    prefix?: string | null;
-    _objectKey?: string | null;
-    _stored?: boolean | null;
-  };
-  focalX?: number | null;
-  focalY?: number | null;
-  variants?: {
-    thumbnail?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-      prefix?: string | null;
-      _objectKey?: string | null;
-      _stored?: boolean | null;
-    };
-    card?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-      prefix?: string | null;
-      _objectKey?: string | null;
-      _stored?: boolean | null;
-    };
-    detail?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-      prefix?: string | null;
-      _objectKey?: string | null;
-      _stored?: boolean | null;
-    };
-  };
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "beer-reviews".
  */
 export interface BeerReview {
@@ -614,195 +803,6 @@ export interface User {
   collection: 'users';
 }
 /**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "locations".
- */
-export interface Location {
-  id: string;
-  markLinesCleanedToday?: boolean | null;
-  /**
-   * Admin correction: choose a date, then save this location.
-   */
-  linesLastCleaned?: string | null;
-  name: string;
-  active?: boolean | null;
-  monday?: {
-    open?: string | null;
-    close?: string | null;
-  };
-  tuesday?: {
-    open?: string | null;
-    close?: string | null;
-  };
-  wednesday?: {
-    open?: string | null;
-    close?: string | null;
-  };
-  thursday?: {
-    open?: string | null;
-    close?: string | null;
-  };
-  friday?: {
-    open?: string | null;
-    close?: string | null;
-  };
-  saturday?: {
-    open?: string | null;
-    close?: string | null;
-  };
-  sunday?: {
-    open?: string | null;
-    close?: string | null;
-  };
-  /**
-   * Published menu on the homepage and /<location> page. Leave blank to hide it.
-   */
-  draftMenu?: (string | null) | Menu;
-  /**
-   * Published menu on the homepage and /<location> page. Leave blank to hide it.
-   */
-  cansMenu?: (string | null) | Menu;
-  basicInfo?: {
-    phone?: string | null;
-    email?: string | null;
-  };
-  address?: {
-    street?: string | null;
-    city?: string | null;
-    state?: string | null;
-    zip?: string | null;
-    /**
-     * Google Maps or custom directions link. The map below previews its destination.
-     */
-    directionsUrl?: string | null;
-    /**
-     * Enables a nightly Google hours check; differences add Special Hours. Find the ID (starts with "ChIJ") at developers.google.com/maps/documentation/places/web-service/place-id. A green name and address below confirm the listing.
-     */
-    googlePlaceId?: string | null;
-  };
-  /**
-   * Site map position: longitude, latitude (e.g. -79.960098, 40.465372).
-   *
-   * @minItems 2
-   * @maxItems 2
-   */
-  coordinates?: [number, number] | null;
-  timezone?: ('America/New_York' | 'America/Chicago' | 'America/Denver' | 'America/Los_Angeles') | null;
-  /**
-   * Shown under the public location heading. Leave blank to omit.
-   */
-  intro?: string | null;
-  images?: {
-    /**
-     * Location cards; recommended: 800x600px.
-     */
-    card?: (string | null) | Media;
-    /**
-     * Page banner; recommended: 1920x1080px.
-     */
-    hero?: (string | null) | Media;
-  };
-  /**
-   * Auto-generated from name (lowercase, spaces to dashes)
-   */
-  slug?: string | null;
-  /**
-   * Former slugs. /<alias> redirects to the current page and /e/<alias> still shows the events board. A rename adds the old slug automatically. Browsers cache the redirect, so a deleted alias can keep sending past visitors here; avoid reusing it as another location's slug.
-   */
-  aliases?: string[] | null;
-  /**
-   * Leave fields blank to keep this page’s automatic defaults.
-   */
-  seo?: {
-    /**
-     * Leave blank for the generated title.
-     */
-    title?: string | null;
-    /**
-     * Defaults to the search title.
-     */
-    ogTitle?: string | null;
-    /**
-     * Aim for 150–160 characters.
-     */
-    description?: string | null;
-    /**
-     * Defaults to the search description.
-     */
-    ogDescription?: string | null;
-    /**
-     * Recommended: 1200 × 630 px. Blank uses the default image.
-     */
-    ogImage?: (string | null) | Media;
-    /**
-     * Press Enter after each keyword. Google ignores these.
-     */
-    keywords?: string[] | null;
-    /**
-     * Also removes the page from the sitemap. Links can still be followed.
-     */
-    noIndex?: boolean | null;
-    /**
-     * Optional override, e.g. /beer or /lawrenceville. Must start with /. Leave blank for the normal URL.
-     */
-    canonicalPath?: string | null;
-  };
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "menus".
- */
-export interface Menu {
-  id: string;
-  name: string;
-  location: string | Location;
-  type: 'cans' | 'draft' | 'other';
-  /**
-   * Leave a tap blank if empty. Use each item once. Cans sort by newest recipe on save.
-   */
-  items: {
-    product?:
-      | ({
-          relationTo: 'beers';
-          value: string | Beer;
-        } | null)
-      | ({
-          relationTo: 'products';
-          value: string | Product;
-        } | null);
-    price?: string | null;
-    /**
-     * Fullscreen can menu only.
-     */
-    promotion?: string | null;
-    id?: string | null;
-  }[];
-  /**
-   * Defaults to the taproom and menu type.
-   */
-  url: string;
-  themeMode?: ('auto' | 'light' | 'dark') | null;
-  /**
-   * Stocking goal, not a limit. Empty taps don’t count.
-   */
-  targetItemCount?: number | null;
-  animateCans?: boolean | null;
-  /**
-   * Used for page previews and the Slack label, not the menu board.
-   */
-  description?: string | null;
-  /**
-   * Automatic updates keep the last human editor.
-   */
-  updatedBy?: (string | null) | User;
-  updatedAt: string;
-  createdAt: string;
-  deletedAt?: string | null;
-  _status?: ('draft' | 'published') | null;
-}
-/**
  * Other items selectable on menus. Maintain brewery beers in Beer Catalog.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -824,6 +824,32 @@ export interface Product {
    */
   options?: string[] | null;
   description?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Holiday closures and special opening hours by taproom.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "holiday-hours".
+ */
+export interface HolidayHour {
+  id: string;
+  /**
+   * For example, Christmas Day or New Year's Eve.
+   */
+  name: string;
+  date: string;
+  type: 'closed' | 'modified';
+  hours?: {
+    open?: string | null;
+    close?: string | null;
+  };
+  locations: (string | Location)[];
+  /**
+   * Shown publicly, e.g. "Closed for the holiday".
+   */
+  note?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -868,76 +894,6 @@ export interface LabelMaster {
   focalY?: number | null;
 }
 /**
- * Holiday closures and special opening hours by taproom.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "holiday-hours".
- */
-export interface HolidayHour {
-  id: string;
-  /**
-   * For example, Christmas Day or New Year's Eve.
-   */
-  name: string;
-  date: string;
-  type: 'closed' | 'modified';
-  hours?: {
-    open?: string | null;
-    close?: string | null;
-  };
-  locations: (string | Location)[];
-  /**
-   * Shown publicly, e.g. "Closed for the holiday".
-   */
-  note?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Public donation asks from /donate. Completing the form is not a yes. Rows are created only by the public form.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "donation-requests".
- */
-export interface DonationRequest {
-  id: string;
-  submissionKey?: string | null;
-  organizationName: string;
-  /**
-   * Decision only; no reply is sent. Use Email requester to write one.
-   */
-  status?: ('new' | 'approved' | 'declined') | null;
-  contactName: string;
-  email: string;
-  phone: string;
-  pickupName?: string | null;
-  askType: 'product' | 'taproom-night';
-  /**
-   * Location slug for a taproom fundraiser night.
-   */
-  taproom?: string | null;
-  eventName: string;
-  venue: string;
-  eventDate: string;
-  attendees: number;
-  requestDetails: string;
-  howServed?: string | null;
-  mission: string;
-  previousDonation: 'yes' | 'no';
-  recognition: string;
-  whyLolev: string;
-  howHeard: string;
-  /**
-   * Set when the Slack ping succeeds. Empty means no successful ping is recorded.
-   */
-  slackNotifiedAt?: string | null;
-  slackError?: string | null;
-  ipHash?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  deletedAt?: string | null;
-}
-/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "events".
  */
@@ -952,6 +908,64 @@ export interface Event {
   date: string;
   startTime?: string | null;
   endTime?: string | null;
+  /**
+   * One or two sentences for the event page and search results.
+   */
+  summary?: string | null;
+  site?: string | null;
+  tags?: ('music' | 'utensils' | 'puzzle' | 'sports' | 'beer-release' | 'mic-vocal')[] | null;
+  /**
+   * Optional image for search results; falls back to the site social image.
+   */
+  image?: (string | null) | Media;
+  /**
+   * Internal notes for signed-in staff; never shown on the website.
+   */
+  description?: string | null;
+  attendees?: number | null;
+  pointOfContact?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  /**
+   * Admins and event managers only. Never shown on the website.
+   */
+  otherInfo?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+}
+/**
+ * Monthly series for one calendar year. A dated event with the same name, taproom and date replaces the entire generated occurrence.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "recurring-events".
+ */
+export interface RecurringEvent {
+  id: string;
+  organizer: string;
+  /**
+   * Private events stay in staff scheduling, off the website.
+   */
+  visibility: 'public' | 'private';
+  location: string | Location;
+  year: number;
+  active: boolean;
+  day: 'sunday' | 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday';
+  /**
+   * Fifth runs only in months with a fifth occurrence of the selected weekday.
+   */
+  occurrences: ('first' | 'second' | 'third' | 'fourth' | 'fifth')[];
+  startTime?: string | null;
+  endTime?: string | null;
+  /**
+   * Optional dates in this year when the recurring event will not happen.
+   */
+  excludedDates?:
+    | {
+        date: string;
+        id?: string | null;
+      }[]
+    | null;
   /**
    * One or two sentences for the event page and search results.
    */
@@ -1021,59 +1035,45 @@ export interface EventInquiry {
   deletedAt?: string | null;
 }
 /**
- * Monthly series for one calendar year. A dated event with the same name, taproom and date replaces the entire generated occurrence.
+ * Public donation asks from /donate. Completing the form is not a yes. Rows are created only by the public form.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "recurring-events".
+ * via the `definition` "donation-requests".
  */
-export interface RecurringEvent {
+export interface DonationRequest {
   id: string;
-  organizer: string;
+  submissionKey?: string | null;
+  organizationName: string;
   /**
-   * Private events stay in staff scheduling, off the website.
+   * Decision only; no reply is sent. Use Email requester to write one.
    */
-  visibility: 'public' | 'private';
-  location: string | Location;
-  year: number;
-  active: boolean;
-  day: 'sunday' | 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday';
+  status?: ('new' | 'approved' | 'declined') | null;
+  contactName: string;
+  email: string;
+  phone: string;
+  pickupName?: string | null;
+  askType: 'product' | 'taproom-night';
   /**
-   * Fifth runs only in months with a fifth occurrence of the selected weekday.
+   * Location slug for a taproom fundraiser night.
    */
-  occurrences: ('first' | 'second' | 'third' | 'fourth' | 'fifth')[];
-  startTime?: string | null;
-  endTime?: string | null;
+  taproom?: string | null;
+  eventName: string;
+  venue: string;
+  eventDate: string;
+  attendees: number;
+  requestDetails: string;
+  howServed?: string | null;
+  mission: string;
+  previousDonation: 'yes' | 'no';
+  recognition: string;
+  whyLolev: string;
+  howHeard: string;
   /**
-   * Optional dates in this year when the recurring event will not happen.
+   * Set when the Slack ping succeeds. Empty means no successful ping is recorded.
    */
-  excludedDates?:
-    | {
-        date: string;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * One or two sentences for the event page and search results.
-   */
-  summary?: string | null;
-  site?: string | null;
-  tags?: ('music' | 'utensils' | 'puzzle' | 'sports' | 'beer-release' | 'mic-vocal')[] | null;
-  /**
-   * Optional image for search results; falls back to the site social image.
-   */
-  image?: (string | null) | Media;
-  /**
-   * Internal notes for signed-in staff; never shown on the website.
-   */
-  description?: string | null;
-  attendees?: number | null;
-  pointOfContact?: string | null;
-  email?: string | null;
-  phone?: string | null;
-  /**
-   * Admins and event managers only. Never shown on the website.
-   */
-  otherInfo?: string | null;
+  slackNotifiedAt?: string | null;
+  slackError?: string | null;
+  ipHash?: string | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -1219,7 +1219,7 @@ export interface JobApplication {
   deletedAt?: string | null;
 }
 /**
- * Public beer-map locations. Bulk import: Tools > Sync > Distributor CSV. Preview with Dry run first.
+ * Public beer-map locations. Bulk import: Sync > Distributor CSV. Preview with Dry run first.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "distributors".
@@ -1504,26 +1504,6 @@ export interface PayloadLockedDocument {
   id: string;
   document?:
     | ({
-        relationTo: 'beers';
-        value: string | Beer;
-      } | null)
-    | ({
-        relationTo: 'beer-reviews';
-        value: string | BeerReview;
-      } | null)
-    | ({
-        relationTo: 'styles';
-        value: string | Style;
-      } | null)
-    | ({
-        relationTo: 'tags';
-        value: string | Tag;
-      } | null)
-    | ({
-        relationTo: 'label-masters';
-        value: string | LabelMaster;
-      } | null)
-    | ({
         relationTo: 'menus';
         value: string | Menu;
       } | null)
@@ -1536,20 +1516,40 @@ export interface PayloadLockedDocument {
         value: string | HolidayHour;
       } | null)
     | ({
-        relationTo: 'donation-requests';
-        value: string | DonationRequest;
+        relationTo: 'beers';
+        value: string | Beer;
+      } | null)
+    | ({
+        relationTo: 'label-masters';
+        value: string | LabelMaster;
+      } | null)
+    | ({
+        relationTo: 'styles';
+        value: string | Style;
+      } | null)
+    | ({
+        relationTo: 'tags';
+        value: string | Tag;
+      } | null)
+    | ({
+        relationTo: 'beer-reviews';
+        value: string | BeerReview;
       } | null)
     | ({
         relationTo: 'events';
         value: string | Event;
       } | null)
     | ({
+        relationTo: 'recurring-events';
+        value: string | RecurringEvent;
+      } | null)
+    | ({
         relationTo: 'event-inquiries';
         value: string | EventInquiry;
       } | null)
     | ({
-        relationTo: 'recurring-events';
-        value: string | RecurringEvent;
+        relationTo: 'donation-requests';
+        value: string | DonationRequest;
       } | null)
     | ({
         relationTo: 'food';
@@ -1678,137 +1678,13 @@ export interface PayloadQueryPreset {
       users?: (string | User)[] | null;
     };
   };
-  relatedCollection: 'donation-requests' | 'event-inquiries' | 'job-applications';
+  relatedCollection: 'event-inquiries' | 'donation-requests' | 'job-applications';
   /**
    * This is a temporary field used to determine if updating the preset would remove the user's access to it. When `true`, this record will be deleted after running the preset's `validate` function.
    */
   isTemp?: boolean | null;
   updatedAt: string;
   createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "beers_select".
- */
-export interface BeersSelect<T extends boolean = true> {
-  name?: T;
-  style?: T;
-  glass?: T;
-  abv?: T;
-  tag?: T;
-  collab?: T;
-  collabBrewery?: T;
-  hops?: T;
-  upc?: T;
-  draftPrice?: T;
-  halfPour?: T;
-  halfPourOnly?: T;
-  fourPack?: T;
-  canSingle?: T;
-  bottlePrice?: T;
-  description?: T;
-  hideFromSite?: T;
-  image?: T;
-  labelBase?: T;
-  labelMetalness?: T;
-  labelVideo?: T;
-  untappd?: T;
-  topBeerDrops?: T;
-  untappdRating?: T;
-  untappdRatingCount?: T;
-  reviews?: T;
-  slug?: T;
-  recipe?: T;
-  positiveReviews?: T;
-  seo?:
-    | T
-    | {
-        title?: T;
-        ogTitle?: T;
-        description?: T;
-        ogDescription?: T;
-        ogImage?: T;
-        keywords?: T;
-        noIndex?: T;
-        canonicalPath?: T;
-      };
-  updatedBy?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  deletedAt?: T;
-  _status?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "beer-reviews_select".
- */
-export interface BeerReviewsSelect<T extends boolean = true> {
-  beer?: T;
-  reviewer?: T;
-  rating?: T;
-  reviewedAt?: T;
-  text?: T;
-  approved?: T;
-  sourceUrl?: T;
-  source?: T;
-  sourceDate?: T;
-  externalImageUrl?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "styles_select".
- */
-export interface StylesSelect<T extends boolean = true> {
-  name?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "tags_select".
- */
-export interface TagsSelect<T extends boolean = true> {
-  name?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "label-masters_select".
- */
-export interface LabelMastersSelect<T extends boolean = true> {
-  name?: T;
-  masterId?: T;
-  prefix?: T;
-  _objectKey?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  url?: T;
-  thumbnailURL?: T;
-  filename?: T;
-  mimeType?: T;
-  filesize?: T;
-  width?: T;
-  height?: T;
-  _stored?: T;
-  _transforms?: T;
-  original?:
-    | T
-    | {
-        filename?: T;
-        url?: T;
-        mimeType?: T;
-        filesize?: T;
-        width?: T;
-        height?: T;
-        prefix?: T;
-        _objectKey?: T;
-        _stored?: T;
-      };
-  focalX?: T;
-  focalY?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1874,35 +1750,127 @@ export interface HolidayHoursSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "donation-requests_select".
+ * via the `definition` "beers_select".
  */
-export interface DonationRequestsSelect<T extends boolean = true> {
-  submissionKey?: T;
-  organizationName?: T;
-  status?: T;
-  contactName?: T;
-  email?: T;
-  phone?: T;
-  pickupName?: T;
-  askType?: T;
-  taproom?: T;
-  eventName?: T;
-  venue?: T;
-  eventDate?: T;
-  attendees?: T;
-  requestDetails?: T;
-  howServed?: T;
-  mission?: T;
-  previousDonation?: T;
-  recognition?: T;
-  whyLolev?: T;
-  howHeard?: T;
-  slackNotifiedAt?: T;
-  slackError?: T;
-  ipHash?: T;
+export interface BeersSelect<T extends boolean = true> {
+  name?: T;
+  style?: T;
+  glass?: T;
+  abv?: T;
+  tag?: T;
+  collab?: T;
+  collabBrewery?: T;
+  hops?: T;
+  upc?: T;
+  draftPrice?: T;
+  halfPour?: T;
+  halfPourOnly?: T;
+  fourPack?: T;
+  canSingle?: T;
+  bottlePrice?: T;
+  description?: T;
+  hideFromSite?: T;
+  image?: T;
+  labelBase?: T;
+  labelMetalness?: T;
+  labelVideo?: T;
+  untappd?: T;
+  topBeerDrops?: T;
+  untappdRating?: T;
+  untappdRatingCount?: T;
+  reviews?: T;
+  slug?: T;
+  recipe?: T;
+  positiveReviews?: T;
+  seo?:
+    | T
+    | {
+        title?: T;
+        ogTitle?: T;
+        description?: T;
+        ogDescription?: T;
+        ogImage?: T;
+        keywords?: T;
+        noIndex?: T;
+        canonicalPath?: T;
+      };
+  updatedBy?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "label-masters_select".
+ */
+export interface LabelMastersSelect<T extends boolean = true> {
+  name?: T;
+  masterId?: T;
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  _stored?: T;
+  _transforms?: T;
+  original?:
+    | T
+    | {
+        filename?: T;
+        url?: T;
+        mimeType?: T;
+        filesize?: T;
+        width?: T;
+        height?: T;
+        prefix?: T;
+        _objectKey?: T;
+        _stored?: T;
+      };
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "styles_select".
+ */
+export interface StylesSelect<T extends boolean = true> {
+  name?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tags_select".
+ */
+export interface TagsSelect<T extends boolean = true> {
+  name?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "beer-reviews_select".
+ */
+export interface BeerReviewsSelect<T extends boolean = true> {
+  beer?: T;
+  reviewer?: T;
+  rating?: T;
+  reviewedAt?: T;
+  text?: T;
+  approved?: T;
+  sourceUrl?: T;
+  source?: T;
+  sourceDate?: T;
+  externalImageUrl?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1915,6 +1883,40 @@ export interface EventsSelect<T extends boolean = true> {
   date?: T;
   startTime?: T;
   endTime?: T;
+  summary?: T;
+  site?: T;
+  tags?: T;
+  image?: T;
+  description?: T;
+  attendees?: T;
+  pointOfContact?: T;
+  email?: T;
+  phone?: T;
+  otherInfo?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "recurring-events_select".
+ */
+export interface RecurringEventsSelect<T extends boolean = true> {
+  organizer?: T;
+  visibility?: T;
+  location?: T;
+  year?: T;
+  active?: T;
+  day?: T;
+  occurrences?: T;
+  startTime?: T;
+  endTime?: T;
+  excludedDates?:
+    | T
+    | {
+        date?: T;
+        id?: T;
+      };
   summary?: T;
   site?: T;
   tags?: T;
@@ -1961,34 +1963,32 @@ export interface EventInquiriesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "recurring-events_select".
+ * via the `definition` "donation-requests_select".
  */
-export interface RecurringEventsSelect<T extends boolean = true> {
-  organizer?: T;
-  visibility?: T;
-  location?: T;
-  year?: T;
-  active?: T;
-  day?: T;
-  occurrences?: T;
-  startTime?: T;
-  endTime?: T;
-  excludedDates?:
-    | T
-    | {
-        date?: T;
-        id?: T;
-      };
-  summary?: T;
-  site?: T;
-  tags?: T;
-  image?: T;
-  description?: T;
-  attendees?: T;
-  pointOfContact?: T;
+export interface DonationRequestsSelect<T extends boolean = true> {
+  submissionKey?: T;
+  organizationName?: T;
+  status?: T;
+  contactName?: T;
   email?: T;
   phone?: T;
-  otherInfo?: T;
+  pickupName?: T;
+  askType?: T;
+  taproom?: T;
+  eventName?: T;
+  venue?: T;
+  eventDate?: T;
+  attendees?: T;
+  requestDetails?: T;
+  howServed?: T;
+  mission?: T;
+  previousDonation?: T;
+  recognition?: T;
+  whyLolev?: T;
+  howHeard?: T;
+  slackNotifiedAt?: T;
+  slackError?: T;
+  ipHash?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
@@ -3330,18 +3330,18 @@ export interface CollectionQueryWidget {
   data?: {
     title?: string | null;
     relatedCollection:
-      | 'beers'
-      | 'beer-reviews'
-      | 'styles'
-      | 'tags'
-      | 'label-masters'
       | 'menus'
       | 'products'
       | 'holiday-hours'
-      | 'donation-requests'
+      | 'beers'
+      | 'label-masters'
+      | 'styles'
+      | 'tags'
+      | 'beer-reviews'
       | 'events'
-      | 'event-inquiries'
       | 'recurring-events'
+      | 'event-inquiries'
+      | 'donation-requests'
       | 'food'
       | 'food-vendors'
       | 'jobs'
@@ -3374,18 +3374,18 @@ export interface ActivityWidget {
   data?: {
     excludedCollections?:
       | (
-          | 'beers'
-          | 'beer-reviews'
-          | 'styles'
-          | 'tags'
-          | 'label-masters'
           | 'menus'
           | 'products'
           | 'holiday-hours'
-          | 'donation-requests'
+          | 'beers'
+          | 'label-masters'
+          | 'styles'
+          | 'tags'
+          | 'beer-reviews'
           | 'events'
-          | 'event-inquiries'
           | 'recurring-events'
+          | 'event-inquiries'
+          | 'donation-requests'
           | 'food'
           | 'food-vendors'
           | 'jobs'
@@ -3446,12 +3446,12 @@ export interface TaskSchedulePublish {
     locale?: string | null;
     doc?:
       | ({
-          relationTo: 'beers';
-          value: string | Beer;
-        } | null)
-      | ({
           relationTo: 'menus';
           value: string | Menu;
+        } | null)
+      | ({
+          relationTo: 'beers';
+          value: string | Beer;
         } | null);
     global?: string | null;
     user?: {

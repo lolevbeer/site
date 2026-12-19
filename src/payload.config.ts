@@ -334,7 +334,7 @@ export default buildConfig({
         Icon: '@/src/components/AdminLogo#AdminIcon',
       },
       actions: [],
-      afterNavLinks: ['@/src/components/SyncNavLink#SyncNavLink'],
+      beforeNavLinks: ['@/src/components/admin/NavShortcuts#NavShortcuts'],
       views: {
         sync: {
           Component: '@/src/components/SyncView#SyncView',
@@ -352,21 +352,21 @@ export default buildConfig({
   // everything by default; off here so public docs don't expose staff IDs.
   // Beers and Menus keep their own signed-in-only `updatedBy` (updatedByField).
   collections: [
-    // Beer Catalog
-    Beers,
-    BeerReviews,
-    Styles,
-    Tags,
-    LabelMasters,
     // Taproom Operations
     Menus,
     Products,
     HolidayHours,
+    // Beer Catalog
+    Beers,
+    LabelMasters,
+    Styles,
+    Tags,
+    BeerReviews,
     // Food & Events
-    DonationRequests,
     Events,
-    EventInquiries,
     RecurringEvents,
+    EventInquiries,
+    DonationRequests,
     Food,
     FoodVendors,
     // Hiring

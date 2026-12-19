@@ -1,5 +1,88 @@
 @import '../../components/RecurringFoodGrid.scss';
 
+// Payload uses the same width for the sidebar and the page grid. Keep the
+// full-screen menu at its own breakpoint, including in narrow preview panes.
+@media (width > 768px) {
+  .template-default {
+    --nav-width: 13.5rem;
+  }
+}
+
+.nav {
+  .nav-shortcuts {
+    display: flex;
+    width: 100%;
+    padding-block: var(--spacer-1);
+
+    .nav__link {
+      flex: 1;
+      justify-content: center;
+      padding-inline: var(--spacer-2);
+      font-weight: var(--text-body-medium-bold-font-weight);
+    }
+  }
+
+  .nav-group {
+    padding-block: var(--spacer-1);
+  }
+
+  .nav-group__content {
+    padding-bottom: 0;
+  }
+
+  .nav-group__toggle,
+  .nav__link {
+    min-block-size: 1.5rem;
+    padding-block: var(--spacer-1);
+
+    &::before {
+      inset-block: 1px;
+      inset-inline: var(--spacer-1-5);
+    }
+  }
+
+  .nav-group__toggle {
+    padding-inline: var(--spacer-2-5) var(--spacer-5);
+    font-weight: var(--text-body-medium-bold-font-weight);
+  }
+
+  .nav-group__indicator {
+    inset-inline: auto var(--spacer-2-5);
+    transform: none;
+    opacity: 1;
+  }
+
+  .nav__link {
+    padding-inline: var(--spacer-4) var(--spacer-2-5);
+  }
+
+  @media (pointer: coarse), (max-width: 768px) {
+    .nav-group__toggle,
+    .nav__link {
+      min-block-size: 2.75rem;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .nav-group__content {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+    }
+
+    .nav__link {
+      padding-inline: var(--spacer-2-5);
+    }
+  }
+}
+
+// The main pane shrinks to zero width under the full-screen menu. Keep its
+// overflowing widgets and keyboard controls out of the open navigation.
+@media (max-width: 768px) {
+  .template-default--nav-open.template-default--nav-hydrated > .template-default__wrap {
+    visibility: hidden;
+  }
+}
+
 // Keep Payload's widget sizing, drag handles and saved order. Its mobile rule
 // stacks everything through 768px, even when two half-width cards still fit.
 .modular-dashboard {

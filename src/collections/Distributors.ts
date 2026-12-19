@@ -23,7 +23,7 @@ export const Distributors: CollectionConfig = {
       defaultLimit: 100,
     },
     description:
-      'Public beer-map locations. Bulk import: Tools > Sync > Distributor CSV. Preview with Dry run first.',
+      'Public beer-map locations. Bulk import: Sync > Distributor CSV. Preview with Dry run first.',
   },
   fields: [
     {

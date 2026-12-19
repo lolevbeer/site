@@ -175,8 +175,11 @@ file in that directory except `index.ts`; keep the recovery manifest in
 
 ## Admin editing
 
-Navigation groups work into **Beer Catalog**, **Taproom Operations**, **Food &
-Events**, **Hiring**, **Website**, and **Administration**. Labels such as Other
+The sidebar starts with **Dashboard** and, for admins, **Sync**. **Taproom
+Operations** puts menus and special hours first, followed by **Beer Catalog**,
+**Food & Events**, **Hiring**, **Website**, and **Administration**. Use the
+section headings to collapse groups you rarely use. The full-screen menu
+shows links side by side when they fit. Labels such as Other
 Menu Items (`products`), Food Bookings (`food`), Events Recurring
 (`recurring-events`), Food Recurring (the `recurring-food` global), Event
 Inquiries (`event-inquiries`), Donations (`donation-requests`), Special Hours
