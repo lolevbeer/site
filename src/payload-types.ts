@@ -332,6 +332,11 @@ export interface Beer {
   glass: 'pint' | 'stein' | 'teku' | 'uha'
   abv: number
   tag?: (string | null) | Tag
+  collab?: boolean | null
+  /**
+   * Replaces “Just Released”. Leave blank for a “Collab” badge.
+   */
+  collabBrewery?: string | null
   hops?: string | null
   upc?: string | null
   draftPrice: number
@@ -379,14 +384,6 @@ export interface Beer {
    * Hidden from the catalog and feeds, still shown on menus.
    */
   hideFromSite?: boolean | null
-  /**
-   * Show a collab badge instead of “Just Released”.
-   */
-  collab?: boolean | null
-  /**
-   * Leave blank for a “Collab” badge.
-   */
-  collabBrewery?: string | null
   /**
    * Auto-generated from name, but you can override it manually
    */
@@ -1805,6 +1802,8 @@ export interface BeersSelect<T extends boolean = true> {
   glass?: T
   abv?: T
   tag?: T
+  collab?: T
+  collabBrewery?: T
   hops?: T
   upc?: T
   draftPrice?: T
@@ -1824,8 +1823,6 @@ export interface BeersSelect<T extends boolean = true> {
   topBeerDrops?: T
   reviews?: T
   hideFromSite?: T
-  collab?: T
-  collabBrewery?: T
   slug?: T
   recipe?: T
   positiveReviews?: T

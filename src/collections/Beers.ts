@@ -280,8 +280,8 @@ export const Beers: CollectionConfig = {
   },
   // Layout: unnamed tabs, rows, and collapsibles are presentational only —
   // every field below still stores at the top level of the beer document.
-  // The sidebar holds the per-release flags (hide, collab), the identifiers
-  // (slug, recipe), and the read-only updatedBy stamp.
+  // The sidebar holds catalog visibility, identifiers (slug, recipe),
+  // search settings, and the read-only updatedBy stamp.
   fields: [
     {
       type: 'tabs',
@@ -337,16 +337,37 @@ export const Beers: CollectionConfig = {
                   admin: { step: 0.1 },
                 },
                 {
-                  name: 'tag',
-                  type: 'relationship',
-                  relationTo: 'tags',
-                  index: true,
-                  label: 'Beer tag',
-                  admin: {
-                    components: { Cell: '@/src/components/admin/BeerListFillCell#TagCell' },
-                  },
+                  type: 'row',
+                  admin: { className: 'beer-inline-check' },
+                  fields: [
+                    {
+                      name: 'tag',
+                      type: 'relationship',
+                      relationTo: 'tags',
+                      index: true,
+                      label: 'Beer tag',
+                      admin: {
+                        components: { Cell: '@/src/components/admin/BeerListFillCell#TagCell' },
+                      },
+                    },
+                    {
+                      name: 'collab',
+                      label: 'Collaboration beer',
+                      type: 'checkbox',
+                      defaultValue: false,
+                    },
+                  ],
                 },
               ],
+            },
+            {
+              name: 'collabBrewery',
+              label: 'Collaborating brewery',
+              type: 'text',
+              admin: {
+                condition: (data) => data?.collab === true,
+                description: 'Replaces “Just Released”. Leave blank for a “Collab” badge.',
+              },
             },
             {
               type: 'row',
@@ -369,7 +390,7 @@ export const Beers: CollectionConfig = {
             },
             {
               type: 'row',
-              admin: { className: 'beer-pours' },
+              admin: { className: 'beer-pair' },
               fields: [
                 {
                   name: 'draftPrice',
@@ -382,20 +403,28 @@ export const Beers: CollectionConfig = {
                   label: 'Full pour ($)',
                 },
                 {
-                  name: 'halfPour',
-                  type: 'number',
-                  admin: {
-                    description: 'Calculated from the full pour by default.',
-                    step: 0.25,
-                  },
-                  label: 'Half pour ($)',
-                },
-                {
-                  name: 'halfPourOnly',
-                  type: 'checkbox',
-                  defaultValue: false,
-                  label: 'Half pours only',
-                  admin: { description: 'Hide the full price and use the half price as entered.' },
+                  type: 'row',
+                  admin: { className: 'beer-inline-check' },
+                  fields: [
+                    {
+                      name: 'halfPour',
+                      type: 'number',
+                      admin: {
+                        description: 'Calculated from the full pour by default.',
+                        step: 0.25,
+                      },
+                      label: 'Half pour ($)',
+                    },
+                    {
+                      name: 'halfPourOnly',
+                      type: 'checkbox',
+                      defaultValue: false,
+                      label: 'Half pours only',
+                      admin: {
+                        description: 'Hide the full price and use the half price as entered.',
+                      },
+                    },
+                  ],
                 },
               ],
             },
@@ -566,26 +595,6 @@ export const Beers: CollectionConfig = {
         description: 'Hidden from the catalog and feeds, still shown on menus.',
       },
       label: 'Hide from beer catalog',
-    },
-    {
-      name: 'collab',
-      label: 'Collaboration beer',
-      type: 'checkbox',
-      defaultValue: false,
-      admin: {
-        position: 'sidebar',
-        description: 'Show a collab badge instead of “Just Released”.',
-      },
-    },
-    {
-      name: 'collabBrewery',
-      label: 'Collaborating brewery',
-      type: 'text',
-      admin: {
-        position: 'sidebar',
-        condition: (data) => data?.collab === true,
-        description: 'Leave blank for a “Collab” badge.',
-      },
     },
     {
       type: 'collapsible',

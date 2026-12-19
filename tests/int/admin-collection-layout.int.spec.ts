@@ -183,6 +183,8 @@ describe('editor task hierarchy', () => {
         'abv',
         'glass',
         'tag',
+        'collab',
+        'collabBrewery',
         'hops',
         'description',
         'upc',

@@ -17,7 +17,7 @@
     }
   }
 
-  :is(.beer-pair, .beer-traits, .beer-pours, .beer-prices, .beer-ratings) > .row__fields {
+  :is(.beer-pair, .beer-traits, .beer-inline-check, .beer-prices, .beer-ratings) > .row__fields {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--spacer-2-5);
@@ -28,23 +28,18 @@
     }
   }
 
-  // Keep the two Payload fields independent, but share one label line and
-  // one hint below the half-pour input. Full pour stacks above on phones.
-  .beer-pours > .row__fields {
+  // A native field and checkbox share the label line. The control and
+  // the current hint use the full width below it.
+  .beer-inline-check > .row__fields {
     grid-template-columns: max-content minmax(0, 1fr);
     row-gap: var(--spacer-2);
 
-    > :first-child {
-      grid-column: 1 / -1;
-    }
-
-    > .number + .number,
-    > .checkbox {
+    > .field-type {
       display: contents;
 
       > .field-type__wrap,
       > .field-description {
-        grid-column: -3 / -1;
+        grid-column: 1 / -1;
         order: 1;
         padding-inline-start: 0;
       }
@@ -63,7 +58,7 @@
 
   @container (width < 30rem) {
     .beer-pair > .row__fields > *,
-    .beer-traits > .row__fields > .relationship,
+    .beer-traits > .row__fields > .beer-inline-check,
     .beer-prices > .row__fields > :last-child,
     .beer-ratings > .row__fields > .text {
       grid-column: 1 / -1;
@@ -76,30 +71,12 @@
       grid-template-columns: 3fr 2fr calc((100% - var(--spacer-2-5)) / 2);
     }
 
-    .beer-pours > .row__fields {
-      grid-template-columns: calc((100% - var(--spacer-2-5)) / 2) max-content minmax(0, 1fr);
-
-      > :first-child {
-        grid-area: 1 / 1 / span 2;
-      }
-    }
-
     .beer-prices > .row__fields {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
     .beer-ratings > .row__fields {
       grid-template-columns: 2fr 1fr 1fr;
-    }
-
-    .document-fields__sidebar-fields > .render-fields {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: var(--spacer-3);
-
-      > :not(.checkbox) {
-        grid-column: 1 / -1;
-      }
     }
   }
 }
