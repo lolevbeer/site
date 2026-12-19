@@ -236,3 +236,47 @@
     }
   }
 }
+
+// Form rows, sized by the column they sit in. Payload stacks every row once the
+// window is 1024px or narrower, however wide the form is, and never stacks one
+// in a narrow column (the sidebar) on a wide window.
+.document-fields__main,
+.document-fields__sidebar-fields {
+  container-type: inline-size;
+}
+
+// A stacked row spaces its fields like the rest of the form. Read here because
+// Payload zeroes --spacing-field inside the row.
+.field-type.row {
+  --stacked-gap: var(--spacing-field);
+}
+
+// Wide enough: side by side, as Payload lays a row out above 1024px. Its stacked
+// rule also sets `width: 100% !important` in a layer, which nothing here can
+// undo; in a row each field's flex-basis decides its width, so it does no harm.
+@container (width >= 30rem) {
+  .row__fields {
+    flex-direction: row;
+    width: auto;
+
+    &:has(> :nth-child(2)) {
+      margin-inline: calc(var(--row-gap) / -2);
+    }
+
+    > :not(:only-child) {
+      margin-inline: calc(var(--row-gap) / 2);
+    }
+  }
+}
+
+@container (width < 30rem) {
+  .row__fields {
+    flex-direction: column;
+    row-gap: var(--stacked-gap);
+    margin-inline: 0;
+
+    > * {
+      margin-inline: 0;
+    }
+  }
+}
