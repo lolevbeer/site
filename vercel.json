@@ -91,6 +91,15 @@
       "headers": [{ "key": "X-Frame-Options", "value": "SAMEORIGIN" }]
     },
     {
+      "source": "/3d/can-:hash.glb",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
       "source": "/images/(.*)",
       "headers": [
         {

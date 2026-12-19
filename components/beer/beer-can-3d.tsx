@@ -59,7 +59,7 @@ export function BeerCan3D({ baseUrl, metalnessUrl, onReady, className = '' }: Be
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    let disposed = false
+    const controller = new AbortController()
     let cleanup = () => {}
 
     const start = async () => {
@@ -70,10 +70,11 @@ export function BeerCan3D({ baseUrl, metalnessUrl, onReady, className = '' }: Be
           base: baseUrl,
           metalness: metalnessUrl,
           pixelRatio: Math.min(window.devicePixelRatio, 2),
+          signal: controller.signal,
         }),
         import('three/addons/controls/OrbitControls.js'),
       ])
-      if (disposed) {
+      if (controller.signal.aborted) {
         can.dispose()
         return
       }
@@ -136,7 +137,7 @@ export function BeerCan3D({ baseUrl, metalnessUrl, onReady, className = '' }: Be
     )
 
     return () => {
-      disposed = true
+      controller.abort()
       cancelStart()
       cleanup()
     }

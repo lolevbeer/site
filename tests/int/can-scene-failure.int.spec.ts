@@ -1,65 +1,32 @@
-/**
- * Browsers cap live WebGL contexts, so a can whose assets fail to load must
- * release the renderer it already created instead of waiting for garbage collection.
- */
-import { describe, expect, it, vi } from 'vitest'
-
-const gpu = vi.hoisted(() => ({
-  renderer: { dispose: vi.fn(), forceContextLoss: vi.fn() },
-  envTexture: { dispose: vi.fn() },
-}))
-
-vi.mock('three', () => {
-  class Positioned {
-    position = { set: vi.fn() }
-  }
-  return {
-    ACESFilmicToneMapping: 1,
-    Scene: class {
-      add = vi.fn()
-    },
-    PerspectiveCamera: Positioned,
-    DirectionalLight: Positioned,
-    WebGLRenderer: class {
-      setSize = vi.fn()
-      setPixelRatio = vi.fn()
-      dispose = gpu.renderer.dispose
-      forceContextLoss = gpu.renderer.forceContextLoss
-    },
-    PMREMGenerator: class {
-      fromScene = () => ({ texture: gpu.envTexture })
-      dispose = vi.fn()
-    },
-    TextureLoader: class {
-      loadAsync = async () => ({})
-    },
-  }
-})
-vi.mock('three/addons/loaders/GLTFLoader.js', () => ({
-  GLTFLoader: class {
-    loadAsync = async () => {
-      throw new Error('model missing')
-    }
-  },
-}))
-vi.mock('three/addons/environments/RoomEnvironment.js', () => ({
-  RoomEnvironment: class {
-    dispose = vi.fn()
-  },
-}))
-
+import { readFileSync } from 'node:fs'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createCanScene } from '@/components/beer/can-scene'
 
-describe('createCanScene', () => {
-  it('releases the WebGL context and rethrows when assets fail to load', async () => {
-    await expect(
-      createCanScene({ width: 100, height: 100, base: '/label.png' } as Parameters<
-        typeof createCanScene
-      >[0]),
-    ).rejects.toThrow('model missing')
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
 
-    expect(gpu.renderer.dispose).toHaveBeenCalledOnce()
-    expect(gpu.renderer.forceContextLoss).toHaveBeenCalledOnce()
-    expect(gpu.envTexture.dispose).toHaveBeenCalledOnce()
+describe('createCanScene', () => {
+  it('shares pending work, retries after failure and skips GPU setup for abandoned views', async () => {
+    const fetchModel = vi.fn((url: string) => new Response(readFileSync(`public${url}`)))
+    fetchModel.mockReturnValueOnce(new Response(null, { status: 503 }))
+    vi.stubGlobal('fetch', fetchModel)
+    const getContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext')
+    const options = { width: 100, height: 100, base: document.createElement('canvas') }
+
+    const first = createCanScene(options)
+    const second = createCanScene(options)
+    await expect(first).rejects.toThrow('503')
+    await expect(second).rejects.toThrow('503')
+    expect(fetchModel).toHaveBeenCalledOnce()
+
+    // The next page can load the real GLB, even if it unmounts mid-decode.
+    const controller = new AbortController()
+    const pending = createCanScene({ ...options, signal: controller.signal })
+    controller.abort()
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
+    expect(fetchModel).toHaveBeenCalledTimes(2)
+    expect(getContext).not.toHaveBeenCalled()
   })
 })
