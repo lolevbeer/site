@@ -8,7 +8,7 @@ export const CACHE_TAGS = {
   beers: 'beers',
   beerReviews: 'beer-reviews',
   menus: 'menus',
-  // Only the kiosk menu stream carries this, so it can be hard-expired without
+  // Only menu boards and their stream carry this, so it can be hard-expired without
   // forcing synchronous rebuilds of public pages that share 'menus'.
   kioskMenus: 'kiosk-menus',
   events: 'events',

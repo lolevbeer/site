@@ -54,6 +54,7 @@ import {
   getMenuByUrl,
   getMenuByUrlFresh,
   getMenusByLocation,
+  getPublishedMenuUrls,
   getUpcomingEventsFromPayload,
   getUpcomingFoodFromPayload,
   getWeeklyHoursWithHolidays,
@@ -137,6 +138,7 @@ describe('public fetchers read as an anonymous visitor', () => {
   it.each<[string, () => Promise<unknown>, string[]]>([
     ['getAllBeersFromPayload', () => getAllBeersFromPayload(), ['beers']],
     ['getMenusByLocation', () => getMenusByLocation('lawrenceville'), ['locations', 'menus']],
+    ['getPublishedMenuUrls', getPublishedMenuUrls, ['menus']],
     ['getMenuByUrl', () => getMenuByUrl('lawrenceville-draft'), ['menus']],
     ['getMenuByUrlFresh', () => getMenuByUrlFresh('lawrenceville-draft'), ['menus']],
     ['getAllLocations', () => getAllLocations(), ['locations']],

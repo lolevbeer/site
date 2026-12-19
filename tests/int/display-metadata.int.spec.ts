@@ -4,7 +4,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/utils/payload-api', () => ({
-  getMenuByUrlFresh: vi.fn(),
+  getMenuByUrl: vi.fn(),
   getUpcomingEventsFromPayload: vi.fn(),
   getCombinedUpcomingFood: vi.fn(),
   getCansMenu: vi.fn(),
@@ -19,7 +19,7 @@ vi.mock('payload', () => ({
 
 import type { Metadata } from 'next'
 import { generateMetadata as generateMenuMetadata } from '@/src/app/(kiosk)/m/[menuUrl]/page'
-import { getMenuByUrlFresh } from '@/lib/utils/payload-api'
+import { getMenuByUrl } from '@/lib/utils/payload-api'
 
 describe('kiosk generateMetadata', () => {
   beforeEach(() => {
@@ -27,7 +27,7 @@ describe('kiosk generateMetadata', () => {
   })
 
   it('noindexes menu display URLs', async () => {
-    ;(getMenuByUrlFresh as ReturnType<typeof vi.fn>).mockResolvedValue({
+    ;(getMenuByUrl as ReturnType<typeof vi.fn>).mockResolvedValue({
       name: 'Lawrenceville Draft',
       type: 'draft',
       description: 'On tap',

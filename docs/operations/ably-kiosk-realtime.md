@@ -45,6 +45,10 @@ that stay connected all day.
 2. When `NEXT_PUBLIC_ABLY_ENABLED=true`, displays open an Ably Realtime
    connection authenticated via `/api/ably-auth` (token request, subscribe
    only) and poll the existing stream endpoints immediately on invalidate.
+   - **Startup:** published menu boards and active taproom event boards are
+     prerendered. A menu board shows its cached snapshot immediately and
+     verifies it against `/api/menu-stream/<url>/fresh` on load, even when Ably
+     is disabled. A 404 clears the board; a failed request keeps the snapshot.
    - **The push refetch skips the cache:** a display told to refetch by Ably
      reads `/api/menu-stream/<url>/fresh` (`force-dynamic`, `no-store`, backed by
      the uncached `getMenuByUrlFresh`) instead of the cached stream endpoint.
@@ -71,11 +75,10 @@ that stay connected all day.
    original 10s/30s polling state machine is unchanged.
    A failed server publish does not disconnect viewers: the 120s poll still
    fetches saved changes even when no notification arrives.
-4. ISR / stream `revalidate` values are **not** changed in this PR.
-   Save-triggered invalidation hard-expires (`{ expire: 0 }`) only the tags the
-   kiosk stream responses carry: `kiosk-menus` (menu, location and product
-   saves; attached only to `getMenuByUrl`), the per-menu `menu-<url>` tag (beer
-   saves) and `events`. `max` would return the old content to the first
+4. Menu boards and their cached stream share `getMenuByUrl` tags. Menu and
+   beer saves hard-expire the affected `menu-<url>` tags; location, style,
+   product and bulk updates expire `kiosk-menus`. Event edits hard-expire
+   `events`. `max` would return the old content to the first
    cached read after a save and leave it on screen until the 120s fallback poll.
    The broad `menus` and `locations` tags that public pages share stay
    stale-while-revalidate, so a CMS save never makes a visitor wait for a

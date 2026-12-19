@@ -2,6 +2,7 @@
 
 import { useAblyInvalidate } from './use-ably-invalidate'
 import { usePolling } from './use-polling'
+import { useIsHydrated } from './use-is-hydrated'
 import { getMenuTheme } from '@/lib/utils/display-theme'
 import type { Menu } from '@/src/payload-types'
 
@@ -48,11 +49,19 @@ export function useMenuStream(menuUrl: string, initialMenu: Menu | null): UseMen
     }),
     {
       clearOnNotFound: true,
+      // Reconcile prerendered HTML with the published menu without blocking paint.
+      freshOnMount: true,
       invalidateSignal,
       realtimeFallback: realtimeActive,
       invalidateUrl: streamUrl ? `${streamUrl}/fresh` : undefined,
     },
   )
 
-  return { menu, theme, realtime: realtimeActive, pushCount: invalidateSignal }
+  // A cold /fresh request must not keep a dark board light. Fixed themes
+  // can render at build time; only auto mode needs the viewer's clock.
+  const hydrated = useIsHydrated()
+  const fixed = menu?.themeMode === 'dark' || menu?.themeMode === 'light'
+  const displayTheme =
+    menu && menu === initialMenu && (fixed || hydrated) ? getMenuTheme(menu) : theme
+  return { menu, theme: displayTheme, realtime: realtimeActive, pushCount: invalidateSignal }
 }

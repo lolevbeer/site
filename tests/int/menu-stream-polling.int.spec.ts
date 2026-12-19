@@ -39,7 +39,7 @@ afterEach(() => {
 describe('useMenuStream polling without Ably', () => {
   it('keeps polling the stream endpoint when Ably is disabled', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
-    const initial = menu()
+    const initial = menu({ themeMode: 'auto' })
     const fetchMock = vi.fn(async () => ({
       ok: true,
       json: async () => ({
@@ -53,11 +53,14 @@ describe('useMenuStream polling without Ably', () => {
 
     const { result } = renderHook(() => useMenuStream('draft', initial))
 
+    expect(result.current.theme).toBe('dark')
     await act(() => vi.advanceTimersByTimeAsync(0))
-    expect(fetchMock).toHaveBeenCalledWith('/api/menu-stream/draft', { cache: 'no-cache' })
+    expect(fetchMock).toHaveBeenCalledWith('/api/menu-stream/draft/fresh', { cache: 'no-store' })
     expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(result.current.theme).toBe('light')
 
     await act(() => vi.advanceTimersByTimeAsync(FAST_INTERVAL_MS))
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/menu-stream/draft', { cache: 'no-cache' })
     expect(fetchMock).toHaveBeenCalledTimes(2)
 
     await act(() => vi.advanceTimersByTimeAsync(IDLE_INTERVAL_MS))

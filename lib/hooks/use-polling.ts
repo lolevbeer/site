@@ -114,6 +114,8 @@ export interface UsePollingOptions {
    * triggers; ordinary polls use `url`.
    */
   invalidateUrl?: string
+  /** Verify a prerendered board through invalidateUrl once per URL on startup. */
+  freshOnMount?: boolean
   /** A 404 withdraws the displayed content; network/5xx failures retain it. */
   clearOnNotFound?: boolean
 }
@@ -143,6 +145,7 @@ export function usePolling<T, R extends PollingResponse>(
     invalidateSignal = 0,
     realtimeFallback = false,
     invalidateUrl,
+    freshOnMount = false,
     clearOnNotFound = false,
   } = options
   // A poll result is stored together with the server-supplied `initialData` it
@@ -165,7 +168,7 @@ export function usePolling<T, R extends PollingResponse>(
   const noChangeCountRef = useRef(0)
   const warmRef = useRef(false)
   const consecutiveErrorsRef = useRef(0)
-  /** Content timestamp of the last invalidate poll's uncached (`freshUrl`) read. */
+  /** Last uncached read, whether triggered by startup or a push. */
   const pushedTimestampRef = useRef<number | null>(null)
   const realtimeFallbackRef = useRef(realtimeFallback)
   // Track prior value so we only reschedule on a real connect/disconnect edge,
@@ -305,14 +308,14 @@ export function usePolling<T, R extends PollingResponse>(
     consecutiveErrorsRef.current = 0
     warmRef.current = false
     pushedTimestampRef.current = null
-    if (url) void poll()
+    if (url) void poll(freshOnMount ? invalidateUrl : undefined)
 
     return () => {
       activeRef.current = false
       requestIdRef.current += 1
       clearScheduledPoll()
     }
-  }, [url, poll, clearScheduledPoll])
+  }, [url, poll, clearScheduledPoll, freshOnMount, invalidateUrl])
 
   // Hidden tabs don't poll; showing the tab polls at once and resumes fast.
   useEffect(() => {

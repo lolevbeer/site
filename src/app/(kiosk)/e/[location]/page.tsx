@@ -14,11 +14,13 @@ import {
 import type { PayloadMenu } from '@/lib/utils/payload-api'
 import { LIVE_DISPLAY_META, NOINDEX_ROBOTS, pageOpenGraph } from '@/lib/utils/seo'
 
-// ISR: cache for 60s, skip build-time pre-rendering (first request is dynamic, then cached)
+// Warm current taprooms at build time. Former slugs and new taprooms still
+// resolve on demand through the same alias-aware lookup.
 export const revalidate = 60
 
-export function generateStaticParams() {
-  return [] // Don't pre-render at build, but ISR-cache on first request
+export async function generateStaticParams() {
+  const locations = await getAllLocations()
+  return locations.flatMap(({ slug }) => (slug ? [{ location: slug }] : []))
 }
 
 interface EventsDisplayPageProps {
