@@ -1,9 +1,15 @@
 'use client'
 
 /**
- * Beers list-view cells for the Untappd URL and Tag columns. A filled cell
- * renders Payload's DefaultCell; an empty one, for users who may update beers,
- * is a Payload Select that fills the blank in place.
+ * Beers list-view cells for the Untappd URL, Synced rating and Tag columns. A
+ * filled cell renders Payload's DefaultCell; an empty one, for users who may
+ * update beers, is a Payload Select that fills the blank in place.
+ *
+ * The Synced rating column uses the Untappd cell too. A blank rating on a beer
+ * with no Untappd URL offers the same search, and the pick saves the URL, whose
+ * save fetches the rating. A blank rating on a beer that has a URL reads
+ * "Needs more ratings", for everyone, with no search. Beers' `beforeOperation`
+ * hook puts the URL in the row even when its column is hidden.
  *
  * Saves PATCH /api/beers/:id, which runs Beers' access rules and hooks (the
  * Untappd URL triggers the rating fetch). Payload merges a PATCH over the
@@ -122,7 +128,8 @@ function toOptions(results: UntappdSearchResult[], beerName: string): Option[] {
 }
 
 export function UntappdCell(props: DefaultCellComponentProps) {
-  const { empty, editable } = useEditable(props.cellData)
+  // Untappd's lowest rating is 0.25, so a 0 in the Synced rating column is no rating.
+  const { empty, editable } = useEditable(props.cellData === 0 ? null : props.cellData)
   const beerName = String(props.rowData.name ?? '')
   const [options, setOptions] = useState<Option[]>([])
   const [loading, setLoading] = useState(false)
@@ -133,6 +140,9 @@ export function UntappdCell(props: DefaultCellComponentProps) {
   useEffect(() => () => clearTimeout(debounce.current), [])
 
   if (!empty) return <DefaultCell {...props} />
+  // Only the Synced rating column gets here with a URL: the beer is linked, so a
+  // search would replace its URL. In the URL column a blank cell has no URL.
+  if (props.rowData.untappd) return <span>Needs more ratings</span>
   if (!editable) return null
 
   // Untappd rate-limits us, so search only when asked: on open (by beer name)

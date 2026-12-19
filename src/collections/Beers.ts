@@ -141,6 +141,16 @@ export const Beers: CollectionConfig = {
     drafts: { schedulePublish: true },
   },
   hooks: {
+    beforeOperation: [
+      // The list's Synced rating cell needs the beer's Untappd URL, and a list
+      // row only carries its visible columns. So a read that selects the rating
+      // gets the URL too.
+      ({ args }) => {
+        const select = (args as { select?: Record<string, unknown> }).select
+        if (select?.untappdRating !== true) return args
+        return { ...args, select: { ...select, untappd: true } } as typeof args
+      },
+    ],
     beforeChange: [
       async ({ data, req, operation, originalDoc }) => {
         // Compute canSingle from fourPack: MROUND((fourPack/4) + 0.25, 0.25)
@@ -544,6 +554,10 @@ export const Beers: CollectionConfig = {
                     readOnly: true,
                     step: 0.01,
                     width: '25%',
+                    // In the list, a blank rating on a beer with no Untappd URL is the same
+                    // search as the URL column: picking a beer saves its URL, and the save
+                    // fetches the rating. With a URL it reads "Needs more ratings".
+                    components: { Cell: '@/src/components/admin/BeerListFillCell#UntappdCell' },
                   },
                   label: 'Synced rating',
                 },
