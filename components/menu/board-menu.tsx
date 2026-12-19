@@ -21,7 +21,7 @@ import {
   TV_LOGO_CLASS,
   draftBoardColumns,
 } from '@/lib/config/tv-display'
-import { OTHER_MENU_CATEGORIES, type OtherMenuCategory } from '@/lib/config/other-menu'
+import { OTHER_MENU_CATEGORIES } from '@/lib/config/other-menu'
 import { LINES_OVERDUE_DAYS } from '@/lib/utils/lines-cleaned'
 
 import { formatPrice, formatPriceText } from '@/lib/utils/formatters'

@@ -22,6 +22,7 @@ function setDesktopViewport(matches: boolean) {
 }
 
 function openMenu() {
+  render(<Header />, { wrapper: MotionProvider })
   const trigger = screen.getByRole('button', { name: 'Open menu' })
   fireEvent.click(trigger)
   return { dialog: screen.getByRole('dialog', { name: 'Mobile navigation menu' }), trigger }
@@ -55,7 +56,6 @@ beforeEach(() => {
 
 describe('mobile navigation dialog', () => {
   it('contains focus and restores it to the trigger after Escape', async () => {
-    render(createElement(MotionProvider, { children: createElement(Header) }))
     const { dialog, trigger } = openMenu()
     const close = screen.getByRole('button', { name: 'Close menu' })
 
@@ -79,7 +79,6 @@ describe('mobile navigation dialog', () => {
   })
 
   it('closes from the header button, which becomes the X while open', async () => {
-    render(createElement(MotionProvider, { children: createElement(Header) }))
     const { trigger } = openMenu()
 
     expect(trigger.getAttribute('aria-label')).toBe('Close menu')
@@ -93,7 +92,6 @@ describe('mobile navigation dialog', () => {
   })
 
   it('closes on outside interaction and releases scroll lock', async () => {
-    render(createElement(MotionProvider, { children: createElement(Header) }))
     const { dialog, trigger } = openMenu()
 
     await waitFor(() => expect(document.body.dataset.scrollLocked).toBe('1'))
@@ -110,7 +108,6 @@ describe('mobile navigation dialog', () => {
   })
 
   it('closes when the viewport transitions to desktop', async () => {
-    render(createElement(MotionProvider, { children: createElement(Header) }))
     const { trigger } = openMenu()
 
     await waitFor(() => expect(document.body.dataset.scrollLocked).toBe('1'))
