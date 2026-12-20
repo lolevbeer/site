@@ -117,7 +117,7 @@ export const Beers: CollectionConfig = {
     group: 'Beer Catalog',
     useAsTitle: 'name',
     listSearchableFields: ['name', 'slug'],
-    defaultColumns: ['name', 'style', 'abv', 'tag', 'untappd', 'draftPrice', 'fourPack', '_status'],
+    defaultColumns: ['name', '_status', 'style', 'abv', 'draftPrice', 'fourPack', 'tag', 'untappd'],
     components: {
       views: {
         edit: {

@@ -18,7 +18,7 @@ export const Distributors: CollectionConfig = {
     useAsTitle: 'name',
     // The list's search box; without this it matches the title field only.
     listSearchableFields: ['name', 'city', 'address'],
-    defaultColumns: ['name', 'city', 'country', 'customerType', 'active'],
+    defaultColumns: ['name', 'city', 'state', 'country', 'customerType', 'active'],
     pagination: {
       defaultLimit: 100,
     },

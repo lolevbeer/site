@@ -41,7 +41,7 @@ export const DonationRequests: CollectionConfig = {
     useAsTitle: 'organizationName',
     // The list's search box; without this it matches the title field only.
     listSearchableFields: ['organizationName', 'contactName', 'email', 'phone', 'eventName'],
-    defaultColumns: ['organizationName', 'eventDate', 'askType', 'status', 'createdAt'],
+    defaultColumns: ['organizationName', 'status', 'eventDate', 'askType', 'createdAt'],
     description:
       'Public donation asks from /donate. Completing the form is not a yes. Rows are created only by the public form.',
   },

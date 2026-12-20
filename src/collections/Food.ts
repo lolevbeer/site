@@ -16,7 +16,7 @@ export const Food: CollectionConfig = {
   admin: {
     group: 'Food & Events',
     useAsTitle: 'vendorName',
-    defaultColumns: ['vendor', 'date', 'location', 'startTime'],
+    defaultColumns: ['vendor', 'date', 'startTime', 'location'],
     pagination: {
       defaultLimit: 100,
     },

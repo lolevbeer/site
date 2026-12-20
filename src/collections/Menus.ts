@@ -73,7 +73,7 @@ export const Menus: CollectionConfig = {
   admin: {
     group: 'Taproom Operations',
     useAsTitle: 'name',
-    defaultColumns: ['name', 'location', 'type', '_status', 'updatedAt'],
+    defaultColumns: ['name', '_status', 'location', 'type', 'updatedBy', 'updatedAt'],
     components: {
       views: {
         edit: {

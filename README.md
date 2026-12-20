@@ -238,6 +238,11 @@ is the system queue, separate from hiring.
   forms (phones, or beside the live preview) it sits under the picker. Rows have
   no copy/paste. Blank item rows still represent empty taps; blank price
   overrides use catalog prices. Cans retain automatic newest-recipe ordering.
+- **Collection lists:** Status sits beside the name on beers, menus and inbox
+  submissions. Events show both times, menus show the last editor, and stockists
+  show the state or province. **Columns** still remembers your choices.
+  On Events and Food Bookings, collapse the recurring section to see more dated
+  rows. Its create button stays available when you have permission.
 - **List search:** The search box on Event Inquiries, Donations
   and Job Applications matches name, email and phone (plus company,
   organization or event name); Dated and Recurring Events match organizer and
@@ -246,7 +251,7 @@ is the system queue, separate from hiring.
 - **Recurring series on Events:** The Events list shows this year's and later
   recurring series above the dated rows, in the same columns, with the repeat
   pattern in the Date column ("Repeats") and times in taproom time. Rows and the
-  "Create New Recurring" button open the Events Recurring forms. Search, filters
+  "Add Recurring" button open the Events Recurring forms. Search, filters
   and sorting apply to the dated rows only; the block shows up to 50 series.
 - **Recurring food on Food Bookings:** For admins, event managers and food
   managers (the roles that can open the grid), the Food Bookings list shows

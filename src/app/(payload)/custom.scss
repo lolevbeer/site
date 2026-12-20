@@ -158,6 +158,169 @@
   }
 }
 
+// Payload renders full-page lists as <main> and relationship drawers as <div>.
+// Keep the native table, grid, sort controls and keyboard navigation in both.
+main.collection-list {
+  --list-row-height: var(--spacer-5);
+  margin-block: 0;
+
+  @media (pointer: coarse) {
+    --list-row-height: 2.75rem;
+  }
+
+  .list-header,
+  .list-controls,
+  .where-builder,
+  .page-controls__inner {
+    padding-block: var(--spacer-1-5);
+  }
+
+  .list-header__content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--spacer-1);
+  }
+
+  .list-header__title {
+    font-size: var(--text-heading-large-font-size);
+    line-height: var(--text-heading-large-line-height);
+  }
+
+  .collection-list__sub-header {
+    padding-top: var(--spacer-1);
+  }
+
+  // The sidebar, a preset, and bulk actions all change how much fits.
+  // Let the tools wrap at their actual width instead of the window breakpoint.
+  .list-controls__search-row,
+  .list-controls__left,
+  .list-controls__actions {
+    flex-wrap: wrap;
+    gap: var(--spacer-1-5);
+    width: auto;
+    max-width: 100%;
+  }
+
+  .list-controls__left {
+    flex: 1 1 auto;
+    align-items: center;
+  }
+
+  .list-controls__spacer {
+    display: none;
+  }
+
+  @media (max-width: 30rem) {
+    .list-controls__actions {
+      gap: var(--spacer-1);
+
+      .btn {
+        padding-inline: var(--spacer-1);
+      }
+
+      .btn--icon-position-right {
+        padding-inline-end: 0;
+      }
+
+      .list-controls__create-new {
+        margin-inline-start: auto;
+      }
+    }
+  }
+
+  .list-controls__left > .search-input {
+    flex: 1 1 10rem;
+    min-width: 0;
+    max-width: 24rem;
+  }
+
+  .table-section__header-inner {
+    min-height: var(--spacer-6);
+  }
+
+  .table {
+    th,
+    td {
+      height: var(--list-row-height);
+      min-width: 0;
+      padding-block: var(--spacer-1);
+      padding-inline: var(--spacer-2);
+
+      &:first-child {
+        padding-inline-start: var(--gutter-h);
+      }
+    }
+
+    // Let long headings wrap at spaces, never shrink the sort buttons.
+    .sort-column__label {
+      white-space: normal;
+    }
+
+    // Keep the entire title cell clickable, not just its text.
+    td.cell--linked {
+      padding: 0;
+      min-width: 8rem;
+      overflow-wrap: anywhere;
+
+      > :is(a, button) {
+        min-height: var(--list-row-height);
+        padding: var(--spacer-1) var(--spacer-2);
+      }
+
+      &:first-child > :is(a, button) {
+        padding-inline-start: var(--gutter-h);
+      }
+    }
+
+    :is(.cell-createdAt, .cell-updatedAt) {
+      min-width: 8rem;
+    }
+
+    :is(.cell-draftPrice, .cell-fourPack) {
+      min-width: 6.5rem;
+    }
+
+    // Even read-only rows without an inline picker need room for long paths.
+    :is(.cell-untappd, .cell-email, .cell-site, .cell-updatedBy) {
+      min-width: 10.5rem;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  // The recurring table copies this width for “First & Third Wednesday · 2027”.
+  &:has(.recurring-series-block) th[data-column='date'] {
+    min-width: 9rem;
+  }
+
+  .page-controls__inner {
+    flex-wrap: wrap;
+    gap: var(--spacer-1) var(--spacer-2-5);
+  }
+
+  .no-results {
+    flex-flow: row wrap;
+    padding: var(--spacer-2-5);
+    margin-block: var(--spacer-2-5);
+  }
+
+  .card-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+    padding-block: var(--spacer-2-5);
+    gap: var(--spacer-2);
+
+    .document-card__thumbnail--empty {
+      aspect-ratio: auto;
+      min-height: 3.5rem;
+    }
+
+    .document-card__content {
+      padding: var(--spacer-2);
+    }
+  }
+}
+
 // Beers list: the image column shows the thumbnail only, not the media filename.
 .collection-list--beers .cell-image .file__filename {
   display: none;

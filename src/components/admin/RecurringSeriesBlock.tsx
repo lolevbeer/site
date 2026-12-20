@@ -5,6 +5,7 @@
  * Food Bookings list (RecurringFoodPanel), which load and format their rows.
  */
 import type React from 'react'
+import { Collapsible, Pill } from '@payloadcms/ui'
 import type { BeforeListTableServerProps, FlattenedField } from 'payload'
 import { RecurringSeriesTable } from '@/src/components/admin/RecurringSeriesTable'
 import type { RecurringSeriesRow } from '@/src/components/admin/recurring-series-cells'
@@ -66,26 +67,37 @@ export function RecurringSeriesBlock({
   labels,
   emptyText,
 }: Props): React.JSX.Element {
-  // One block per list view, so a fixed id is unique on the page.
-  const titleId = 'recurring-series-block-title'
-  return (
-    <section className="recurring-series-block" aria-labelledby={titleId}>
-      <header className="recurring-series-block__header">
-        <h2 id={titleId}>{title}</h2>
+  if (rows.length === 0) {
+    return (
+      <section className="recurring-series-block recurring-series-block--empty" aria-label={title}>
+        <h2>{title}</h2>
+        <p>{emptyText}</p>
         {actions}
-      </header>
-      {rows.length === 0 ? (
-        <p className="recurring-series-block__empty">{emptyText}</p>
-      ) : (
-        // Keyed by the columns: with no dated table to measure, a column change
-        // must still reset the table to the new server-side columns.
-        <RecurringSeriesTable
-          initialColumns={columns}
-          key={columns.join(',')}
-          labels={labels}
-          rows={rows}
-        />
-      )}
-    </section>
+      </section>
+    )
+  }
+
+  return (
+    <Collapsible
+      actions={actions}
+      className="recurring-series-block"
+      hasContentRegion
+      header={
+        <>
+          <h2>{title}</h2>
+          <Pill pillStyle="light-gray" size="small">
+            {rows.length}
+          </Pill>
+        </>
+      }
+    >
+      {/* With no dated table to measure, reset to the viewer's new columns on change. */}
+      <RecurringSeriesTable
+        initialColumns={columns}
+        key={columns.join(',')}
+        labels={labels}
+        rows={rows}
+      />
+    </Collapsible>
   )
 }

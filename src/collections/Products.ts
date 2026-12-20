@@ -9,7 +9,7 @@ export const Products: CollectionConfig = {
   admin: {
     group: 'Taproom Operations',
     useAsTitle: 'name',
-    defaultColumns: ['name', 'price', 'category'],
+    defaultColumns: ['name', 'category', 'price', 'abv', 'guestTap'],
     description: 'Other items selectable on menus. Maintain brewery beers in Beer Catalog.',
   },
   access: {

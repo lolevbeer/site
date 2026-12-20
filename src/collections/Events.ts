@@ -24,7 +24,7 @@ export const Events: CollectionConfig = {
     useAsTitle: 'organizer',
     // The list's search box; without this it matches the title field only.
     listSearchableFields: ['organizer', 'summary'],
-    defaultColumns: ['organizer', 'date', 'startTime', 'location', 'visibility'],
+    defaultColumns: ['organizer', 'date', 'startTime', 'endTime', 'location', 'visibility'],
     pagination: {
       defaultLimit: 100,
     },
