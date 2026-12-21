@@ -2,7 +2,7 @@
  * "Recurring series" block above the Events list table (the collection's
  * `beforeListTable` slot), so one-off and repeating events are managed from one
  * screen. Lists this year's and later series, one row each, linking to the
- * series' own edit form, with a "Create New Recurring" button for people who
+ * series' own edit form, with an "Add Recurring" button for people who
  * may create one. Rows use the dated table's columns (RecurringSeriesTable
  * keeps them aligned), with the repeat pattern and year in the Date column.
  * The dated table's search, filters and sorting do not apply to these rows.
@@ -150,7 +150,7 @@ export async function RecurringEventsPanel({
               size="medium"
               to={`${listURL}/create`}
             >
-              Create New Recurring
+              Add Recurring
             </Button>
           )}
         </>

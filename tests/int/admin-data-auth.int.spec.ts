@@ -32,6 +32,7 @@ vi.mock('@payload-config', () => ({ default: {} }))
 import {
   getActiveLocations,
   getEventsOnDate,
+  getFoodForLocationYear,
   setRecurringFoodExclusion,
   setRecurringFoodSchedule,
 } from '@/src/actions/admin-data'
@@ -87,6 +88,30 @@ describe('admin data server actions', () => {
         user,
       }),
     )
+  })
+
+  it('includes late-year bookings beyond the first 100 for the schedule reader', async () => {
+    const user = userWith(['food-manager'])
+    auth.mockResolvedValue({ user })
+    const bookings = Array.from({ length: 101 }, (_, index) => ({
+      id: `booking-${index}`,
+      date: new Date(Date.UTC(2026, 0, 1 + index * 3, 12)).toISOString(),
+      vendor: { id: 'truck', name: 'Pizza' },
+    }))
+    find.mockImplementation(async ({ limit, pagination = true }) => {
+      const pageSize = limit ?? (pagination ? 10 : 0)
+      return { docs: pageSize ? bookings.slice(0, pageSize) : bookings }
+    })
+
+    const dates = await getFoodForLocationYear('location-1', 2026)
+    expect(dates).toHaveLength(101)
+    expect(dates.at(-1)).toEqual({
+      id: 'booking-100',
+      date: '2026-10-28T12:00:00.000Z',
+      vendorId: 'truck',
+      vendorName: 'Pizza',
+    })
+    expect(find).toHaveBeenCalledWith(expect.objectContaining({ user, overrideAccess: false }))
   })
 
   it('refuses grid edits before the recurring food migration, writing nothing', async () => {

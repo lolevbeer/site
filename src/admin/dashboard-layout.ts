@@ -1,7 +1,7 @@
 /**
  * Default admin dashboard per role, used by `admin.dashboard.defaultLayout` in
  * src/payload.config.ts. Office roles (admin, managers) get the full dashboard:
- * Needs attention, Recents & pinned, Inbox, menu targets and one schedule per
+ * Needs attention, Inbox, menu targets, Recents & pinned and one schedule per
  * location. Bartenders and lead bartenders get only their assigned locations:
  * Needs attention (which switches between those locations itself), each of
  * their menus' items, and their schedules.
@@ -32,36 +32,35 @@ export function defaultDashboardLayout({ user, locations, menus }: LayoutInput):
     hasRole(user, ['bartender', 'lead-bartender']) &&
     !hasRole(user, ['admin', 'event-manager', 'beer-manager', 'food-manager'])
 
-  if (!bartenderOnly) {
+  const assigned = bartenderOnly ? new Set(getUserLocationIds(user)) : null
+  const taprooms = assigned ? locations.filter(({ id }) => assigned.has(id)) : locations
+  const schedules = taprooms.map(({ id }, index): DashboardWidget => ({
+    widgetSlug: 'schedule-heatmap',
+    width: index % 2 === 0 && index === taprooms.length - 1 ? 'full' : 'medium',
+    data: { location: id },
+  }))
+
+  if (!assigned) {
     return [
       { widgetSlug: 'needs-attention', width: 'medium' },
-      { widgetSlug: 'activity', width: 'medium' },
-      { widgetSlug: 'inbox', width: 'full' },
-      { widgetSlug: 'menu-target-history', width: 'full' },
-      ...locations.map((l): DashboardWidget => ({
-        widgetSlug: 'schedule-heatmap',
-        width: 'medium',
-        data: { location: l.id },
-      })),
+      { widgetSlug: 'inbox', width: 'medium' },
+      ...(menus.length ? [{ widgetSlug: 'menu-target-history', width: 'medium' } as const] : []),
+      { widgetSlug: 'activity', width: menus.length ? 'medium' : 'full' },
+      ...schedules,
     ]
   }
 
-  const assigned = new Set(getUserLocationIds(user))
+  const assignedMenus = menus.filter(
+    ({ location }) => location && assigned.has(relationshipId(location)),
+  )
   return [
-    { widgetSlug: 'needs-attention', width: 'full' },
-    ...menus
-      .filter((m) => m.location && assigned.has(relationshipId(m.location)))
-      .map((m): DashboardWidget => ({
-        widgetSlug: 'menu-items',
-        width: 'medium',
-        data: { menu: m.id },
-      })),
-    ...locations
-      .filter((l) => assigned.has(l.id))
-      .map((l): DashboardWidget => ({
-        widgetSlug: 'schedule-heatmap',
-        width: 'full',
-        data: { location: l.id },
-      })),
+    // Pair the first menu with attention when it would otherwise leave a half-row.
+    { widgetSlug: 'needs-attention', width: assignedMenus.length % 2 ? 'medium' : 'full' },
+    ...assignedMenus.map(({ id }): DashboardWidget => ({
+      widgetSlug: 'menu-items',
+      width: 'medium',
+      data: { menu: id },
+    })),
+    ...schedules,
   ]
 }

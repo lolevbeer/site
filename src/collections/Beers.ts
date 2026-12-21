@@ -2,6 +2,7 @@ import type { Access, CollectionConfig, Field, PayloadRequest, Where } from 'pay
 import { APIError } from 'payload'
 import { revalidateTag } from 'next/cache'
 import { publishKioskInvalidate } from '@/lib/ably/publish'
+import { afterFirstSave } from './utils/afterFirstSave'
 import { generateUniqueSlug } from './utils/generateUniqueSlug'
 import { updatedByField } from './utils/updatedByField'
 import { adminAccess, beerManagerAccess, beerManagerFieldAccess, hasRole } from '@/src/access/roles'
@@ -61,15 +62,12 @@ async function revalidateMenusForBeer(req: PayloadRequest, beerId: string | numb
  * tighten these to field-level access.update: that would make generation
  * silently stop persisting on save.
  */
-const generatedUploadField = (name: string, description: string): Field => ({
+const generatedUploadField = (name: string, label: string): Field => ({
   name,
+  label,
   type: 'upload',
   relationTo: 'media',
-  admin: {
-    description,
-    width: '50%',
-    readOnly: true,
-  },
+  admin: { readOnly: true },
 })
 
 /**
@@ -119,7 +117,7 @@ export const Beers: CollectionConfig = {
     group: 'Beer Catalog',
     useAsTitle: 'name',
     listSearchableFields: ['name', 'slug'],
-    defaultColumns: ['name', 'style', 'abv', 'tag', 'untappd', 'draftPrice', 'fourPack', '_status'],
+    defaultColumns: ['name', '_status', 'style', 'abv', 'draftPrice', 'fourPack', 'tag', 'untappd'],
     components: {
       views: {
         edit: {
@@ -280,8 +278,8 @@ export const Beers: CollectionConfig = {
   },
   // Layout: unnamed tabs, rows, and collapsibles are presentational only —
   // every field below still stores at the top level of the beer document.
-  // The sidebar holds the per-release flags (hide, collab), the identifiers
-  // (slug, recipe), and the read-only updatedBy stamp.
+  // The sidebar holds identifiers (slug, recipe), search settings,
+  // and the read-only updatedBy stamp.
   fields: [
     {
       type: 'tabs',
@@ -337,16 +335,37 @@ export const Beers: CollectionConfig = {
                   admin: { step: 0.1 },
                 },
                 {
-                  name: 'tag',
-                  type: 'relationship',
-                  relationTo: 'tags',
-                  index: true,
-                  label: 'Beer tag',
-                  admin: {
-                    components: { Cell: '@/src/components/admin/BeerListFillCell#TagCell' },
-                  },
+                  type: 'row',
+                  admin: { className: 'inline-checkbox' },
+                  fields: [
+                    {
+                      name: 'tag',
+                      type: 'relationship',
+                      relationTo: 'tags',
+                      index: true,
+                      label: 'Beer tag',
+                      admin: {
+                        components: { Cell: '@/src/components/admin/BeerListFillCell#TagCell' },
+                      },
+                    },
+                    {
+                      name: 'collab',
+                      label: 'Collaboration beer',
+                      type: 'checkbox',
+                      defaultValue: false,
+                    },
+                  ],
                 },
               ],
+            },
+            {
+              name: 'collabBrewery',
+              label: 'Collaborating brewery',
+              type: 'text',
+              admin: {
+                condition: (data) => data?.collab === true,
+                description: 'Replaces “Just Released”. Leave blank for a “Collab” badge.',
+              },
             },
             {
               type: 'row',
@@ -368,14 +387,8 @@ export const Beers: CollectionConfig = {
               ],
             },
             {
-              name: 'description',
-              label: 'Public description',
-              type: 'textarea',
-              admin: { rows: 3 },
-            },
-            {
               type: 'row',
-              admin: { className: 'beer-prices' },
+              admin: { className: 'beer-pair' },
               fields: [
                 {
                   name: 'draftPrice',
@@ -388,20 +401,28 @@ export const Beers: CollectionConfig = {
                   label: 'Full pour ($)',
                 },
                 {
-                  name: 'halfPour',
-                  type: 'number',
-                  admin: {
-                    description: 'Calculated from the full pour by default.',
-                    step: 0.25,
-                  },
-                  label: 'Half pour ($)',
-                },
-                {
-                  name: 'halfPourOnly',
-                  type: 'checkbox',
-                  defaultValue: false,
-                  label: 'Half pours only',
-                  admin: { description: 'Hide the full price and use the half price as entered.' },
+                  type: 'row',
+                  admin: { className: 'inline-checkbox' },
+                  fields: [
+                    {
+                      name: 'halfPour',
+                      type: 'number',
+                      admin: {
+                        description: 'Calculated from the full pour by default.',
+                        step: 0.25,
+                      },
+                      label: 'Half pour ($)',
+                    },
+                    {
+                      name: 'halfPourOnly',
+                      type: 'checkbox',
+                      defaultValue: false,
+                      label: 'Half pours only',
+                      admin: {
+                        description: 'Hide the full price and use the half price as entered.',
+                      },
+                    },
+                  ],
                 },
               ],
             },
@@ -439,14 +460,40 @@ export const Beers: CollectionConfig = {
                 },
               ],
             },
+            {
+              type: 'row',
+              admin: { className: 'inline-checkbox' },
+              fields: [
+                {
+                  name: 'description',
+                  label: 'Public description',
+                  type: 'textarea',
+                  admin: { rows: 3 },
+                },
+                {
+                  name: 'hideFromSite',
+                  label: 'Hide from beer catalog',
+                  type: 'checkbox',
+                  defaultValue: false,
+                  admin: {
+                    description: 'Hidden from the catalog and feeds, still shown on menus.',
+                  },
+                },
+              ],
+            },
           ],
         },
         {
           label: 'Label & images',
           fields: [
             {
-              // Drop-zone + button that runs the PDF→texture pipeline in the admin
-              // browser and fills in the generated files below.
+              name: 'image',
+              label: 'Can image',
+              type: 'upload',
+              relationTo: 'media',
+              admin: { description: 'Upload to replace the generated can image.' },
+            },
+            {
               name: 'labelTextures',
               type: 'ui',
               admin: {
@@ -456,34 +503,22 @@ export const Beers: CollectionConfig = {
               },
             },
             {
-              name: 'image',
-              type: 'upload',
-              relationTo: 'media',
-              admin: {
-                description: 'Upload to replace the generated can image.',
-              },
-            },
-            {
               type: 'collapsible',
               label: 'Generated label files',
               admin: {
                 initCollapsed: true,
+                condition: ({ labelBase, labelMetalness, labelVideo }) =>
+                  Boolean(labelBase || labelMetalness || labelVideo),
               },
               fields: [
                 {
                   type: 'row',
                   fields: [
-                    generatedUploadField('labelBase', 'Generated 3D label texture'),
-                    generatedUploadField(
-                      'labelMetalness',
-                      'Generated metalness map (white = metallic foil)',
-                    ),
+                    generatedUploadField('labelBase', '3D label texture'),
+                    generatedUploadField('labelMetalness', 'Metallic mask (white is foil)'),
                   ],
                 },
-                generatedUploadField(
-                  'labelVideo',
-                  'Generated can-rotation sprite sheet (WebP; animated in CSS on menu displays)',
-                ),
+                generatedUploadField('labelVideo', 'Menu rotation sprite'),
               ],
             },
           ],
@@ -502,7 +537,7 @@ export const Beers: CollectionConfig = {
             },
             {
               type: 'row',
-              admin: { className: 'beer-ratings' },
+              admin: { className: 'beer-pair' },
               fields: [
                 {
                   name: 'untappd',
@@ -513,6 +548,22 @@ export const Beers: CollectionConfig = {
                   },
                   label: 'Untappd beer path',
                 },
+                {
+                  name: 'topBeerDrops',
+                  type: 'text',
+                  label: 'Top Beer Drops URL',
+                  admin: { placeholder: 'https://topbeerdrops.com/…' },
+                },
+              ],
+            },
+            {
+              type: 'row',
+              admin: {
+                className: 'compact-pair',
+                condition: ({ untappd, untappdRating, untappdRatingCount }) =>
+                  Boolean(untappd) || untappdRating != null || untappdRatingCount != null,
+              },
+              fields: [
                 {
                   name: 'untappdRating',
                   type: 'number',
@@ -535,12 +586,6 @@ export const Beers: CollectionConfig = {
               ],
             },
             {
-              name: 'topBeerDrops',
-              type: 'text',
-              label: 'Top Beer Drops URL',
-              admin: { placeholder: 'https://topbeerdrops.com/…' },
-            },
-            {
               name: 'reviews',
               type: 'join',
               collection: 'beer-reviews',
@@ -549,6 +594,7 @@ export const Beers: CollectionConfig = {
               defaultLimit: 25,
               maxDepth: 1,
               admin: {
+                condition: afterFirstSave,
                 allowCreate: true,
                 defaultColumns: ['reviewer', 'rating', 'approved', 'reviewedAt'],
               },
@@ -558,60 +604,33 @@ export const Beers: CollectionConfig = {
       ],
     },
     {
-      name: 'hideFromSite',
-      type: 'checkbox',
-      defaultValue: false,
-      admin: {
-        position: 'sidebar',
-        description: 'Hidden from the catalog and feeds, still shown on menus.',
-      },
-      label: 'Hide from beer catalog',
-    },
-    {
-      name: 'collab',
-      label: 'Collaboration beer',
-      type: 'checkbox',
-      defaultValue: false,
-      admin: {
-        position: 'sidebar',
-        description: 'Show a collab badge instead of “Just Released”.',
-      },
-    },
-    {
-      name: 'collabBrewery',
-      label: 'Collaborating brewery',
-      type: 'text',
-      admin: {
-        position: 'sidebar',
-        condition: (data) => data?.collab === true,
-        description: 'Leave blank for a “Collab” badge.',
-      },
-    },
-    {
       type: 'collapsible',
       label: 'Identifiers',
       admin: { initCollapsed: true, position: 'sidebar' },
       fields: [
         {
-          name: 'slug',
-          type: 'text',
-          unique: true,
-          index: true,
-          required: true,
-          admin: {
-            description: 'Auto-generated from name, but you can override it manually',
-          },
-          label: 'Page URL slug',
-        },
-        {
-          name: 'recipe',
-          type: 'number',
-          unique: true,
-          admin: {
-            description:
-              'Assigned automatically to new beers; change only to fix a mistake (must be unique)',
-          },
-          label: 'Recipe number',
+          type: 'row',
+          fields: [
+            {
+              name: 'slug',
+              label: 'Page URL slug',
+              type: 'text',
+              unique: true,
+              index: true,
+              required: true,
+              admin: { description: 'Generated from the beer name if blank.' },
+            },
+            {
+              name: 'recipe',
+              label: 'Recipe number',
+              type: 'number',
+              unique: true,
+              admin: {
+                condition: afterFirstSave,
+                description: 'Assigned automatically. Change only to correct a mistake.',
+              },
+            },
+          ],
         },
       ],
     },

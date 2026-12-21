@@ -33,8 +33,8 @@ export const Tags: CollectionConfig = {
       required: true,
       unique: true,
       admin: {
-        description:
-          'Reusable label, e.g. Seasonal or Award Winner. Each beer selects one tag; renaming updates linked labels.',
+        placeholder: 'e.g. Seasonal or Award Winner',
+        description: 'One tag per beer. Renaming a tag updates every beer that uses it.',
       },
     },
   ],

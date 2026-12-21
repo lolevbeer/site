@@ -1,6 +1,7 @@
 import type { CollectionConfig, Access, Field, RelationshipField, Validate, Where } from 'payload'
 import { WEEKDAYS } from '@/lib/types/location'
 import { LOCATION_SLUG_PATTERN, RESERVED_LOCATION_SLUGS } from '@/lib/config/locations'
+import { afterFirstSave } from './utils/afterFirstSave'
 import { generateUniqueSlug } from './utils/generateUniqueSlug'
 import { markLinesCleanedField } from './utils/markLinesCleanedField'
 import { documentSeoField } from '@/src/fields/seo'
@@ -178,25 +179,26 @@ export const Locations: CollectionConfig = {
         },
       },
     },
-    markLinesCleanedField(),
+    markLinesCleanedField(afterFirstSave),
     {
-      name: 'name',
-      type: 'text',
-      required: true,
-      unique: true,
-      access: {
-        update: adminFieldAccess,
-      },
-      label: 'Taproom name',
-    },
-    {
-      name: 'active',
-      type: 'checkbox',
-      defaultValue: true,
-      access: {
-        update: adminFieldAccess,
-      },
-      admin: { position: 'sidebar' },
+      type: 'row',
+      admin: { className: 'inline-checkbox' },
+      fields: [
+        {
+          name: 'name',
+          type: 'text',
+          required: true,
+          unique: true,
+          access: { update: adminFieldAccess },
+          label: 'Taproom name',
+        },
+        {
+          name: 'active',
+          type: 'checkbox',
+          defaultValue: true,
+          access: { update: adminFieldAccess },
+        },
+      ],
     },
     {
       type: 'tabs',
@@ -232,6 +234,8 @@ export const Locations: CollectionConfig = {
             },
             {
               type: 'row',
+              // Menu choices are filtered by the saved location ID.
+              admin: { condition: afterFirstSave },
               fields: (['draft', 'cans'] as const).map((type): RelationshipField => ({
                 name: `${type}Menu`,
                 label: type === 'draft' ? 'Draft Menu' : 'Cans Menu',
@@ -243,10 +247,8 @@ export const Locations: CollectionConfig = {
                 filterOptions: ({ id }) =>
                   id ? { location: { equals: id }, type: { equals: type } } : false,
                 admin: {
-                  width: '50%',
                   description:
-                    `The ${type} menu shown for this location on the homepage and /<location> page ` +
-                    '(e.g. /lawrenceville). Only published menus appear. Leave blank to hide it.',
+                    'Published menu on the homepage and /<location> page. Leave blank to hide it.',
                 },
               })),
             },
@@ -259,6 +261,7 @@ export const Locations: CollectionConfig = {
               name: 'basicInfo',
               type: 'group',
               label: 'Contact Information',
+              admin: { hideGutter: true },
               access: {
                 update: adminFieldAccess,
               },
@@ -294,20 +297,18 @@ export const Locations: CollectionConfig = {
                   },
                   fields: [
                     {
-                      name: 'street',
-                      type: 'text',
+                      type: 'row',
+                      fields: [
+                        { name: 'street', type: 'text' },
+                        { name: 'city', type: 'text' },
+                      ],
                     },
                     {
                       type: 'row',
+                      admin: { className: 'compact-pair' },
                       fields: [
-                        { name: 'city', type: 'text', admin: { width: '40%' } },
-                        { name: 'state', type: 'text', admin: { width: '20%' } },
-                        {
-                          name: 'zip',
-                          type: 'text',
-                          label: 'Postal code',
-                          admin: { width: '40%' },
-                        },
+                        { name: 'state', type: 'text' },
+                        { name: 'zip', type: 'text', label: 'Postal code' },
                       ],
                     },
                     {
@@ -316,25 +317,32 @@ export const Locations: CollectionConfig = {
                       label: 'Directions URL',
                       admin: {
                         description:
-                          'Custom Google Maps or directions link for this location. A map under the field shows the place the link points at.',
+                          'Google Maps or custom directions link. The map below previews its destination.',
                         components: {
                           afterInput: ['@/src/components/admin/DirectionsUrlMap#DirectionsUrlMap'],
                         },
                       },
                     },
                     {
-                      name: 'googlePlaceId',
-                      type: 'text',
-                      label: 'Google place ID',
-                      admin: {
-                        description:
-                          'Turns on the nightly check of this taproom\'s hours against Google, which adds Special Hours for any day Google shows different hours. Look it up at developers.google.com/maps/documentation/places/web-service/place-id (starts with "ChIJ"). The line under the field turns green with the Google listing\'s name and address when the ID is right.',
-                        components: {
-                          afterInput: [
-                            '@/src/components/admin/GooglePlaceIdCheck#GooglePlaceIdCheck',
-                          ],
+                      type: 'collapsible',
+                      label: 'Google hours sync',
+                      admin: { initCollapsed: true },
+                      fields: [
+                        {
+                          name: 'googlePlaceId',
+                          type: 'text',
+                          label: 'Google place ID',
+                          admin: {
+                            description:
+                              'Enables a nightly Google hours check; differences add Special Hours. Find the ID (starts with "ChIJ") at developers.google.com/maps/documentation/places/web-service/place-id. A green name and address below confirm the listing.',
+                            components: {
+                              afterInput: [
+                                '@/src/components/admin/GooglePlaceIdCheck#GooglePlaceIdCheck',
+                              ],
+                            },
+                          },
                         },
-                      },
+                      ],
                     },
                   ],
                 },
@@ -347,7 +355,7 @@ export const Locations: CollectionConfig = {
                   },
                   admin: {
                     description:
-                      "Where the site's maps put the taproom: Longitude, Latitude (e.g. -79.960098, 40.465372).",
+                      'Site map position: longitude, latitude (e.g. -79.960098, 40.465372).',
                   },
                 },
                 {
@@ -373,9 +381,6 @@ export const Locations: CollectionConfig = {
                   access: {
                     update: adminFieldAccess,
                   },
-                  admin: {
-                    description: "Timezone for this location's hours",
-                  },
                 },
               ],
             },
@@ -393,35 +398,40 @@ export const Locations: CollectionConfig = {
               },
               admin: {
                 rows: 3,
-                description:
-                  'Optional paragraph under the public location heading. Blank shows nothing.',
+                description: 'Shown under the public location heading. Leave blank to omit.',
               },
             },
             {
               name: 'images',
               type: 'group',
               label: 'Location Images',
+              admin: { hideGutter: true },
               access: {
                 update: adminFieldAccess,
               },
               fields: [
                 {
-                  name: 'card',
-                  type: 'upload',
-                  relationTo: 'media',
-                  admin: {
-                    description: 'Image shown on location cards (recommended: 800x600px)',
-                  },
-                  label: 'Location card image',
-                },
-                {
-                  name: 'hero',
-                  type: 'upload',
-                  relationTo: 'media',
-                  admin: {
-                    description: 'Hero/banner image for this location (recommended: 1920x1080px)',
-                  },
-                  label: 'Location banner image',
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'card',
+                      type: 'upload',
+                      relationTo: 'media',
+                      admin: {
+                        description: 'Location cards; recommended: 800x600px.',
+                      },
+                      label: 'Location card image',
+                    },
+                    {
+                      name: 'hero',
+                      type: 'upload',
+                      relationTo: 'media',
+                      admin: {
+                        description: 'Page banner; recommended: 1920x1080px.',
+                      },
+                      label: 'Location banner image',
+                    },
+                  ],
                 },
               ],
             },

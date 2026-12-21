@@ -12,6 +12,7 @@
 
 import type { Field } from 'payload'
 import { authenticatedFieldAccess } from '@/src/access/roles'
+import { afterFirstSave } from './afterFirstSave'
 
 export const updatedByField = {
   name: 'updatedBy',
@@ -27,8 +28,8 @@ export const updatedByField = {
   admin: {
     position: 'sidebar',
     readOnly: true,
-    description:
-      'The last person to save this. Automated updates, such as the nightly Untappd sync, keep the previous person.',
+    condition: afterFirstSave,
+    description: 'Automatic updates keep the last human editor.',
   },
   hooks: {
     // Saves with no signed-in user (the nightly Untappd sync, scripts) keep the previous person.

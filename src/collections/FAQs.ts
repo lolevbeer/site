@@ -23,12 +23,27 @@ export const FAQs: CollectionConfig = {
   },
   fields: [
     {
-      name: 'question',
-      type: 'text',
-      required: true,
-      admin: {
-        description: 'The question being asked',
-      },
+      type: 'row',
+      fields: [
+        {
+          type: 'row',
+          admin: { className: 'inline-checkbox' },
+          fields: [
+            { name: 'question', type: 'text', required: true },
+            { name: 'active', type: 'checkbox', defaultValue: true, label: 'Show on website' },
+          ],
+        },
+        {
+          name: 'order',
+          type: 'number',
+          defaultValue: 100,
+          label: 'Display order',
+          admin: {
+            width: '30%',
+            description: 'Lower numbers first. Use 100+ to follow built-in FAQs.',
+          },
+        },
+      ],
     },
     {
       name: 'answerRich',
@@ -37,9 +52,6 @@ export const FAQs: CollectionConfig = {
       required: true,
       // Under the question, which the accordion renders as an h3.
       editor: simpleEditor(['h4']),
-      admin: {
-        description: 'The answer to the question. A small heading, links, bold, italic and lists are allowed.',
-      },
     },
     {
       // Plain-text copy of answerRich, filled by syncPlainCopy. Read by the FAQ
@@ -48,27 +60,6 @@ export const FAQs: CollectionConfig = {
       type: 'textarea',
       required: true,
       admin: { hidden: true },
-    },
-    {
-      name: 'order',
-      type: 'number',
-      defaultValue: 100,
-      admin: {
-        description:
-          'Lower numbers appear first. Default FAQs start at 0, so use 100+ to append at the end.',
-        position: 'sidebar',
-      },
-      label: 'Display order',
-    },
-    {
-      name: 'active',
-      type: 'checkbox',
-      defaultValue: true,
-      admin: {
-        description: 'Uncheck to hide this FAQ from the site',
-        position: 'sidebar',
-      },
-      label: 'Show on website',
     },
   ],
   hooks: { beforeValidate: [syncPlainCopy('answerRich', 'answer')] },

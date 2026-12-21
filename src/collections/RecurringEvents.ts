@@ -10,8 +10,9 @@ import {
 import { capitalizeName } from '@/lib/utils/formatters'
 import {
   eventDetailFields,
-  nameRowField,
-  timeRowField,
+  eventTimes,
+  locationField,
+  organizerField,
   visibilityField,
 } from '@/src/collections/shared/event-fields'
 
@@ -38,51 +39,74 @@ export const RecurringEvents: CollectionConfig = {
     useAsTitle: 'organizer',
     // The list's search box; without this it matches the title field only.
     listSearchableFields: ['organizer', 'summary'],
-    defaultColumns: ['organizer', 'year', 'day', 'occurrences', 'location', 'active', 'visibility'],
-    description:
-      'Monthly series for one calendar year. A dated event with the same name, taproom and date replaces the entire generated occurrence.',
+    defaultColumns: ['organizer', 'day', 'year', 'location', 'active', 'visibility'],
+  },
+  // Payload only selects visible columns. The admin's Repeats cell needs the
+  // ordinal choices even when the separate Occurrences column is hidden.
+  select: ({ operation, req, select }) => {
+    if (
+      operation === 'read' &&
+      req.payloadAPI === 'local' &&
+      req.user &&
+      select?.day === true &&
+      select.occurrences === undefined
+    ) {
+      return { ...select, occurrences: true }
+    }
   },
   indexes: [{ fields: ['year', 'location', 'active'] }],
   fields: [
     {
-      name: 'active',
-      type: 'checkbox',
-      required: true,
-      defaultValue: true,
-      index: true,
-      admin: {
-        position: 'sidebar',
-        description: 'Uncheck to stop expanding this series into scheduled events.',
-      },
-      label: 'Generate occurrences',
-    },
-    visibilityField,
-    nameRowField,
-    {
       type: 'row',
+      admin: { className: 'series-setup' },
       fields: [
+        organizerField,
+        locationField,
+        visibilityField,
         {
-          name: 'year',
-          type: 'number',
-          required: true,
-          defaultValue: () => new Date().getFullYear(),
-          min: RECURRING_YEAR_MIN,
-          max: RECURRING_YEAR_MAX,
-          index: true,
-          admin: { width: '33%', description: 'Applies only to this calendar year.' },
-          label: 'Schedule year',
+          type: 'row',
+          admin: { className: 'inline-checkbox' },
+          fields: [
+            {
+              name: 'year',
+              type: 'number',
+              required: true,
+              defaultValue: () => new Date().getFullYear(),
+              min: RECURRING_YEAR_MIN,
+              max: RECURRING_YEAR_MAX,
+              index: true,
+              label: 'Year',
+            },
+            {
+              name: 'active',
+              type: 'checkbox',
+              required: true,
+              defaultValue: true,
+              index: true,
+              label: 'Active',
+              admin: {
+                components: { Cell: '@/src/components/admin/SeriesCells#ActiveCell' },
+              },
+            },
+          ],
         },
+        ...eventTimes,
         {
           name: 'day',
-          label: 'Weekday',
+          label: 'Repeats',
           type: 'select',
           required: true,
           options: recurringDays.map((day) => ({ label: capitalizeName(day), value: day })),
-          admin: { width: '33%' },
+          admin: {
+            className: 'series-weekday',
+            placeholder: 'Weekday',
+            isClearable: false,
+            components: { Cell: '@/src/components/admin/SeriesCells#RepeatsCell' },
+          },
         },
         {
           name: 'occurrences',
-          label: 'Occurrences in month',
+          label: 'Occurrences',
           type: 'select',
           hasMany: true,
           required: true,
@@ -91,36 +115,26 @@ export const RecurringEvents: CollectionConfig = {
             value: occurrence,
           })),
           admin: {
-            width: '34%',
-            description:
-              'For example, first and third Tuesday. Fifth runs only in months with a fifth occurrence.',
+            components: { Field: '@/src/components/admin/SeriesDates#OccurrencePicker' },
           },
         },
       ],
     },
-    timeRowField,
     {
-      type: 'collapsible',
+      name: 'excludedDates',
       label: 'Skipped dates',
-      admin: { initCollapsed: true },
+      type: 'array',
+      admin: {
+        components: { Field: '@/src/components/admin/SeriesDates#SeriesDates' },
+      },
       fields: [
         {
-          name: 'excludedDates',
-          label: 'Skipped dates',
-          type: 'array',
+          name: 'date',
+          type: 'date',
+          required: true,
           admin: {
-            description: 'Optional dates in this year when the recurring event will not happen.',
+            date: { pickerAppearance: 'dayOnly', displayFormat: 'MMM d, yyyy' },
           },
-          fields: [
-            {
-              name: 'date',
-              type: 'date',
-              required: true,
-              admin: {
-                date: { pickerAppearance: 'dayOnly', displayFormat: 'MMM d, yyyy' },
-              },
-            },
-          ],
         },
       ],
     },

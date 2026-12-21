@@ -134,7 +134,7 @@ describe('user directory visibility', () => {
 })
 
 describe('user assignment authorization', () => {
-  const locationsField = Users.fields.find((field) => 'name' in field && field.name === 'locations')
+  const locationsField = findPayloadField(Users.fields, 'locations')
 
   if (!locationsField || !('access' in locationsField)) {
     throw new Error('Expected locations field access rules')

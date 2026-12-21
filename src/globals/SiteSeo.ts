@@ -3,6 +3,7 @@
  * Covers every static URL in lib/seo/sitemap-entries.ts.
  */
 import type { GlobalConfig } from 'payload'
+import { DEFAULT_TITLE_TEMPLATE } from '@/lib/utils/seo'
 import { adminAccess } from '@/src/access/roles'
 import { hubSeoGroup } from '@/src/fields/seo'
 
@@ -39,8 +40,7 @@ export const SiteSeo: GlobalConfig = {
   label: 'SEO',
   admin: {
     group: 'Website',
-    description:
-      'Default titles, descriptions, and social images. Per-page overrides for every static sitemap URL. Beer, location, and job pages use the SEO group on each document.',
+    description: 'For an individual beer, taproom or job, use Search & sharing on its own record.',
   },
   access: {
     read: () => true,
@@ -62,8 +62,7 @@ export const SiteSeo: GlobalConfig = {
                   type: 'text',
                   label: 'Default title',
                   admin: {
-                    description:
-                      'Homepage / fallback <title>. Example: Lolev Beer • Craft Brewery in Zelienople & Pittsburgh',
+                    description: 'Homepage title and fallback for other pages.',
                   },
                 },
                 {
@@ -71,22 +70,51 @@ export const SiteSeo: GlobalConfig = {
                   type: 'text',
                   label: 'Title template',
                   admin: {
-                    description:
-                      'Next.js title template with %s for the page title. Example: %s • Lolev Beer. Leave blank for "%s • Lolev Beer".',
+                    placeholder: DEFAULT_TITLE_TEMPLATE,
+                    description: 'Use %s where the page title belongs.',
                   },
                 },
               ],
             },
             {
-              name: 'description',
-              type: 'textarea',
-              label: 'Default meta description',
-              maxLength: 320,
-              admin: {
-                rows: 3,
-                description:
-                  'Site-wide description when a page has none. Taproom names are still appended in code when this is blank.',
-              },
+              type: 'row',
+              fields: [
+                {
+                  name: 'description',
+                  type: 'textarea',
+                  label: 'Default meta description',
+                  maxLength: 320,
+                  admin: {
+                    rows: 3,
+                    description: 'Leave blank to use the taproom-based description.',
+                  },
+                },
+                {
+                  name: 'ogImage',
+                  type: 'upload',
+                  relationTo: 'media',
+                  label: 'Default social-share image',
+                  admin: { description: 'Recommended: 1200 × 630 px.' },
+                },
+              ],
+            },
+            {
+              type: 'row',
+              admin: { className: 'compact-pair' },
+              fields: [
+                {
+                  name: 'twitterSite',
+                  type: 'text',
+                  label: 'X site handle',
+                  admin: { placeholder: '@lolevbeer' },
+                },
+                {
+                  name: 'twitterCreator',
+                  type: 'text',
+                  label: 'X creator handle',
+                  admin: { placeholder: '@lolevbeer' },
+                },
+              ],
             },
             {
               name: 'keywords',
@@ -94,55 +122,27 @@ export const SiteSeo: GlobalConfig = {
               hasMany: true,
               label: 'Default keywords',
               admin: {
-                description: 'Merged with location names on the root layout. Mostly legacy.',
-              },
-            },
-            {
-              name: 'ogImage',
-              type: 'upload',
-              relationTo: 'media',
-              label: 'Default social-share image',
-              admin: {
                 description:
-                  'Fallback social card (1200×630). Replaces /images/beer/og-image.jpg when set.',
+                  'Press Enter after each keyword. Taproom names are added automatically.',
               },
-            },
-            {
-              type: 'row',
-              fields: [
-                {
-                  name: 'twitterSite',
-                  type: 'text',
-                  label: 'Twitter / X site handle',
-                  admin: {
-                    description: 'e.g. @lolevbeer',
-                  },
-                },
-                {
-                  name: 'twitterCreator',
-                  type: 'text',
-                  label: 'Twitter / X creator handle',
-                  admin: {
-                    description: 'e.g. @lolevbeer',
-                  },
-                },
-              ],
             },
           ],
         },
         {
           label: 'Pages',
-          description: 'One group per static URL in the sitemap.',
+          description:
+            'Open a page to override its defaults. Leave the site name out of titles except on Home.',
           fields: [
             {
               name: 'pages',
               type: 'group',
-              label: 'Hub pages',
+              label: false,
+              admin: { className: 'seo-pages' },
               fields: Object.entries(PAGE_LABELS).map(([key, label]) => ({
                 type: 'collapsible',
                 label,
                 admin: { initCollapsed: true },
-                fields: [hubSeoGroup(key, label, introKeys.has(key))],
+                fields: [hubSeoGroup(key, introKeys.has(key))],
               })),
             },
           ],

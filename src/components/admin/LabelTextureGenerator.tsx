@@ -7,7 +7,7 @@
  * media collection, and wires them into the beer's labelBase /
  * labelMetalness / labelVideo / image fields (image stays editable so a
  * hand-shot photo can override the render).
- * Built from Payload UI primitives (Dropzone/FieldLabel/FieldDescription/Button/Banner) so
+ * Built from Payload UI primitives (Dropzone/FieldDescription/Button/Banner) so
  * it matches the rest of the admin. Source PDFs are not stored — the
  * generated files are the canonical output.
  *
@@ -16,7 +16,7 @@
  * editor leaving this tab ("Label & images"; Payload renders only the active tab).
  */
 import { useEffect, useRef, useState } from 'react'
-import { Banner, Button, FieldDescription, FieldLabel } from '@payloadcms/ui'
+import { Banner, Button, FieldDescription } from '@payloadcms/ui'
 import { LabelFilePicker } from './LabelFilePicker'
 import { useGenerateLabelFiles } from './generate-label-files'
 import { processLabelPdfs } from './pdf-label-textures'
@@ -66,7 +66,6 @@ export function LabelTextureGenerator() {
 
   return (
     <div className="field-type">
-      <FieldLabel as="h3" label="3D label textures" />
       <div className="beer-pdf-pickers">
         <LabelFilePicker
           label="Label art PDF"
@@ -79,18 +78,29 @@ export function LabelTextureGenerator() {
           accept="application/pdf"
           buttonText={maskFile?.name ?? 'Select a PDF'}
           onSelect={setMaskFile}
-        />
+        >
+          {maskFile && (
+            <Button
+              buttonStyle="secondary"
+              disabled={busy}
+              margin={false}
+              onClick={() => setMaskFile(null)}
+            >
+              Remove mask
+            </Button>
+          )}
+        </LabelFilePicker>
       </div>
-      {/* The action gets its own row under the inputs it consumes, and stays
-          disabled until the required art PDF is chosen. */}
-      <div style={{ display: 'flex', gap: 'var(--spacer-3)', alignItems: 'center' }}>
+      <div className="beer-field-actions">
         <Button onClick={generate} disabled={busy || !artFile} margin={false}>
           {busy ? 'Generating…' : 'Generate label files'}
         </Button>
-        <FieldDescription
-          path="labelTextures"
-          description="Stay on this tab until the image, textures and menu sprite finish uploading."
-        />
+        {artFile && (
+          <FieldDescription
+            path="labelTextures"
+            description="Stay on this tab until the image, textures and menu sprite finish uploading."
+          />
+        )}
       </div>
       {progress && (
         <div style={{ marginTop: '8px' }}>

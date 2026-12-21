@@ -153,6 +153,12 @@
     z-index: 1;
   }
 
+  /* In the staff preview, scale rem-based gaps and missing can artwork
+     with the board's vh-based type, using a 1080p TV as the reference. */
+  html:has([data-menu-preview]) {
+    font-size: min(100%, calc(100vh * 16 / 1080));
+  }
+
   /* Clean typography */
   h1,
   h2,

@@ -8,6 +8,7 @@ import { adminAccess, hasRole } from '@/src/access/roles'
 import { generateUniqueSlug } from './utils/generateUniqueSlug'
 import { simpleEditor, syncPlainCopy, validateHeadingOrder } from '@/src/fields/rich-text'
 import { documentSeoField } from '@/src/fields/seo'
+import { afterFirstSave } from './utils/afterFirstSave'
 
 /**
  * Populated location slug, or a lookup when the field is still an id. The
@@ -58,10 +59,25 @@ export const Jobs: CollectionConfig = {
   },
   fields: [
     {
-      name: 'title',
-      type: 'text',
-      required: true,
-      label: 'Job title',
+      type: 'row',
+      admin: { className: 'inline-checkbox' },
+      fields: [
+        {
+          name: 'title',
+          type: 'text',
+          required: true,
+          label: 'Job title',
+        },
+        {
+          name: 'active',
+          type: 'checkbox',
+          defaultValue: true,
+          admin: {
+            description: 'Saving publishes immediately. A closing date does not unpublish it.',
+          },
+          label: 'Published on website',
+        },
+      ],
     },
     {
       type: 'row',
@@ -73,9 +89,6 @@ export const Jobs: CollectionConfig = {
           required: true,
           index: true,
           label: 'Taproom',
-          admin: {
-            width: '50%',
-          },
         },
         {
           name: 'employmentType',
@@ -87,17 +100,28 @@ export const Jobs: CollectionConfig = {
             { label: 'Seasonal', value: 'seasonal' },
           ],
           label: 'Employment type',
-          admin: {
-            width: '50%',
-          },
         },
       ],
     },
     {
-      name: 'summary',
-      type: 'textarea',
-      admin: { description: 'One or two lines on the taproom page.' },
-      label: 'Short listing summary',
+      type: 'row',
+      fields: [
+        {
+          name: 'closesOn',
+          type: 'date',
+          admin: {
+            date: { pickerAppearance: 'dayOnly' },
+            description: 'Sets the expiration date on Google Jobs.',
+          },
+          label: 'Application closing date',
+        },
+        {
+          name: 'summary',
+          type: 'textarea',
+          admin: { rows: 2, description: 'One or two lines on the taproom page.' },
+          label: 'Short listing summary',
+        },
+      ],
     },
     {
       name: 'descriptionRich',
@@ -108,8 +132,7 @@ export const Jobs: CollectionConfig = {
       editor: simpleEditor(['h2', 'h3']),
       validate: validateHeadingOrder(2),
       admin: {
-        description:
-          'Headings, links, bold, italic and lists are allowed. Start sections with Heading 2; use Heading 3 inside one.',
+        description: 'Start sections with Heading 2 and subsections with Heading 3.',
       },
     },
     {
@@ -121,43 +144,20 @@ export const Jobs: CollectionConfig = {
       admin: { hidden: true },
     },
     {
-      name: 'active',
-      type: 'checkbox',
-      defaultValue: true,
-      admin: {
-        position: 'sidebar',
-        description:
-          'Saving a published opening makes it visible immediately. Closing date alone does not unpublish it.',
-      },
-      label: 'Published on website',
-    },
-    {
-      name: 'closesOn',
-      type: 'date',
-      admin: {
-        position: 'sidebar',
-        date: { pickerAppearance: 'dayOnly' },
-        description:
-          'Optional last day to apply. Sent to Google as the posting’s expiry. This does not hide the job: also uncheck Published on website when it closes.',
-      },
-      label: 'Application closing date',
-    },
-    {
-      name: 'slug',
-      type: 'text',
-      unique: true,
-      index: true,
-      admin: {
-        description: 'Auto-generated from the title if left blank.',
-        position: 'sidebar',
-      },
-      label: 'Page URL slug',
-    },
-    {
       type: 'collapsible',
       label: 'Search & sharing',
       admin: { initCollapsed: true },
-      fields: [documentSeoField],
+      fields: [
+        {
+          name: 'slug',
+          type: 'text',
+          unique: true,
+          index: true,
+          admin: { description: 'Auto-generated from the title if left blank.' },
+          label: 'Page URL slug',
+        },
+        documentSeoField,
+      ],
     },
     {
       // Read-only list of this opening's applications. Applications are
@@ -171,6 +171,7 @@ export const Jobs: CollectionConfig = {
       defaultSort: '-createdAt',
       maxDepth: 1,
       admin: {
+        condition: afterFirstSave,
         allowCreate: false,
         defaultColumns: ['name', 'status', 'email', 'phone', 'createdAt'],
       },

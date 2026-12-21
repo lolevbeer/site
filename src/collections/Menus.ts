@@ -73,7 +73,7 @@ export const Menus: CollectionConfig = {
   admin: {
     group: 'Taproom Operations',
     useAsTitle: 'name',
-    defaultColumns: ['name', 'location', 'type', '_status', 'updatedAt'],
+    defaultColumns: ['name', '_status', 'location', 'type', 'updatedBy', 'updatedAt'],
     components: {
       views: {
         edit: {
@@ -231,54 +231,42 @@ export const Menus: CollectionConfig = {
     ],
   },
   fields: [
-    markLinesCleanedField({ showFor: (data) => data?.type === 'draft' }),
-    updatedByField,
     {
-      name: 'name',
-      type: 'text',
-      required: true,
-      access: {
-        update: adminFieldAccess,
-      },
-      admin: {
-        description: 'Menu name (e.g., "Lawrenceville Draft Menu")',
-        position: 'sidebar',
-      },
-      label: 'Menu name',
-    },
-    {
-      name: 'location',
-      type: 'relationship',
-      relationTo: 'locations',
-      hasMany: false,
-      required: true,
-      index: true,
-      access: {
-        update: adminFieldAccess,
-      },
-      admin: {
-        position: 'sidebar',
-        description: 'Required to generate menu URL',
-      },
-      label: 'Taproom',
-    },
-    {
-      name: 'type',
-      type: 'select',
-      required: true,
-      options: [
-        { label: 'Cans', value: 'cans' },
-        { label: 'Draft', value: 'draft' },
-        { label: 'Other', value: 'other' },
+      type: 'row',
+      admin: { className: 'menu-identity' },
+      fields: [
+        {
+          name: 'name',
+          label: 'Menu name',
+          type: 'text',
+          required: true,
+          access: { update: adminFieldAccess },
+          admin: { placeholder: 'e.g. Lawrenceville Draft Menu' },
+        },
+        {
+          name: 'location',
+          label: 'Taproom',
+          type: 'relationship',
+          relationTo: 'locations',
+          hasMany: false,
+          required: true,
+          index: true,
+          access: { update: adminFieldAccess },
+        },
+        {
+          name: 'type',
+          label: 'Menu type',
+          type: 'select',
+          required: true,
+          options: [
+            { label: 'Cans', value: 'cans' },
+            { label: 'Draft', value: 'draft' },
+            { label: 'Other', value: 'other' },
+          ],
+          index: true,
+          access: { update: adminFieldAccess },
+        },
       ],
-      index: true,
-      access: {
-        update: adminFieldAccess,
-      },
-      admin: {
-        position: 'sidebar',
-      },
-      label: 'Menu type',
     },
     {
       type: 'tabs',
@@ -294,7 +282,7 @@ export const Menus: CollectionConfig = {
                 // One line per item, price and promotion behind a toggle.
                 components: { Field: '@/src/components/admin/MenuItemsField#MenuItemsField' },
                 description:
-                  'Leave a product blank for an empty tap. Items may appear only once. Cans save newest recipe first, followed by other items.',
+                  'Use each item once. Leave empty taps blank. Cans sort newest first on save.',
               },
               // MenuItemsField puts `product` on the item's line and the rest under its toggle.
               fields: [
@@ -315,10 +303,10 @@ export const Menus: CollectionConfig = {
                   name: 'price',
                   type: 'text',
                   admin: {
-                    description: 'Blank means no override; use the catalog price.',
+                    placeholder: 'Catalog price',
                     width: '33%',
                   },
-                  label: 'Display price override',
+                  label: 'Price override',
                 },
                 {
                   name: 'promotion',
@@ -326,10 +314,10 @@ export const Menus: CollectionConfig = {
                   maxLength: 60,
                   admin: {
                     condition: (data) => data?.type === 'cans',
-                    description: 'Optional promotion shown only on the fullscreen can menu.',
+                    description: 'Fullscreen can menu only.',
                     width: '66%',
                   },
-                  label: 'Promotion text',
+                  label: 'Promotion',
                 },
               ],
             },
@@ -338,17 +326,6 @@ export const Menus: CollectionConfig = {
         {
           label: 'Display settings',
           fields: [
-            {
-              name: 'description',
-              type: 'textarea',
-              access: {
-                update: adminFieldAccess,
-              },
-              admin: {
-                description:
-                  'Optional page/social description. Also used as the menu label in Slack when set; not shown on the menu board.',
-              },
-            },
             {
               type: 'row',
               fields: [
@@ -363,8 +340,7 @@ export const Menus: CollectionConfig = {
                     update: adminFieldAccess,
                   },
                   admin: {
-                    description:
-                      'Auto-generated from location and type, but you can override it manually',
+                    description: 'Defaults to the taproom and menu type.',
                   },
                 },
                 {
@@ -380,46 +356,49 @@ export const Menus: CollectionConfig = {
                   access: {
                     update: adminFieldAccess,
                   },
-                  admin: {
-                    description: 'Override automatic day/night theme switching',
-                  },
                 },
               ],
             },
             {
-              name: 'animateCans',
-              label: 'Animate cans',
-              type: 'checkbox',
-              defaultValue: true,
-              access: {
-                update: adminFieldAccess,
-              },
-              admin: {
-                // Only cans menus render the rotating-can sprite sheets, so the toggle
-                // is irrelevant on draft/other menus.
-                condition: (data) => data?.type === 'cans',
-                description:
-                  'Play the rotating-can animation on this display. Turn off to show static can images instead.',
-              },
+              type: 'row',
+              fields: [
+                {
+                  name: 'targetItemCount',
+                  label: 'Target stocked items',
+                  type: 'number',
+                  min: 0,
+                  defaultValue: DEFAULT_TARGET,
+                  access: { update: adminFieldAccess },
+                  admin: {
+                    condition: (data) => TARGETED_MENU_TYPES.includes(data?.type),
+                    description: 'Stocking goal, not a limit. Empty taps don’t count.',
+                  },
+                },
+                {
+                  name: 'animateCans',
+                  label: 'Animate cans',
+                  type: 'checkbox',
+                  defaultValue: true,
+                  access: { update: adminFieldAccess },
+                  admin: { condition: (data) => data?.type === 'cans' },
+                },
+              ],
             },
             {
-              name: 'targetItemCount',
-              label: 'Target stocked items',
-              type: 'number',
-              min: 0,
-              defaultValue: DEFAULT_TARGET,
-              access: {
-                update: adminFieldAccess,
-              },
+              name: 'description',
+              label: 'Menu description',
+              type: 'textarea',
+              access: { update: adminFieldAccess },
               admin: {
-                condition: (data) => TARGETED_MENU_TYPES.includes(data?.type),
-                description:
-                  'Ideal stocked count, not an enforced maximum or the number of empty tap rows.',
+                rows: 3,
+                description: 'Used for page previews and the Slack label, not the menu board.',
               },
             },
           ],
         },
       ],
     },
+    markLinesCleanedField((data) => data?.type === 'draft'),
+    updatedByField,
   ],
 }

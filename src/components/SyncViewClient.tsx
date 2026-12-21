@@ -1,62 +1,87 @@
 'use client'
 
-import React, { useState, useRef } from 'react'
-import { Gutter, SetStepNav, Button, Banner, Pill, CheckboxInput, toast } from '@payloadcms/ui'
-import { getSiteContentData } from '@/src/actions/admin-data'
+import {
+  Banner,
+  Button,
+  CheckboxInput,
+  Gutter,
+  Pill,
+  SetStepNav,
+  TextInput,
+  toast,
+} from '@payloadcms/ui'
+import React, { useEffect, useRef, useState } from 'react'
+
 import {
   useSSEImport,
-  type SSEData,
-  type ProgressData,
   type ImportLogEntry,
+  type ProgressData,
+  type SSEData,
+  type SSEImportRunOptions,
 } from '@/lib/hooks/use-sse-import'
 import { logger } from '@/lib/utils/logger'
+import { getSiteContentData } from '@/src/actions/admin-data'
 
 import './SyncViewClient.scss'
 
-interface DistributorImportResult {
-  region: string
+const feeds = [
+  { region: 'pa', label: 'Pennsylvania · Sarene' },
+  { region: 'oh', label: 'Ohio · Sixth City' },
+] as const
+
+type Region = (typeof feeds)[number]['region']
+
+interface RunResult {
+  dryRun: boolean
+  updated: number
+  skipped: number
+  errors: number
+}
+
+interface DistributorResult extends RunResult {
+  source: string
   imported: number
-  updated: number
-  skipped: number
-  errors: number
   details: string[]
-  /** True when the CSV upload was a preview that wrote nothing. */
-  dryRun?: boolean
 }
 
-interface RecalcResults {
-  updated: number
-  skipped: number
-  errors: number
-}
+/** Keep the source and preview mode with the run, including failures before streaming starts. */
+function distributorRun(source: string, dryRun = false): SSEImportRunOptions<DistributorResult> {
+  function result(data: SSEData): DistributorResult {
+    const details = data.details as string[] | undefined
+    const error = data.error ? String(data.error) : null
+    return {
+      source,
+      dryRun,
+      imported: Number(data.imported ?? 0),
+      updated: Number(data.updated ?? 0),
+      skipped: Number(data.skipped ?? 0),
+      errors: Number(data.errors ?? (error ? 1 : 0)),
+      // CSV validation errors include one detail per invalid row.
+      details: error && !details?.length ? [error] : (details ?? []),
+    }
+  }
 
-/** Read a CSV upload's counts from an SSE `complete` or JSON error payload; missing counts are 0. */
-function csvUploadResult(data: SSEData): DistributorImportResult {
   return {
-    region: 'CSV',
-    imported: (data.imported as number) || 0,
-    updated: (data.updated as number) || 0,
-    skipped: (data.skipped as number) || 0,
-    errors: (data.errors as number) || 0,
-    details: (data.details as string[]) || [],
-    dryRun: data.dryRun === true,
+    getResults: result,
+    onJSON: (data, _response, { setResults }) => {
+      setResults(result({ error: 'Import failed', ...data }))
+    },
+    onException: (error, { setResults }) => {
+      setResults(result({ error: error instanceof Error ? error.message : 'Import failed' }))
+    },
   }
 }
 
-// No props: SyncView.tsx already gates this view to admins server-side.
+// SyncView gates the tools to admins server-side.
 export const SyncViewClient: React.FC = () => {
-  // Distributor import state
-  const [paUrl, setPaUrl] = useState('')
-  const [ohUrl, setOhUrl] = useState('')
-  const [urlsLoading, setUrlsLoading] = useState(true)
-  const [urlsSaving, setUrlsSaving] = useState(false)
-  // Which region is importing; per-run callbacks passed to dist.run() carry the
-  // region into results, so this only drives the buttons/live-feed visibility.
-  const [distImporting, setDistImporting] = useState<'pa' | 'oh' | null>(null)
-  const dist = useSSEImport<DistributorImportResult>({
+  const [urls, setUrls] = useState<Record<Region, string>>({ pa: '', oh: '' })
+  const [urlStatus, setUrlStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [saving, setSaving] = useState(false)
+  const [importing, setImporting] = useState<Region | null>(null)
+  const feedsBusy = saving || importing !== null
+  const dist = useSSEImport<DistributorResult>({
     logLimit: 50,
     handlers: ({ appendLog }) => ({
-      // Server item payloads carry their own type: 'success' | 'skip' | 'error'
       item: (raw) => {
         const data = raw as SSEData
         appendLog(String(data.type ?? 'status'), String(data.message ?? ''))
@@ -64,55 +89,37 @@ export const SyncViewClient: React.FC = () => {
     }),
   })
 
-  // Distributor CSV upload (US or international; format spec: public/distributor-csv-import.md).
-  // Dry run defaults on: the geocoder fills blank city/state/country, so preview before writing.
-  const csvInputRef = useRef<HTMLInputElement>(null)
+  const csvInput = useRef<HTMLInputElement>(null)
   const [csvDryRun, setCsvDryRun] = useState(true)
-  const distCsv = useSSEImport<DistributorImportResult>({
-    getResults: csvUploadResult,
-    // A 400 carries the real `errors` count and every per-line parse error in `details`
-    onJSON: (data, _response, { setResults }) => {
-      const details = data.details as string[] | undefined
-      setResults(
-        csvUploadResult({
-          errors: 1,
-          ...data,
-          details: details?.length ? details : [String(data.error || 'Upload failed')],
-        }),
-      )
-    },
-    onException: (error, { setResults }) => {
-      const message = error instanceof Error ? error.message : 'Upload failed'
-      setResults(csvUploadResult({ errors: 1, details: [message] }))
-    },
-  })
+  const csv = useSSEImport<DistributorResult>()
 
-  // Recalculate beer fields state
   const [recalcDryRun, setRecalcDryRun] = useState(true)
-  const recalc = useSSEImport<RecalcResults>({
-    getResults: (data) => (data.results as RecalcResults) ?? null,
+  const recalc = useSSEImport<RunResult>({
+    // A later checkbox change only affects the next run, never the previous report.
+    getResults: (data) => {
+      const results = data.results as Omit<RunResult, 'dryRun'> | undefined
+      return results ? { ...results, dryRun: data.dryRun === true } : null
+    },
   })
 
-  // Load distributor URLs on mount using local API
-  React.useEffect(() => {
+  useEffect(() => {
     getSiteContentData()
       .then((data) => {
-        setPaUrl(data.distributorPaUrl || '')
-        setOhUrl(data.distributorOhUrl || '')
+        setUrls({ pa: data.distributorPaUrl || '', oh: data.distributorOhUrl || '' })
+        setUrlStatus('ready')
       })
-      .catch(() => {})
-      .finally(() => setUrlsLoading(false))
+      .catch(() => setUrlStatus('error'))
   }, [])
 
-  /** Returns true when the save succeeded, so import can refuse to run against a stale URL. */
-  const saveDistributorUrls = async (): Promise<boolean> => {
-    setUrlsSaving(true)
+  // The import reads the saved global. Never start it against a stale QuickLink.
+  async function saveDistributorUrls(): Promise<boolean> {
+    setSaving(true)
     try {
       const response = await fetch('/api/update-distributor-urls', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin',
-        body: JSON.stringify({ distributorPaUrl: paUrl, distributorOhUrl: ohUrl }),
+        body: JSON.stringify({ distributorPaUrl: urls.pa, distributorOhUrl: urls.oh }),
       })
 
       if (!response.ok) {
@@ -131,454 +138,292 @@ export const SyncViewClient: React.FC = () => {
       toast.error('Failed to save distributor URLs')
       return false
     } finally {
-      setUrlsSaving(false)
+      setSaving(false)
     }
   }
 
-  const importDistributors = async (region: 'pa' | 'oh') => {
-    const url = region === 'pa' ? paUrl : ohUrl
-    if (!url) {
-      dist.setResults({
-        region: region.toUpperCase(),
-        imported: 0,
-        skipped: 0,
-        errors: 1,
-        updated: 0,
-        details: [`No URL configured for ${region.toUpperCase()}`],
-      })
-      return
-    }
-
-    // The server reads the URL from the saved global, not this form — save
-    // first so pasting a fresh QuickLink and clicking Import doesn't silently
-    // run the stale (likely expired) one.
+  async function importDistributors(region: Region) {
     if (!(await saveDistributorUrls())) return
 
-    setDistImporting(region)
+    setImporting(region)
     try {
-      await dist.run(`/api/import-distributors?region=${region}`, {
-        getResults: (data) => ({
-          region: region.toUpperCase(),
-          imported: (data.imported as number) || 0,
-          updated: (data.updated as number) || 0,
-          skipped: (data.skipped as number) || 0,
-          errors: (data.errors as number) || 0,
-          details: (data.details as string[]) || [],
-        }),
-        // JSON (non-streaming) responses are error payloads for this endpoint
-        onJSON: (data, _response, { setResults }) => {
-          const details: string[] = []
-          if (data.error) details.push(`Error: ${data.error}`)
-          if (data.details) details.push(...(data.details as string[]))
-          setResults({
-            region: region.toUpperCase(),
-            imported: (data.imported as number) || 0,
-            updated: (data.updated as number) || 0,
-            skipped: (data.skipped as number) || 0,
-            errors: (data.errors as number) || 1,
-            details,
-          })
-        },
-        onException: (error, { setResults }) => {
-          setResults({
-            region: region.toUpperCase(),
-            imported: 0,
-            updated: 0,
-            skipped: 0,
-            errors: 1,
-            details: [`Network error: ${error instanceof Error ? error.message : 'Import failed'}`],
-          })
-        },
-      })
+      await dist.run(
+        `/api/import-distributors?region=${region}`,
+        distributorRun(region.toUpperCase()),
+      )
     } finally {
-      setDistImporting(null)
+      setImporting(null)
     }
   }
 
-  const handleDistributorCsvUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
+  async function uploadCsv(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0]
     if (!file) return
-
-    const formData = new FormData()
-    formData.append('file', file)
-    if (csvDryRun) formData.append('dryRun', 'true')
-    await distCsv.run('/api/import-distributors-csv', { body: formData })
-
-    if (csvInputRef.current) {
-      csvInputRef.current.value = ''
-    }
-  }
-
-  // Default useSSEImport handlers cover this flow entirely:
-  // status/error events become log entries, `complete` carries the results.
-  const handleRecalculateBeerFields = async () => {
-    const params = new URLSearchParams()
-    if (recalcDryRun) params.set('dryRun', 'true')
-    await recalc.run(`/api/recalculate-beer-prices?${params.toString()}`)
+    // Allow choosing the same file again to apply a preview or retry an error.
+    event.currentTarget.value = ''
+    const body = new FormData()
+    body.append('file', file)
+    if (csvDryRun) body.append('dryRun', 'true')
+    await csv.run('/api/import-distributors-csv', { body, ...distributorRun('CSV', csvDryRun) })
   }
 
   return (
     <Gutter>
       <SetStepNav nav={[{ label: 'Sync' }]} />
       <div className="sync-view">
-        {/* Header */}
-        <div className="sync-view__intro">
-          <h1 className="sync-view__title">Sync</h1>
-          <p className="sync-view__description">
-            Import and maintenance tools for distributor and beer data.
-          </p>
-        </div>
-
-        {/* Distributor Location Data Section */}
-        <div className="sync-view__section">
-          <h2 className="sync-view__section-title">Distributor Location Data</h2>
-          <p className="sync-view__description">
-            Import distributor locations from Sarene/Encompass8 JSON feeds
-          </p>
-
-          {urlsLoading ? (
-            <div className="sync-view__loading">Loading...</div>
-          ) : (
-            <>
-              {/* URL Inputs */}
-              <div className="sync-view__url-field">
-                <label className="sync-view__url-label" htmlFor="dist-url-pa">
-                  Pennsylvania JSON URL
-                </label>
-                <div className="sync-view__url-row">
-                  <input
-                    id="dist-url-pa"
-                    type="text"
-                    className="sync-view__url-input"
-                    value={paUrl}
-                    onChange={(e) => setPaUrl(e.target.value)}
-                    placeholder="Paste URL..."
-                  />
-                  <Button
-                    onClick={() => importDistributors('pa')}
-                    disabled={!paUrl || distImporting !== null}
-                    buttonStyle="primary"
-                  >
-                    {distImporting === 'pa' ? 'Importing...' : 'Import PA'}
-                  </Button>
-                </div>
-              </div>
-
-              <div className="sync-view__url-field">
-                <label className="sync-view__url-label" htmlFor="dist-url-oh">
-                  Ohio JSON URL
-                </label>
-                <div className="sync-view__url-row">
-                  <input
-                    id="dist-url-oh"
-                    type="text"
-                    className="sync-view__url-input"
-                    value={ohUrl}
-                    onChange={(e) => setOhUrl(e.target.value)}
-                    placeholder="Paste URL..."
-                  />
-                  <Button
-                    onClick={() => importDistributors('oh')}
-                    disabled={!ohUrl || distImporting !== null}
-                    buttonStyle="primary"
-                  >
-                    {distImporting === 'oh' ? 'Importing...' : 'Import OH'}
-                  </Button>
-                </div>
-              </div>
-
-              <div className="sync-view__controls">
-                <Button onClick={saveDistributorUrls} disabled={urlsSaving} buttonStyle="secondary">
-                  {urlsSaving ? 'Saving...' : 'Save URLs'}
+        <h1>Sync</h1>
+        <section aria-labelledby="feed-heading">
+          <div>
+            <div className="sync-view__row">
+              <h2 id="feed-heading">Distributor feeds</h2>
+              <Button
+                buttonStyle="secondary"
+                disabled={urlStatus !== 'ready' || feedsBusy}
+                onClick={saveDistributorUrls}
+              >
+                {saving ? 'Saving…' : 'Save URLs'}
+              </Button>
+            </div>
+            <p>Import saves both Encompass8 JSON QuickLinks, then updates the selected state.</p>
+          </div>
+          {urlStatus === 'error' && (
+            <Banner type="danger">Could not load saved URLs. Reload the page to try again.</Banner>
+          )}
+          <div className="sync-view__feeds">
+            {feeds.map(({ region, label }) => (
+              <div key={region} className="sync-view__feed">
+                <TextInput
+                  id={`dist-url-${region}`}
+                  path={`dist-url-${region}`}
+                  label={label}
+                  placeholder={urlStatus === 'loading' ? 'Loading…' : 'Paste QuickLink URL'}
+                  size="medium"
+                  value={urls[region]}
+                  readOnly={urlStatus !== 'ready' || feedsBusy}
+                  onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                    setUrls({ ...urls, [region]: event.target.value })
+                  }
+                />
+                <Button
+                  onClick={() => importDistributors(region)}
+                  disabled={!urls[region].trim() || feedsBusy}
+                >
+                  {importing === region ? 'Importing…' : `Import ${region.toUpperCase()}`}
                 </Button>
               </div>
+            ))}
+          </div>
+          {dist.progress && <ImportProgress progress={dist.progress} />}
+          {dist.running && dist.logs.length > 0 && <RunLog logs={dist.logs} />}
+          {dist.results && <DistributorReport result={dist.results} />}
+        </section>
 
-              {/* Progress Bar for PA/OH Import */}
-              {dist.progress && <ImportProgress progress={dist.progress} />}
-
-              {/* Live Details Feed */}
-              {dist.logs.length > 0 && distImporting && <LogFeed logs={dist.logs} />}
-
-              {/* Distributor Import Results */}
-              {dist.results && (
-                <ImportResultsBanner
-                  title={`${dist.results.region} Import Results`}
-                  isError={
-                    dist.results.errors > 0 &&
-                    dist.results.imported === 0 &&
-                    dist.results.updated === 0
-                  }
-                  stats={[
-                    { count: dist.results.imported, label: 'imported', pillStyle: 'success' },
-                    {
-                      count: dist.results.updated ?? 0,
-                      label: 'updated',
-                      pillStyle: 'success',
-                      hideWhenZero: true,
-                    },
-                    { count: dist.results.skipped, label: 'skipped', pillStyle: 'light' },
-                    {
-                      count: dist.results.errors,
-                      label: 'errors',
-                      pillStyle: 'error',
-                      hideWhenZero: true,
-                    },
-                  ]}
-                  details={dist.results.details}
-                />
-              )}
-
-              {/* Distributor CSV Upload (US or international) */}
-              <div className="sync-view__subsection">
-                <h3 className="sync-view__subsection-title">
-                  Distributor CSV (US or international)
-                </h3>
-                <p className="sync-view__description sync-view__description--small">
-                  Required columns: name, address. Optional: city, state, zip, country (two-letter
-                  code, blank = US), latitude, longitude, phone, region, customerType, website,
-                  active. Blank city, state, and country are filled from the map lookup; a cell you
-                  supply is never changed. Preview with Dry run first.{' '}
-                  <a href="/distributor-csv-import.md" download>
-                    Download the format spec
-                  </a>{' '}
-                  and hand it to an agent to convert raw sales data into this CSV.
-                </p>
-
-                <div className="sync-view__controls">
-                  <input
-                    ref={csvInputRef}
-                    type="file"
-                    accept=".csv"
-                    onChange={handleDistributorCsvUpload}
-                    disabled={distCsv.running}
-                    style={{ display: 'none' }}
-                    id="distributor-csv-upload"
-                  />
-                  <Button
-                    onClick={() => csvInputRef.current?.click()}
-                    disabled={distCsv.running}
-                    buttonStyle={csvDryRun ? 'secondary' : 'primary'}
-                  >
-                    {distCsv.running
-                      ? csvDryRun
-                        ? 'Previewing...'
-                        : 'Importing...'
-                      : csvDryRun
-                        ? 'Preview CSV'
-                        : 'Upload CSV'}
-                  </Button>
-                  <CheckboxInput
-                    id="distributor-csv-dry-run"
-                    checked={csvDryRun}
-                    onToggle={(e) => setCsvDryRun(e.target.checked)}
-                    readOnly={distCsv.running}
-                    label="Dry run (preview only)"
-                  />
-                </div>
-
-                {distCsv.progress && <ImportProgress progress={distCsv.progress} />}
-
-                {distCsv.results && (
-                  <ImportResultsBanner
-                    title={distCsv.results.dryRun ? 'CSV Preview' : 'CSV Import Results'}
-                    isError={
-                      distCsv.results.errors > 0 &&
-                      distCsv.results.imported === 0 &&
-                      distCsv.results.updated === 0
-                    }
-                    stats={[
-                      {
-                        count: distCsv.results.imported,
-                        label: distCsv.results.dryRun ? 'would import' : 'imported',
-                        pillStyle: 'success',
-                      },
-                      {
-                        count: distCsv.results.updated ?? 0,
-                        label: distCsv.results.dryRun ? 'would update' : 'updated',
-                        pillStyle: 'success',
-                        hideWhenZero: true,
-                      },
-                      { count: distCsv.results.skipped, label: 'skipped', pillStyle: 'light' },
-                      {
-                        count: distCsv.results.errors,
-                        label: 'errors',
-                        pillStyle: 'error',
-                        hideWhenZero: true,
-                      },
-                    ]}
-                    details={distCsv.results.details}
-                  />
-                )}
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* Beer Utilities Section */}
-        <div className="sync-view__section">
-          <h2 className="sync-view__section-title">Beer Utilities</h2>
-          <p className="sync-view__description">
-            Recalculate auto-computed beer fields (Half Pour, Can Single prices)
-          </p>
-
-          <div className="sync-view__controls">
-            <Button
-              onClick={handleRecalculateBeerFields}
-              disabled={recalc.running}
-              buttonStyle={recalcDryRun ? 'secondary' : 'primary'}
-            >
-              {recalc.running
-                ? recalcDryRun
-                  ? 'Previewing...'
-                  : 'Recalculating...'
-                : recalcDryRun
-                  ? 'Preview Recalculation'
-                  : 'Recalculate All'}
-            </Button>
-            <CheckboxInput
-              id="recalc-dry-run"
-              checked={recalcDryRun}
-              onToggle={(e) => setRecalcDryRun(e.target.checked)}
-              readOnly={recalc.running}
-              label="Dry run (preview only)"
+        <section aria-labelledby="csv-heading">
+          <div className="sync-view__row">
+            <div>
+              <h2 id="csv-heading">Distributor CSV</h2>
+              <p>
+                US or international. Requires <strong>name</strong> and <strong>address</strong>.{' '}
+                <a href="/distributor-csv-import.md" download>
+                  Download format
+                </a>
+              </p>
+            </div>
+            <input
+              ref={csvInput}
+              type="file"
+              accept=".csv"
+              onChange={uploadCsv}
+              disabled={csv.running}
+              hidden
+              id="distributor-csv-upload"
+            />
+            <RunControls
+              id="distributor-csv-dry-run"
+              label="Distributor CSV"
+              dryRun={csvDryRun}
+              setDryRun={setCsvDryRun}
+              running={csv.running}
+              preview="Preview CSV"
+              action="Import CSV"
+              pending="Importing…"
+              onRun={() => csvInput.current?.click()}
             />
           </div>
+          <details>
+            <summary>Optional CSV columns</summary>
+            <p>
+              city, state, zip, country (two-letter code), latitude, longitude, phone, region,
+              customerType, website, active. The map lookup fills blank city, state and country
+              fields without changing values you supply. Preview the resolved addresses before
+              importing. The format download includes instructions for converting sales data.
+            </p>
+          </details>
+          {csv.progress && <ImportProgress progress={csv.progress} />}
+          {csv.results && <DistributorReport result={csv.results} />}
+        </section>
 
-          {/* Recalc Log Console */}
-          {recalc.logs.length > 0 && (
-            <div className="sync-view__console">
-              <div className="sync-view__console-header">Console Output</div>
-              <div className="sync-view__console-body sync-view__console-body--short">
-                {recalc.logs.map((log) => (
-                  <div
-                    key={log.id}
-                    className={`sync-view__feed-line sync-view__log-line--${logTone(log.type)}`}
-                  >
-                    {log.message}
-                  </div>
-                ))}
-              </div>
+        <section aria-labelledby="prices-heading">
+          <div className="sync-view__row">
+            <div>
+              <h2 id="prices-heading">Beer prices</h2>
+              <p>Recalculate half-pour and single-can prices. Skips half-pour-only beers.</p>
             </div>
-          )}
-
-          {/* Recalc Results */}
+            <RunControls
+              id="recalc-dry-run"
+              label="Beer prices"
+              dryRun={recalcDryRun}
+              setDryRun={setRecalcDryRun}
+              running={recalc.running}
+              preview="Preview recalculation"
+              action="Recalculate prices"
+              pending="Recalculating…"
+              onRun={() =>
+                recalc.run(`/api/recalculate-beer-prices${recalcDryRun ? '?dryRun=true' : ''}`)
+              }
+            />
+          </div>
           {recalc.results && (
-            <ImportResultsBanner
-              title={recalcDryRun ? 'Preview Results' : 'Recalculation Complete'}
-              isError={recalc.results.errors > 0}
-              stats={[
-                {
-                  count: recalc.results.updated,
-                  label: recalcDryRun ? 'would update' : 'updated',
-                  pillStyle: 'success',
-                },
-                {
-                  count: recalc.results.errors,
-                  label: 'errors',
-                  pillStyle: 'error',
-                  hideWhenZero: true,
-                },
-              ]}
+            <RunSummary
+              title={recalc.results.dryRun ? 'Price preview' : 'Price recalculation'}
+              result={recalc.results}
             />
           )}
-        </div>
+          {recalc.logs.length > 0 && (
+            <details open={!recalc.results || recalc.results.errors > 0}>
+              <summary>Recalculation log</summary>
+              <RunLog logs={recalc.logs} />
+            </details>
+          )}
+        </section>
       </div>
     </Gutter>
   )
 }
 
-/** Maps flow-specific log entry types onto the shared tone modifier classes */
-const logTone = (type: string): string => {
-  switch (type) {
-    case 'success':
-      return 'success'
-    case 'updated':
-      return 'info'
-    case 'error':
-      return 'error'
-    default:
-      return 'default'
-  }
+function RunControls({
+  id,
+  label,
+  dryRun,
+  setDryRun,
+  running,
+  preview,
+  action,
+  pending,
+  onRun,
+}: {
+  id: string
+  label: string
+  dryRun: boolean
+  setDryRun: (value: boolean) => void
+  running: boolean
+  preview: string
+  action: string
+  pending: string
+  onRun: () => void
+}) {
+  const buttonLabel = dryRun ? preview : action
+  const pendingLabel = dryRun ? 'Previewing…' : pending
+  return (
+    <div className="sync-view__controls">
+      <CheckboxInput
+        id={id}
+        aria-label={`Dry run: ${label}`}
+        checked={dryRun}
+        onToggle={(event) => setDryRun(event.target.checked)}
+        readOnly={running}
+        label="Dry run"
+      />
+      <Button onClick={onRun} disabled={running} buttonStyle={dryRun ? 'secondary' : 'primary'}>
+        {running ? pendingLabel : buttonLabel}
+      </Button>
+    </div>
+  )
 }
 
-/** Tone for a server-provided detail line (results panels) */
-const detailTone = (detail: string): string => {
-  if (detail.startsWith('Error')) return 'error'
-  if (
-    detail.startsWith('Imported') ||
-    detail.startsWith('Created') ||
-    detail.startsWith('Updated')
-  ) {
-    return 'success'
-  }
-  if (detail.startsWith('Warning')) return 'warning'
-  return 'muted'
-}
-
-/** Progress bar for a streaming import */
-const ImportProgress: React.FC<{ progress: ProgressData }> = ({ progress }) => (
-  <div className="sync-view__progress">
-    <div className="sync-view__progress-meta">
-      <span className="sync-view__progress-name">{progress.name}</span>
+function ImportProgress({ progress }: { progress: ProgressData }) {
+  return (
+    <div className="sync-view__progress">
+      <span>{progress.name}</span>
       <span>
         {progress.current} / {progress.total} ({progress.percent}%)
       </span>
+      <progress aria-label="Import progress" max={100} value={progress.percent} />
     </div>
-    <div className="sync-view__progress-track">
-      <div className="sync-view__progress-fill" style={{ width: `${progress.percent}%` }} />
+  )
+}
+
+function RunLog({ logs }: { logs: ImportLogEntry[] }) {
+  return (
+    <div className="sync-view__log" role="log">
+      {logs.map((log) => (
+        <div key={log.id} className={`sync-view__log--${log.type}`}>
+          {log.message}
+        </div>
+      ))}
     </div>
-  </div>
-)
+  )
+}
 
-/** Scrolling monospace feed of import log entries */
-const LogFeed: React.FC<{ logs: ImportLogEntry[]; tall?: boolean }> = ({ logs, tall }) => (
-  <div className={`sync-view__feed${tall ? ' sync-view__feed--tall' : ''}`}>
-    {logs.map((log) => (
-      <div
-        key={log.id}
-        className={`sync-view__feed-line sync-view__log-line--${logTone(log.type)}`}
-      >
-        {log.message}
-      </div>
-    ))}
-  </div>
-)
+function detailTone(detail: string) {
+  if (detail.startsWith('Error') || detail.startsWith('Line ')) return 'sync-view__log--error'
+  if (detail.startsWith('Warning')) return 'sync-view__log--warning'
+  if (/^(Imported|Created|Updated)/.test(detail)) return 'sync-view__log--success'
+}
 
-/** Results banner: status Banner with count Pills, optional detail lines below */
-const ImportResultsBanner: React.FC<{
-  title: string
-  isError?: boolean
-  stats: Array<{
-    count: number
-    label: string
-    pillStyle: React.ComponentProps<typeof Pill>['pillStyle']
-    hideWhenZero?: boolean
-  }>
-  details?: string[]
-}> = ({ title, isError, stats, details }) => (
-  <div className="sync-view__banner-wrap">
-    <Banner type={isError ? 'danger' : 'success'}>
-      <div className="sync-view__banner-row">
-        <strong>{title}</strong>
-        {stats
-          .filter((stat) => !(stat.hideWhenZero && stat.count === 0))
-          .map((stat) => (
-            <Pill key={stat.label} pillStyle={stat.pillStyle}>
-              {stat.count} {stat.label}
-            </Pill>
-          ))}
-      </div>
-    </Banner>
-    {details && details.length > 0 && (
-      <div className="sync-view__details">
-        {details.map((detail, i) => (
-          <div key={i} className={`sync-view__feed-line sync-view__stat--${detailTone(detail)}`}>
-            {detail}
+function DistributorReport({ result }: { result: DistributorResult }) {
+  return (
+    <>
+      <RunSummary
+        title={`${result.source} ${result.dryRun ? 'preview' : 'import'}`}
+        result={result}
+      />
+      {result.details.length > 0 && (
+        <details open={result.dryRun || result.errors > 0}>
+          <summary>Import details ({result.details.length})</summary>
+          <div className="sync-view__log">
+            {result.details.map((detail, index) => (
+              <div key={index} className={detailTone(detail)}>
+                {detail}
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
-    )}
-  </div>
-)
+        </details>
+      )}
+    </>
+  )
+}
+
+function RunSummary({ title, result }: { title: string; result: RunResult | DistributorResult }) {
+  const { dryRun, updated, skipped, errors } = result
+  const hasImports = 'imported' in result
+  const failed = errors > 0 && updated === 0 && (!hasImports || result.imported === 0)
+  const errorType = failed ? 'danger' : 'warning'
+  return (
+    <div role="status">
+      <Banner type={errors ? errorType : 'success'}>
+        <div className="sync-view__counts">
+          <strong>{title}</strong>
+          {hasImports && !failed && (
+            <Pill pillStyle="success">
+              {result.imported} {dryRun ? 'would import' : 'imported'}
+            </Pill>
+          )}
+          {!failed && (!hasImports || updated > 0) && (
+            <Pill pillStyle="success">
+              {updated} {dryRun ? 'would update' : 'updated'}
+            </Pill>
+          )}
+          {(!failed || skipped > 0) && <Pill pillStyle="light">{skipped} skipped</Pill>}
+          {errors > 0 && (
+            <Pill pillStyle="error">
+              {errors} {errors === 1 ? 'error' : 'errors'}
+            </Pill>
+          )}
+        </div>
+      </Banner>
+    </div>
+  )
+}
 
 export default SyncViewClient

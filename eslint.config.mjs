@@ -81,8 +81,8 @@ const eslintConfig = [
     },
   },
   {
-    // Disable html-link-for-pages in Payload admin components (they use their own routing)
-    files: ['src/components/AdminLogo.tsx', 'src/components/SyncNavLink.tsx'],
+    // The admin logo links out of Payload to the public site.
+    files: ['src/components/AdminLogo.tsx'],
     rules: {
       '@next/next/no-html-link-for-pages': 'off',
     },

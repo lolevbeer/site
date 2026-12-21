@@ -134,7 +134,7 @@ export function convertMenuItems(menuData: Menu, labelVideos = false): MenuItem[
             glutenFree: false,
             imageUrl: undefined,
             glass: 'pint',
-            fourPack: String(prod.price || item.price || ''),
+            fourPack: item.price?.trim() || prod.price || undefined,
             recipe: 0,
             hops: undefined,
             tap: index + 1,

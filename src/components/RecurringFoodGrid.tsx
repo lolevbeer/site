@@ -4,10 +4,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Banner,
   Button,
+  ChevronIcon,
   ConfirmationModal,
   Pill,
   RelationshipInput,
   ShimmerEffect,
+  Tabs,
   useAuth,
   useModal,
 } from '@payloadcms/ui'
@@ -29,6 +31,7 @@ import {
   RECURRING_YEAR_MIN,
   recurringDays as days,
   recurringOccurrences as weeks,
+  weekOrdinals,
 } from '@/src/utils/recurring-food'
 import { capitalizeName } from '@/lib/utils/formatters'
 import { cn } from '@/lib/utils'
@@ -39,7 +42,8 @@ import type { User } from '@/src/payload-types'
 // Derived so the labels can't fall out of index alignment with `days`.
 const fullDayLabels = days.map(capitalizeName)
 const dayLabels = fullDayLabels.map((label) => label.slice(0, 3))
-const weekOrdinals = ['1st', '2nd', '3rd', '4th', '5th']
+const shortDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
+const monthName = new Intl.DateTimeFormat('en-US', { month: 'long' })
 
 type Day = (typeof days)[number]
 type Week = (typeof weeks)[number]
@@ -62,7 +66,7 @@ function countSlots(locationSchedule: LocationSchedule | undefined): number {
 }
 
 function formatDate(date: Date): string {
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  return shortDate.format(date)
 }
 
 // Re-exported for the grid's tests, which assert the local-calendar-day keying
@@ -82,13 +86,14 @@ function exclusionSaveKey(locationId: string, dateKey: string): string {
 }
 
 interface GridCellProps {
+  label: string
   value: string | null
   onChange: (vendorId: string | null) => void
   cellKey: string
   readOnly?: boolean
 }
 
-const GridCell: React.FC<GridCellProps> = ({ value, onChange, cellKey, readOnly }) => {
+const GridCell: React.FC<GridCellProps> = ({ label, value, onChange, cellKey, readOnly }) => {
   const handleChange = useCallback(
     (newValue: ValueWithRelation | null) => {
       if (newValue && typeof newValue === 'object' && 'value' in newValue) {
@@ -107,6 +112,7 @@ const GridCell: React.FC<GridCellProps> = ({ value, onChange, cellKey, readOnly 
   return (
     <RelationshipInput
       path={`cell-${cellKey}`}
+      label={label}
       relationTo={['food-vendors']}
       hasMany={false}
       // No create/edit vendor affordances in cells — both are rare and eat
@@ -117,7 +123,8 @@ const GridCell: React.FC<GridCellProps> = ({ value, onChange, cellKey, readOnly 
       value={valueWithRelation}
       onChange={handleChange}
       appearance="select"
-      placeholder="Select"
+      size="medium"
+      placeholder="Open"
       readOnly={readOnly}
     />
   )
@@ -131,6 +138,12 @@ interface ScheduledDate {
   vendorName?: string
   type: 'recurring' | 'individual'
   foodDocId?: string
+}
+
+interface ScheduleMonth {
+  name: string
+  dates: ScheduledDate[]
+  skipped: number
 }
 
 interface DatesListProps {
@@ -162,7 +175,9 @@ const DatesList: React.FC<DatesListProps> = ({
   previousYearSlots,
 }) => {
   const [vendorNames, setVendorNames] = useState<Record<string, string>>({})
-  const [individualFoodEvents, setIndividualFoodEvents] = useState<ScheduledDate[]>([])
+  const [individualFoodEvents, setIndividualFoodEvents] = useState<
+    ScheduledDate[] | 'loading' | 'error'
+  >('loading')
   const [pendingToggle, setPendingToggle] = useState<{
     date: Date
     vendorName: string
@@ -171,8 +186,11 @@ const DatesList: React.FC<DatesListProps> = ({
   const mountedRootRef = useRef<HTMLDivElement | null>(null)
   const { openModal, closeModal } = useModal()
 
-  const locationExclusions = useMemo(() => exclusions[locationId] || [], [exclusions, locationId])
-  const locationSchedule = useMemo(() => schedules[locationId] || {}, [schedules, locationId])
+  const locationExclusions = useMemo(
+    () => new Set(exclusions[locationId]),
+    [exclusions, locationId],
+  )
+  const locationSchedule = schedules[locationId] ?? EMPTY_SCHEDULE
 
   const recurringDates = useMemo(() => {
     const dates: ScheduledDate[] = []
@@ -195,8 +213,9 @@ const DatesList: React.FC<DatesListProps> = ({
 
   useEffect(() => () => closeModal(EXCLUSION_MODAL_SLUG), [closeModal])
 
-  // Fetch individual food events using server action (local API)
+  // LocationGrid remounts for each location/year. Retry only the dated bookings.
   useEffect(() => {
+    if (individualFoodEvents !== 'loading') return
     let cancelled = false
 
     const fetchIndividualEvents = async () => {
@@ -218,7 +237,9 @@ const DatesList: React.FC<DatesListProps> = ({
         })
         setIndividualFoodEvents(events)
       } catch (error) {
-        if (!cancelled) logger.error('Error fetching individual food events:', error)
+        if (cancelled) return
+        logger.error('Error fetching individual food events:', error)
+        setIndividualFoodEvents('error')
       }
     }
 
@@ -226,15 +247,7 @@ const DatesList: React.FC<DatesListProps> = ({
     return () => {
       cancelled = true
     }
-  }, [locationId, year])
-
-  const scheduledDates = useMemo(
-    () =>
-      [...recurringDates, ...individualFoodEvents].sort(
-        (a, b) => a.date.getTime() - b.date.getTime(),
-      ),
-    [recurringDates, individualFoodEvents],
-  )
+  }, [individualFoodEvents, locationId, year])
 
   // Keyed on the joined id string, not the array: `recurringDates` gets a fresh
   // identity after every save (including exclusion toggles, which cannot change
@@ -265,7 +278,7 @@ const DatesList: React.FC<DatesListProps> = ({
   const requestToggleExclusion = useCallback(
     (date: Date, vendorName: string) => {
       const dateKey = toDateKey(date)
-      const isCurrentlyExcluded = locationExclusions.includes(dateKey)
+      const isCurrentlyExcluded = locationExclusions.has(dateKey)
 
       setPendingToggle({ date, vendorName, isExcluded: isCurrentlyExcluded })
       openModal(EXCLUSION_MODAL_SLUG)
@@ -291,58 +304,75 @@ const DatesList: React.FC<DatesListProps> = ({
     setPendingToggle(null)
   }, [closeModal])
 
-  const isExcluded = useCallback(
-    (date: Date): boolean => {
-      const dateKey = toDateKey(date)
-      return locationExclusions.includes(dateKey)
-    },
-    [locationExclusions],
-  )
+  // There is only one recurring slot per day, but several one-offs can overlap it.
+  // Count each booking, and offer one jump per conflict date.
+  const calendar = useMemo(() => {
+    if (!Array.isArray(individualFoodEvents)) return individualFoodEvents
 
-  // Find conflicts
-  const conflicts = useMemo(() => {
-    const dateMap: Record<string, { recurring: ScheduledDate[]; individual: ScheduledDate[] }> = {}
+    const scheduledDates = [...recurringDates, ...individualFoodEvents].sort(
+      (a, b) => a.date.getTime() - b.date.getTime(),
+    )
+    const months = new Map<number, ScheduleMonth>()
+    const bookings = new Map<string, ScheduledDate[]>()
+    for (const item of individualFoodEvents) {
+      const key = toDateKey(item.date)
+      const booked = bookings.get(key) ?? []
+      booked.push(item)
+      bookings.set(key, booked)
+    }
 
-    scheduledDates.forEach((item) => {
-      const dateKey = toDateKey(item.date)
-      if (!dateMap[dateKey]) dateMap[dateKey] = { recurring: [], individual: [] }
-
-      if (item.type === 'recurring' && !isExcluded(item.date)) {
-        dateMap[dateKey].recurring.push(item)
-      } else if (item.type === 'individual') {
-        dateMap[dateKey].individual.push(item)
+    const conflicts = new Map<string, ScheduledDate[]>()
+    for (const item of scheduledDates) {
+      const index = item.date.getMonth()
+      let month = months.get(index)
+      if (!month) {
+        month = { name: monthName.format(item.date), dates: [], skipped: 0 }
+        months.set(index, month)
       }
-    })
+      month.dates.push(item)
+      if (item.type === 'individual') continue
 
-    const conflictList: { date: Date; recurringVendor: string; individualVendor: string }[] = []
+      const key = toDateKey(item.date)
+      const booked = bookings.get(key)
+      if (locationExclusions.has(key)) month.skipped++
+      else if (booked) conflicts.set(key, [item, ...booked])
+    }
+    return { months: [...months.values()], conflicts }
+  }, [recurringDates, individualFoodEvents, locationExclusions])
 
-    Object.values(dateMap).forEach((items) => {
-      if (items.recurring.length > 0 && items.individual.length > 0) {
-        items.recurring.forEach((r) => {
-          items.individual.forEach((i) => {
-            conflictList.push({
-              date: r.date,
-              recurringVendor: vendorNames[r.vendorId] || r.vendorName || 'Unknown',
-              individualVendor: i.vendorName || vendorNames[i.vendorId] || 'Unknown',
-            })
-          })
-        })
-      }
-    })
+  if (calendar === 'loading') return <div role="status">Loading food bookings…</div>
+  if (calendar === 'error') {
+    return (
+      <Banner type="warning" className="recurring-food-grid__conflicts">
+        Could not load food bookings for {year}. Booking counts and conflicts are unavailable.
+        <Button buttonStyle="secondary" onClick={() => setIndividualFoodEvents('loading')}>
+          Retry
+        </Button>
+      </Banner>
+    )
+  }
 
-    return conflictList
-  }, [scheduledDates, vendorNames, isExcluded])
+  const { months, conflicts } = calendar
 
-  // Group dates by month
-  const groupedByMonth = useMemo(() => {
-    const groups: Record<string, ScheduledDate[]> = {}
-    scheduledDates.forEach((item) => {
-      const monthKey = item.date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
-      if (!groups[monthKey]) groups[monthKey] = []
-      groups[monthKey].push(item)
-    })
-    return groups
-  }, [scheduledDates])
+  function vendorLabel(item: ScheduledDate) {
+    return item.vendorName || vendorNames[item.vendorId] || '…'
+  }
+
+  function showConflict(key: string) {
+    const row = mountedRootRef.current?.querySelector<HTMLButtonElement>(
+      `[data-recurring-date="${key}"]`,
+    )
+    const month = row?.closest('details')
+    if (!row || !month) return
+    month.open = true
+    // Disabled rows cannot take focus, so give viewers the open month's summary.
+    if (row.disabled) {
+      month.querySelector('summary')?.focus()
+      row.scrollIntoView({ block: 'nearest' })
+    } else {
+      row.focus()
+    }
+  }
 
   const restoring = Boolean(pendingToggle?.isExcluded)
   const exclusionModal = (
@@ -360,22 +390,20 @@ const DatesList: React.FC<DatesListProps> = ({
     />
   )
 
-  if (scheduledDates.length === 0) {
+  if (months.length === 0) {
     return (
       <div ref={mountedRootRef} className="recurring-food-grid__empty">
         {exclusionModal}
-        <div>No vendors scheduled. Select vendors in the grid above to see upcoming dates.</div>
+        <div>No vendors scheduled for {year}.</div>
         {previousYearSlots > 0 && (
-          <div className="recurring-food-grid__empty-hint">
-            {previousYearSlots} slot{previousYearSlots === 1 ? '' : 's'} scheduled for {year - 1}.{' '}
-            <Button
-              buttonStyle="ghost"
-              className="recurring-food-grid__link-button"
-              onClick={() => onYearChange(year - 1)}
-            >
+          <>
+            <span>
+              {previousYearSlots} slot{previousYearSlots === 1 ? '' : 's'} scheduled for {year - 1}.
+            </span>
+            <Button buttonStyle="secondary" onClick={() => onYearChange(year - 1)}>
               View {year - 1}
             </Button>
-          </div>
+          </>
         )}
       </div>
     )
@@ -384,79 +412,91 @@ const DatesList: React.FC<DatesListProps> = ({
   return (
     <div ref={mountedRootRef} className="recurring-food-grid__dates">
       {exclusionModal}
-      {conflicts.length > 0 && (
+      {conflicts.size > 0 && (
         <Banner type="warning" className="recurring-food-grid__conflicts">
-          <strong>Conflicts:</strong>
-          <div className="recurring-food-grid__conflict-list">
-            {conflicts.map((conflict) => (
-              <div
-                key={`${toDateKey(conflict.date)}-${conflict.recurringVendor}-${conflict.individualVendor}`}
-                className="recurring-food-grid__conflict"
+          <strong>Conflicts ({conflicts.size})</strong>
+          {[...conflicts].map(([key, items]) => {
+            const date = formatDate(items[0].date)
+            const names = items.map(vendorLabel).join(' + ')
+            return (
+              <Button
+                key={key}
+                buttonStyle="secondary"
+                aria-label={`Show ${date} conflict: ${names}`}
+                tooltip={names}
+                onClick={() => showConflict(key)}
               >
-                <strong>{formatDate(conflict.date)}</strong>: {conflict.recurringVendor} (recurring)
-                + {conflict.individualVendor} (scheduled)
-              </div>
-            ))}
-          </div>
+                {date}
+              </Button>
+            )
+          })}
         </Banner>
       )}
-      <h4 className="recurring-food-grid__dates-heading">
-        {year} Dates & skips
-        {!readOnly && (
-          <span className="recurring-food-grid__dates-hint">(open a month to skip a date)</span>
-        )}
-      </h4>
+      <h2 className="recurring-food-grid__dates-heading">
+        Dates &amp; skips
+        <span>{year}</span>
+        {!readOnly && <span>Open a month to skip or restore a date.</span>}
+      </h2>
       <div className="recurring-food-grid__dates-list">
-        {Object.entries(groupedByMonth).map(([month, dates]) => (
-          <details key={month} className="recurring-food-grid__month">
-            <summary className="recurring-food-grid__month-label">{month}</summary>
-            {dates.map((item, idx) => {
-              const excluded = item.type === 'recurring' && isExcluded(item.date)
-              const isIndividual = item.type === 'individual'
-              // Only the date being written is locked; the rest of the list
-              // stays clickable so the save queue can actually queue.
-              const isPending = pendingKeys.has(exclusionSaveKey(locationId, toDateKey(item.date)))
-              const isDisabled = isIndividual || isPending || readOnly
-              const displayName = item.vendorName || vendorNames[item.vendorId] || '...'
-              const rowClassNames = cn(
-                'recurring-food-grid__date-row',
-                excluded && 'recurring-food-grid__date-row--excluded',
-                isIndividual && 'recurring-food-grid__date-row--individual',
-              )
-              const ariaLabel =
-                isIndividual || readOnly
-                  ? undefined
-                  : `${excluded ? 'Restore' : 'Skip'} ${displayName} on ${formatDate(item.date)}`
-
-              return (
-                <button
-                  key={`${item.date.toISOString()}-${idx}-${item.type}`}
-                  type="button"
-                  disabled={isDisabled}
-                  onClick={() => requestToggleExclusion(item.date, displayName)}
-                  aria-label={ariaLabel}
-                  className={rowClassNames}
-                >
-                  <span className="recurring-food-grid__date-text">
-                    <strong>{formatDate(item.date)}</strong> {displayName}
-                  </span>{' '}
-                  {isIndividual ? (
-                    <Pill pillStyle="success" size="small">
-                      Scheduled
-                    </Pill>
-                  ) : (
-                    <span className="recurring-food-grid__slot-note">
-                      ({weekOrdinals[item.weekIndex]} {fullDayLabels[item.dayIndex]})
-                    </span>
-                  )}
-                  {excluded && (
-                    <Pill pillStyle="error" size="small">
-                      Skipped
-                    </Pill>
-                  )}
-                </button>
-              )
-            })}
+        {months.map(({ name, dates, skipped }) => (
+          <details key={name} className="recurring-food-grid__month">
+            <summary>
+              {name}
+              <span className="sr-only"> {year}</span>{' '}
+              <Pill pillStyle="light" size="small">
+                {dates.length - skipped}
+                <span className="sr-only"> booked</span>
+              </Pill>{' '}
+              {skipped > 0 && <span className="recurring-food-grid__skips">{skipped} skipped</span>}
+            </summary>
+            <div className="recurring-food-grid__month-dates">
+              {dates.map((item) => {
+                const key = toDateKey(item.date)
+                const isIndividual = item.type === 'individual'
+                const excluded = !isIndividual && locationExclusions.has(key)
+                const isPending = pendingKeys.has(exclusionSaveKey(locationId, key))
+                const displayName = vendorLabel(item)
+                const date = formatDate(item.date)
+                return (
+                  <button
+                    key={item.foodDocId ?? key}
+                    type="button"
+                    data-recurring-date={isIndividual ? undefined : key}
+                    disabled={isIndividual || isPending || readOnly}
+                    onClick={() => requestToggleExclusion(item.date, displayName)}
+                    aria-label={
+                      isIndividual || readOnly
+                        ? undefined
+                        : `${excluded ? 'Restore' : 'Skip'} ${displayName} on ${date}`
+                    }
+                    className={cn(
+                      'recurring-food-grid__date-row',
+                      excluded && 'recurring-food-grid__date-row--excluded',
+                      isIndividual && 'recurring-food-grid__date-row--individual',
+                      conflicts.has(key) && 'recurring-food-grid__date-row--conflict',
+                    )}
+                  >
+                    <span className="recurring-food-grid__date-text">
+                      <strong>{date}</strong> {displayName}
+                    </span>{' '}
+                    {isIndividual ? (
+                      <Pill pillStyle="success" size="small">
+                        Scheduled
+                      </Pill>
+                    ) : (
+                      <span className="recurring-food-grid__slot-note">
+                        ({weekOrdinals[item.weekIndex]} {dayLabels[item.dayIndex]})
+                      </span>
+                    )}
+                    {excluded && (
+                      <Pill pillStyle="error" size="small">
+                        Skipped
+                      </Pill>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
           </details>
         ))}
       </div>
@@ -508,10 +548,10 @@ const LocationGrid: React.FC<LocationGridProps> = ({
     [locationSchedule],
   )
 
-  // Week 5 exists for at most a couple of month/day combos and is usually
-  // empty, so hide its row unless it has data or the manager asks for it.
+  // A fifth weekday doesn't occur every month. Keep it visible whenever assigned.
   const [showFifthWeek, setShowFifthWeek] = useState(false)
   const visibleWeeks = fifthWeekUsed || showFifthWeek ? weeks : weeks.slice(0, 4)
+  const saveStatus = pendingKeys.size > 0 ? 'Saving…' : 'Changes save immediately.'
 
   const handleCellChange = useCallback(
     (day: Day, week: Week, vendorId: string | null) => {
@@ -523,13 +563,17 @@ const LocationGrid: React.FC<LocationGridProps> = ({
   return (
     <div>
       <div className="recurring-food-grid__table-wrap">
-        <table className="recurring-food-grid__table">
+        <table
+          className="recurring-food-grid__table"
+          aria-label={`Monthly vendors for ${location.name}, ${year}`}
+        >
           <thead>
             <tr>
               <th />
               {dayLabels.map((label, i) => (
                 <th
                   key={days[i]}
+                  scope="col"
                   className={dayHasVendor[i] ? undefined : 'recurring-food-grid__day--empty'}
                 >
                   {label}
@@ -541,13 +585,14 @@ const LocationGrid: React.FC<LocationGridProps> = ({
             {visibleWeeks.map((week, weekIndex) => (
               <tr key={week}>
                 <th scope="row">{weekOrdinals[weekIndex]}</th>
-                {days.map((day) => {
+                {days.map((day, dayIndex) => {
                   const cellValue = locationSchedule[day]?.[week] || null
                   const cellKey = scheduleSaveKey(year, location.id, day, week)
 
                   return (
-                    <td key={`${day}_${week}`}>
+                    <td key={day} data-day={dayLabels[dayIndex]}>
                       <GridCell
+                        label={`${weekOrdinals[weekIndex]} ${fullDayLabels[dayIndex]}`}
                         value={cellValue}
                         onChange={(vendorId) => handleCellChange(day, week, vendorId)}
                         cellKey={cellKey}
@@ -562,15 +607,20 @@ const LocationGrid: React.FC<LocationGridProps> = ({
             ))}
           </tbody>
         </table>
-        {!fifthWeekUsed && !showFifthWeek && (
-          <Button
-            buttonStyle="ghost"
-            className="recurring-food-grid__link-button"
-            onClick={() => setShowFifthWeek(true)}
-          >
-            Show fifth occurrence
-          </Button>
-        )}
+        <div className="recurring-food-grid__footer">
+          <span role="status">
+            {readOnly ? 'View only — ask a food manager to change the schedule.' : saveStatus}
+          </span>
+          {!readOnly && !fifthWeekUsed && (
+            <Button
+              buttonStyle="ghost"
+              aria-expanded={showFifthWeek}
+              onClick={() => setShowFifthWeek(!showFifthWeek)}
+            >
+              {showFifthWeek ? 'Hide fifth occurrence' : 'Show fifth occurrence'}
+            </Button>
+          )}
+        </div>
       </div>
       <DatesList
         year={year}
@@ -809,54 +859,52 @@ export const RecurringFoodGrid: React.FC = () => {
   }
 
   return (
-    <div>
-      <Banner type="default">
-        {canEdit
-          ? 'Changes in this grid save immediately.'
-          : 'View only — ask a food manager to change the schedule.'}
-      </Banner>
+    <div className="recurring-food-grid">
+      <div className="recurring-food-grid__toolbar">
+        <Tabs
+          className="recurring-food-grid__tabs"
+          value={activeTab}
+          onChange={setActiveTab}
+          tabs={locations.map(({ id, name }) => ({
+            id: `recurring-food-tab-${id}`,
+            panelID: `recurring-food-panel-${id}`,
+            value: id,
+            label: (
+              <>
+                {name}
+                {!loadError && (
+                  <span aria-hidden="true" title="Recurring slots">
+                    <Pill size="small" pillStyle="light">
+                      {countSlots(schedules[id])}
+                    </Pill>
+                  </span>
+                )}
+              </>
+            ),
+          }))}
+        />
+        <div role="group" aria-label="Schedule year" className="recurring-food-grid__year-nav">
+          <Button
+            buttonStyle="secondary"
+            margin={false}
+            onClick={() => setSelectedYear((year) => Math.max(RECURRING_YEAR_MIN, year - 1))}
+            disabled={selectedYear <= RECURRING_YEAR_MIN}
+            aria-label="Previous year"
+            icon={<ChevronIcon direction="left" size={16} />}
+          />
+          <strong className="recurring-food-grid__year-value">{selectedYear}</strong>
+          <Button
+            buttonStyle="secondary"
+            margin={false}
+            onClick={() => setSelectedYear((year) => Math.min(RECURRING_YEAR_MAX, year + 1))}
+            disabled={selectedYear >= RECURRING_YEAR_MAX}
+            aria-label="Next year"
+            icon={<ChevronIcon direction="right" size={16} />}
+          />
+        </div>
+      </div>
       {loadError && <Banner type="danger">{loadError}</Banner>}
       {saveError && <Banner type="danger">{saveError}</Banner>}
-      <div aria-label="Schedule year" className="recurring-food-grid__year-nav">
-        <Button
-          buttonStyle="secondary"
-          onClick={() => setSelectedYear((year) => Math.max(RECURRING_YEAR_MIN, year - 1))}
-          disabled={selectedYear <= RECURRING_YEAR_MIN}
-        >
-          Previous year
-        </Button>
-        <div className="recurring-food-grid__year-center">
-          <div className="recurring-food-grid__year-label">Schedule year</div>
-          <strong className="recurring-food-grid__year-value">{selectedYear}</strong>
-        </div>
-        <Button
-          buttonStyle="secondary"
-          onClick={() => setSelectedYear((year) => Math.min(RECURRING_YEAR_MAX, year + 1))}
-          disabled={selectedYear >= RECURRING_YEAR_MAX}
-        >
-          Next year
-        </Button>
-      </div>
-      {/* Tabs */}
-      <div role="tablist" aria-label="Locations" className="recurring-food-grid__tabs">
-        {locations.map((location) => (
-          <button
-            key={location.id}
-            id={`recurring-food-tab-${location.id}`}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === location.id}
-            aria-controls={`recurring-food-panel-${location.id}`}
-            onClick={() => setActiveTab(location.id)}
-            className={cn(
-              'recurring-food-grid__tab',
-              activeTab === location.id && 'recurring-food-grid__tab--active',
-            )}
-          >
-            {location.name}
-          </button>
-        ))}
-      </div>
 
       {/* Active location grid */}
       {activeLocation && !loadError && (

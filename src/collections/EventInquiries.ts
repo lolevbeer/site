@@ -56,16 +56,28 @@ export const EventInquiries: CollectionConfig = {
   fields: [
     { name: 'submissionKey', type: 'text', unique: true, admin: { hidden: true } },
     {
-      name: 'status',
-      type: 'select',
-      defaultValue: 'new',
-      options: [
-        { label: 'New', value: 'new' },
-        { label: 'Contacted', value: 'contacted' },
-        { label: 'Booked', value: 'booked' },
-        { label: 'Declined', value: 'declined' },
+      type: 'row',
+      fields: [
+        { name: 'name', type: 'text', required: true, maxLength: 200, label: 'Requester name' },
+        {
+          name: 'status',
+          type: 'select',
+          defaultValue: 'new',
+          options: [
+            { label: 'New', value: 'new' },
+            { label: 'Contacted', value: 'contacted' },
+            { label: 'Booked', value: 'booked' },
+            { label: 'Declined', value: 'declined' },
+          ],
+        },
       ],
-      admin: { position: 'sidebar' },
+    },
+    {
+      type: 'row',
+      fields: [
+        { name: 'email', type: 'email', required: true },
+        { name: 'phone', type: 'text', maxLength: 32 },
+      ],
     },
     {
       type: 'row',
@@ -76,10 +88,22 @@ export const EventInquiries: CollectionConfig = {
           required: true,
           admin: {
             date: { pickerAppearance: 'dayOnly', displayFormat: 'MMM d, yyyy' },
-            description: 'Requested date, not a confirmed booking.',
           },
           label: 'Preferred date',
         },
+        {
+          name: 'taproom',
+          type: 'relationship',
+          relationTo: 'locations',
+          required: true,
+          label: 'Taproom',
+        },
+      ],
+    },
+    {
+      type: 'row',
+      admin: { className: 'compact-pair' },
+      fields: [
         {
           // HH:MM text from the form's time input, not a date field: no timezone shift.
           name: 'startTime',
@@ -116,13 +140,6 @@ export const EventInquiries: CollectionConfig = {
     {
       type: 'row',
       fields: [
-        {
-          name: 'taproom',
-          type: 'relationship',
-          relationTo: 'locations',
-          required: true,
-          label: 'Taproom',
-        },
         {
           name: 'headcount',
           type: 'number',
@@ -182,19 +199,7 @@ export const EventInquiries: CollectionConfig = {
       type: 'textarea',
       maxLength: EVENT_INQUIRY_MAX_TEXT,
       label: 'Event requirements / message',
-    },
-    {
-      type: 'row',
-      fields: [
-        { name: 'name', type: 'text', required: true, maxLength: 200, label: 'Requester name' },
-        { name: 'email', type: 'email', required: true },
-        {
-          name: 'phone',
-          type: 'text',
-          maxLength: 32,
-          admin: { description: 'Optional on the form.' },
-        },
-      ],
+      admin: { rows: 3 },
     },
     slackDiagnosticsField,
     {

@@ -4,7 +4,7 @@
  */
 import type { Field, GroupField, TextField } from 'payload'
 
-const seoFields: Field[] = [
+const metadataRows: Field[] = [
   // Search and social fields side by side; a narrow column (the Beers sidebar) stacks them.
   {
     type: 'row',
@@ -14,8 +14,7 @@ const seoFields: Field[] = [
         type: 'text',
         label: 'Search-result title',
         admin: {
-          description:
-            'Browser tab and SERP title. Leave blank to keep the auto-generated title. Do not append "• Lolev Beer" on hub pages; the site title template adds it.',
+          description: 'Leave blank for the generated title.',
         },
       },
       {
@@ -23,8 +22,7 @@ const seoFields: Field[] = [
         type: 'text',
         label: 'Social-share title',
         admin: {
-          description:
-            'Optional. Defaults to Search-result title (plus site name where applicable).',
+          description: 'Defaults to the search title.',
         },
       },
     ],
@@ -38,8 +36,8 @@ const seoFields: Field[] = [
         label: 'Search-result description',
         maxLength: 320,
         admin: {
-          rows: 3,
-          description: 'SERP snippet. Aim for ~150–160 characters.',
+          rows: 2,
+          description: 'Aim for 150–160 characters.',
         },
       },
       {
@@ -49,41 +47,36 @@ const seoFields: Field[] = [
         maxLength: 320,
         admin: {
           rows: 2,
-          description: 'Optional. Defaults to Search-result description.',
+          description: 'Defaults to the search description.',
         },
       },
     ],
   },
-  {
-    name: 'ogImage',
-    type: 'upload',
-    relationTo: 'media',
-    label: 'Social-share image',
-    admin: {
-      description:
-        'Optional social share image (1200×630 recommended). Falls back to the site default.',
-    },
-  },
-  {
-    name: 'keywords',
-    type: 'text',
-    hasMany: true,
-    label: 'Keywords',
-    admin: {
-      description: 'Optional. Press Enter after each keyword. Mostly legacy; Google ignores these.',
-    },
-  },
-  {
-    name: 'noIndex',
-    type: 'checkbox',
-    label: 'Hide from search results',
-    defaultValue: false,
-    admin: {
-      description:
-        'Ask search engines not to list this page in results. Links on it are still followed, and it is left out of the sitemap.',
-    },
-  },
 ]
+
+const socialImage: Field = {
+  name: 'ogImage',
+  type: 'upload',
+  relationTo: 'media',
+  label: 'Social-share image',
+  admin: { description: 'Recommended: 1200 × 630 px. Blank uses the default image.' },
+}
+
+const keywords: Field = {
+  name: 'keywords',
+  type: 'text',
+  hasMany: true,
+  label: 'Keywords',
+  admin: { description: 'Press Enter after each keyword. Google ignores these.' },
+}
+
+const noIndex: Field = {
+  name: 'noIndex',
+  type: 'checkbox',
+  label: 'Hide from search results',
+  defaultValue: false,
+  admin: { description: 'Also removes the page from the sitemap. Links can still be followed.' },
+}
 
 /** Canonical override; hub pages omit it because their path is fixed. */
 const canonicalPathField: TextField = {
@@ -112,40 +105,31 @@ const introField: Field = {
   type: 'textarea',
   label: 'Visible page introduction',
   admin: {
-    rows: 3,
-    description:
-      'Optional short paragraph shown under the page heading (Beer, Events, Food). Good for search and AI answers; leave blank to show nothing.',
+    rows: 2,
+    description: 'Shown on the website below the page heading.',
   },
 }
 
-function seoGroup(
-  name: string,
-  label: string,
-  description: string,
-  extraFields: Field[] = [],
-): GroupField {
+/** The surrounding disclosure already names this page. Hub URLs are fixed. */
+export function hubSeoGroup(name: string, withIntro: boolean): GroupField {
   return {
     name,
     type: 'group',
-    label,
-    admin: { description },
-    fields: [...seoFields, ...extraFields],
+    label: false,
+    admin: { hideGutter: true },
+    fields: [
+      ...metadataRows,
+      { type: 'row', fields: [socialImage, withIntro ? introField : keywords] },
+      withIntro ? { type: 'row', fields: [keywords, noIndex] } : noIndex,
+    ],
   }
 }
 
-/** Hub-page SEO group: no canonical (path is fixed per page key); `withIntro` adds the intro paragraph. */
-export const hubSeoGroup = (name: string, label: string, withIntro = false): GroupField =>
-  seoGroup(
-    name,
-    label,
-    `Meta for ${label}. Blank fields keep the code defaults.`,
-    withIntro ? [introField] : [],
-  )
-
-/** SEO group for collections with public document URLs; callers place it (Beers, Jobs, Locations nest it in a "Search & sharing" disclosure). */
-export const documentSeoField = seoGroup(
-  'seo',
-  'SEO',
-  'Optional overrides for this document’s public page. Blank fields keep the auto-generated title and description.',
-  [canonicalPathField],
-)
+/** Beers, jobs and locations can also override their canonical URL. */
+export const documentSeoField: GroupField = {
+  name: 'seo',
+  type: 'group',
+  label: 'SEO',
+  admin: { description: 'Leave fields blank to keep this page’s automatic defaults.' },
+  fields: [...metadataRows, socialImage, keywords, noIndex, canonicalPathField],
+}

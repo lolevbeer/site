@@ -23,34 +23,25 @@ export const JobApplications: CollectionConfig = {
     useAsTitle: 'name',
     // The list's search box; without this it matches the title field only.
     listSearchableFields: ['name', 'email', 'phone'],
-    defaultColumns: ['name', 'job', 'status', 'createdAt', 'email'],
+    defaultColumns: ['name', 'status', 'job', 'createdAt', 'email'],
     description: 'Applications from /jobs/[slug]. Completing the form is not a hire.',
   },
   fields: [
     { name: 'submissionKey', type: 'text', unique: true, admin: { hidden: true } },
     {
-      // New submissions start as `new`; applications saved before this field were backfilled to `reviewed`.
-      name: 'status',
-      type: 'select',
-      defaultValue: 'new',
-      label: 'Review status',
-      options: [
-        { label: 'New', value: 'new' },
-        { label: 'Reviewed', value: 'reviewed' },
-      ],
-      admin: { position: 'sidebar' },
-    },
-    {
       type: 'row',
       fields: [
         { name: 'name', type: 'text', required: true, maxLength: 200, label: 'Applicant name' },
         {
-          name: 'job',
-          type: 'relationship',
-          relationTo: 'jobs',
-          required: true,
-          index: true,
-          label: 'Applied-for opening',
+          // New submissions start as `new`; applications saved before this field were backfilled to `reviewed`.
+          name: 'status',
+          type: 'select',
+          defaultValue: 'new',
+          label: 'Review status',
+          options: [
+            { label: 'New', value: 'new' },
+            { label: 'Reviewed', value: 'reviewed' },
+          ],
         },
       ],
     },
@@ -62,11 +53,20 @@ export const JobApplications: CollectionConfig = {
       ],
     },
     {
+      name: 'job',
+      type: 'relationship',
+      relationTo: 'jobs',
+      required: true,
+      index: true,
+      label: 'Applied-for opening',
+    },
+    {
       name: 'message',
       type: 'textarea',
       required: true,
       maxLength: JOB_APPLICATION_MAX_TEXT,
       label: 'Application message',
+      admin: { rows: 3 },
     },
     slackDiagnosticsField,
     {

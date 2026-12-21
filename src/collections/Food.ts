@@ -16,7 +16,7 @@ export const Food: CollectionConfig = {
   admin: {
     group: 'Food & Events',
     useAsTitle: 'vendorName',
-    defaultColumns: ['vendor', 'date', 'location', 'startTime'],
+    defaultColumns: ['vendor', 'date', 'startTime', 'location'],
     pagination: {
       defaultLimit: 100,
     },
@@ -57,6 +57,7 @@ export const Food: CollectionConfig = {
     },
     {
       type: 'row',
+      admin: { className: 'booking-setup' },
       fields: [
         {
           name: 'vendor',
@@ -65,17 +66,11 @@ export const Food: CollectionConfig = {
           required: true,
           index: true,
           admin: {
-            description: 'Food vendor serving on this date.',
             sortOptions: 'name',
           },
           label: 'Vendor',
         },
         locationField,
-      ],
-    },
-    {
-      type: 'row',
-      fields: [
         {
           name: 'date',
           type: 'date',
@@ -85,7 +80,6 @@ export const Food: CollectionConfig = {
             date: {
               displayFormat: 'MMM d, yyyy',
             },
-            width: '50%',
           },
           label: 'Service date',
         },
@@ -97,7 +91,6 @@ export const Food: CollectionConfig = {
               pickerAppearance: 'timeOnly',
               displayFormat: 'h:mm a',
             },
-            width: '50%',
           },
           label: 'Start time',
         },

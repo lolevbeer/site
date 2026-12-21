@@ -182,7 +182,7 @@ export function UntappdCell(props: DefaultCellComponentProps) {
     <FillSelect
       rowId={String(props.rowData.id)}
       field="untappd"
-      minWidth={220}
+      minWidth={168}
       loadError={searchError}
       selectProps={{
         'aria-label': 'Untappd URL',
@@ -248,7 +248,7 @@ export function TagCell(props: DefaultCellComponentProps) {
     <FillSelect
       rowId={String(props.rowData.id)}
       field="tag"
-      minWidth={160}
+      minWidth={112}
       loadError={loadError}
       selectProps={{
         'aria-label': 'Tag',

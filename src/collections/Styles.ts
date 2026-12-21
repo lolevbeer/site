@@ -26,8 +26,8 @@ export const Styles: CollectionConfig = {
       required: true,
       unique: true,
       admin: {
-        description:
-          'Reuse an existing style, e.g. IPA or Stout. Renaming changes the label on linked beers.',
+        placeholder: 'e.g. IPA or Stout',
+        description: 'Renaming this style updates every beer that uses it.',
       },
     },
   ],

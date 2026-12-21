@@ -88,11 +88,22 @@ function InboxRowItem({
     <li className="widget-card__row">
       <div className="widget-card__row-link inbox-widget__row">
         <span className="widget-card__row-main">
-          <span className="widget-card__type">{row.kind}</span>
-          <a className="widget-card__row-title" href={row.href} onClick={openInDrawer}>
-            {row.title}
-          </a>
-          {row.detail && <span className="lolev-widget__note">{row.detail}</span>}
+          <span className="inbox-widget__identity">
+            <span className="widget-card__type">{row.kind}</span>
+            <a
+              className="widget-card__row-title"
+              href={row.href}
+              onClick={openInDrawer}
+              title={row.title}
+            >
+              {row.title}
+            </a>
+          </span>
+          {row.detail && (
+            <span className="lolev-widget__note" title={row.detail}>
+              {row.detail}
+            </span>
+          )}
         </span>
         <span className="widget-card__row-meta">
           <time dateTime={row.createdAt}>
@@ -128,16 +139,19 @@ export function InboxRows({
 
   return (
     <>
-      {kind === 'all' && (
-        <Tabs
-          value={tab}
-          onChange={setTab}
-          tabs={TABS.map(({ value, label }) => ({
-            value,
-            label: `${label} (${rowsOfKind(rows, value).length})`,
-          }))}
-        />
-      )}
+      <div className="widget-card__header">
+        <h3 className="widget-card__title">Inbox</h3>
+        {kind === 'all' && (
+          <Tabs
+            value={tab}
+            onChange={setTab}
+            tabs={TABS.map(({ value, label }) => ({
+              value,
+              label: `${label} (${rowsOfKind(rows, value).length})`,
+            }))}
+          />
+        )}
+      </div>
       {shown.length === 0 ? (
         <p className="widget-card__empty">Nothing waiting.</p>
       ) : (

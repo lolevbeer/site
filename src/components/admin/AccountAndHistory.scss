@@ -1,0 +1,271 @@
+// Keep the native auth forms and their validation / password controls intact.
+.login__brand {
+  margin-block-end: var(--spacer-3);
+}
+
+.login__form,
+.forgot-password__form,
+.reset-password__form,
+.create-first-user,
+.create-first-user__form {
+  gap: var(--spacer-3);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.login__form__inputWrap,
+.forgot-password__form__inputWrap,
+.reset-password__form__inputWrap,
+.create-first-user__form__inputWrap {
+  gap: var(--spacer-2-5);
+}
+
+.create-first-user__form .render-fields {
+  --spacing-field: var(--spacer-3);
+}
+
+:is(
+  .login__form,
+  .forgot-password__form,
+  .reset-password__form,
+  .create-first-user,
+  .collection-edit--users .auth-fields,
+  .collection-edit--users .payload-settings,
+  .view-version__restore
+) {
+  .btn {
+    min-block-size: var(--spacer-5);
+    block-size: auto;
+    padding-block: var(--spacer-1);
+  }
+
+  .btn__label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+// Both /account and the staff viewer/editor use this native collection view.
+// Never override whether Payload renders a field or allows it to be edited.
+.collection-edit--users {
+  .document-fields__fields {
+    --spacing-field: var(--spacer-3);
+  }
+
+  .auth-fields__header {
+    padding: var(--spacer-1-5) var(--spacer-2-5);
+  }
+
+  .auth-fields__body {
+    padding: var(--spacer-2-5);
+    gap: var(--spacer-2-5);
+  }
+
+  .auth-fields__changing-password {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: var(--spacer-2-5);
+  }
+
+  .auth-fields__controls {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  .payload-settings {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: var(--spacer-3);
+    margin-block: var(--spacer-4);
+    padding-block-start: var(--spacer-4);
+
+    > :not(.payload-settings__language, .payload-settings__theme) {
+      grid-column: 1 / -1;
+    }
+
+    > * {
+      min-inline-size: 0;
+    }
+  }
+}
+
+// VersionsWithEditor uses Payload's .versions markup and native table cells.
+main.versions {
+  --history-row-height: var(--spacer-5);
+  min-inline-size: 0;
+
+  .table {
+    th,
+    td {
+      height: var(--history-row-height);
+      padding-block: var(--spacer-1);
+      min-width: 9rem;
+      overflow-wrap: anywhere;
+    }
+
+    .sort-column__label {
+      white-space: normal;
+    }
+
+    td.cell--linked {
+      padding: 0;
+
+      > :is(a, button) {
+        min-height: var(--history-row-height);
+        padding-block: var(--spacer-1);
+      }
+    }
+  }
+
+  .page-controls__inner {
+    padding-block: var(--spacer-1-5);
+    flex-wrap: wrap;
+    gap: var(--spacer-1-5) var(--spacer-3);
+  }
+
+  .page-controls__page-info {
+    white-space: normal;
+  }
+
+  .versions__no-versions {
+    margin-block-start: var(--spacer-3);
+    padding-inline: var(--gutter-h);
+  }
+}
+
+// These are comparison-only controls, not the shared document header/save bar.
+main.view-version {
+  .view-version-controls-top__wrapper,
+  .view-version-controls-top__wrapper-actions {
+    flex-wrap: wrap;
+    gap: var(--spacer-2);
+  }
+
+  .view-version__modifiedCheckBox {
+    margin-inline: 0;
+    overflow: visible;
+  }
+
+  .view-version-controls-bottom__wrapper {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--spacer-3);
+  }
+
+  .view-version__version-from-labels,
+  .view-version__version-to-labels,
+  .view-version__version-to-version {
+    flex-wrap: wrap;
+    gap: var(--spacer-1) var(--spacer-2);
+  }
+
+  .view-version__version-to-version h2 {
+    min-inline-size: 0;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+
+  .view-version__version-from,
+  .view-version__version-to,
+  .compare-version {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .view-version__diff-wrap,
+  .render-field-diffs,
+  .render-field-diffs__field {
+    gap: var(--spacer-2-5);
+  }
+
+  // Preserve native old/new columns, mobile stacking, highlights and strikeouts.
+  .html-diff {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .relationship-diff,
+  .upload-diff__card {
+    flex-wrap: wrap;
+  }
+
+  .relationship-diff__info,
+  .upload-diff__info {
+    min-inline-size: 0;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+
+  .relationship-diff__pill,
+  .upload-diff__pill {
+    max-inline-size: 100%;
+    block-size: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .diff-collapser__toggle-button {
+    max-inline-size: 100%;
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+
+    &:focus-visible {
+      outline: var(--accessibility-outline);
+      outline-offset: var(--accessibility-outline-offset);
+    }
+  }
+
+  @media (max-width: 768px) {
+    .view-version-controls-bottom__wrapper {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+@media (pointer: coarse), (max-width: 768px) {
+  main.versions {
+    --history-row-height: 2.75rem;
+  }
+
+  :is(
+    .login__form,
+    .forgot-password__form,
+    .reset-password__form,
+    .create-first-user,
+    .collection-edit--users .document-fields
+  ) {
+    .btn,
+    .form-input,
+    .rs__control,
+    .checkbox-input label {
+      min-block-size: 2.75rem;
+      block-size: auto;
+    }
+
+    .password__input-wrap .form-input {
+      padding-right: 3rem;
+    }
+
+    .password__toggle-button {
+      right: 0;
+      min-inline-size: 2.75rem;
+      min-block-size: 2.75rem;
+    }
+  }
+
+  .forgot-password__back,
+  .reset-password__back,
+  .forgot-password__form__actions > a,
+  .view-version .diff-collapser__toggle-button,
+  .view-version .view-version__modifiedCheckBox label,
+  .view-version .compare-version .rs__control,
+  .view-version .view-version__restore .btn {
+    min-block-size: 2.75rem;
+  }
+}

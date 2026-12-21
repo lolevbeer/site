@@ -82,9 +82,6 @@ export async function InboxWidget({
 
   return (
     <div className="card widget-card lolev-widget inbox-widget">
-      <div className="widget-card__header">
-        <h3 className="widget-card__title">Inbox</h3>
-      </div>
       <InboxRows rows={rows} kind={kind} />
     </div>
   )

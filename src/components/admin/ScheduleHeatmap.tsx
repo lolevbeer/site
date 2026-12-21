@@ -34,6 +34,7 @@ import { getRecurringFoodState } from '@/src/utils/recurring-food'
 import { relationshipId } from '@/src/utils/relationship-id'
 
 import { HeatmapGrid } from './HeatmapGrid'
+import './dashboard-widgets.scss'
 import './ScheduleHeatmap.scss'
 
 /**
@@ -192,9 +193,9 @@ export async function ScheduleHeatmap({ req, permissions, widgetData }: WidgetSe
   ])
   if (!location) {
     return (
-      <div className="card widget-card schedule-heatmap">
+      <div className="card widget-card lolev-widget schedule-heatmap">
         <h3 className="widget-card__title">Schedule</h3>
-        <p>Pick a location in this widget&apos;s settings.</p>
+        <p className="widget-card__empty">Pick a location in this widget&apos;s settings.</p>
       </div>
     )
   }

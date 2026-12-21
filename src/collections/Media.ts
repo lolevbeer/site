@@ -47,8 +47,8 @@ export const Media: CollectionConfig = {
       type: 'text',
       required: true,
       admin: {
-        description:
-          'Describe meaningful content, e.g. Guests at the Lawrenceville taproom. Do not use the filename. Later edits require an admin.',
+        description: 'Describe the image, not its filename. Only admins can edit this later.',
+        placeholder: 'e.g. Guests at the Lawrenceville taproom',
       },
       label: 'Alternative text',
     },

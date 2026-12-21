@@ -175,8 +175,11 @@ file in that directory except `index.ts`; keep the recovery manifest in
 
 ## Admin editing
 
-Navigation groups work into **Beer Catalog**, **Taproom Operations**, **Food &
-Events**, **Hiring**, **Website**, and **Administration**. Labels such as Other
+The sidebar starts with **Dashboard** and, for admins, **Sync**. **Taproom
+Operations** puts menus and special hours first, followed by **Beer Catalog**,
+**Food & Events**, **Hiring**, **Website**, and **Administration**. Use the
+section headings to collapse groups you rarely use. The full-screen menu
+shows links side by side when they fit. Labels such as Other
 Menu Items (`products`), Food Bookings (`food`), Events Recurring
 (`recurring-events`), Food Recurring (the `recurring-food` global), Event
 Inquiries (`event-inquiries`), Donations (`donation-requests`), Special Hours
@@ -185,17 +188,19 @@ global), and Job
 Openings (`jobs`) do not rename collection slugs or API fields. Background Jobs
 is the system queue, separate from hiring.
 
-- **Fields:** Content and scheduling inputs stay in the main form. Identifiers,
-  SEO, contacts and notification diagnostics use disclosures. Unnamed layout
-  containers preserve stored paths, access rules, validation and save behavior.
-  Existing saved list columns are not reset. Short fields share a row. A row is
-  side by side when the column it sits in (main form or sidebar) is at least
-  30rem wide and stacked below that, whatever the window width
-  (`src/app/(payload)/custom.scss`); Payload alone stacks every row at a
-  1024px window.
+- **Fields:** Related fields share rows that stack when the form gets narrow,
+  including beside live preview. Short pairs such as start and end times stay
+  together on phones. FAQ visibility, job publication and review approval sit
+  beside the text they control. Staff roles and assigned taprooms are together.
+  Open the labeled sections for less frequent tasks such as changing page URLs,
+  editing event contacts or setting up Google hours sync.
 - **Beer and menus:** The beer editor groups **Details & pricing** on the first
-  tab, followed by **Label & images** and **Untappd & reviews**. The beer list
-  supports inline Tag/Untappd fill. **Fill from label** at the top of the first
+  tab, followed by **Label & images** and **Untappd & reviews**. Catalog visibility
+  is beside the public description; hiding a beer leaves it on menus. The recipe
+  number, last editor and reviews appear after the first save. **Label & images**
+  shows the can image first. To generate it from PDFs, select the label art and
+  optionally a metallic mask. **Remove mask** keeps the art PDF selected.
+  The beer list supports inline Tag/Untappd fill. **Fill from label** at the top of the first
   tab reads a Label Lab `.label` file into the form (name,
   ABV, style, hops, UPC, and the UPC's tier prices and glass) and lists what it
   changed, then renders the beer's label images (texture, metallic map, beer
@@ -224,24 +229,33 @@ is the system queue, separate from hiring.
   uploading a second copy. On Vercel the admin sends a master from the browser
   straight to Blob storage, so one bigger than Vercel's 4.5 MB request limit
   still uploads (up to 50 MB). Price
-  labels identify serving size and dollars. Menus use required Menu name as their
-  title, with Menu items first and Display settings separate. Each item is one
+  labels identify serving size and dollars. Menu name, taproom and menu type
+  sit above **Menu items** and **Display settings**. Each item is one
   line that doesn't collapse (`MenuItemsField`): drag handle, number, picker, a
   closed **Price & promotion** toggle (**Price** on draft and other menus) whose
   label lists any value set, and the row's ⋯ menu (move, add, duplicate,
   remove). The toggle opens by itself when a save rejects its values; on narrow
-  forms (phones, or beside the live preview) it sits under the picker. Rows have
+  phones it sits under the picker. Live preview fits the board to a 16:9 TV
+  frame and shares the screen equally with the editor on desktops. Rows have
   no copy/paste. Blank item rows still represent empty taps; blank price
   overrides use catalog prices. Cans retain automatic newest-recipe ordering.
+- **Collection lists:** Status sits beside the name on beers, menus and inbox
+  submissions. Events show both times, menus show the last editor, and stockists
+  show the state or province. **Columns** still remembers your choices.
+  On Events and Food Bookings, collapse the recurring section to see more dated
+  rows. Its create button stays available when you have permission.
 - **List search:** The search box on Event Inquiries, Donations
   and Job Applications matches name, email and phone (plus company,
   organization or event name); Dated and Recurring Events match organizer and
   summary; Distributors match name, city and address. Other lists search their
   title only. GraphQL is turned off; the API is REST only.
+- **Dated events and bookings:** The date and times sit with the taproom.
+  Dated and recurring events put Public summary next to Staff notes when
+  space allows. Private events have no public summary field.
 - **Recurring series on Events:** The Events list shows this year's and later
   recurring series above the dated rows, in the same columns, with the repeat
   pattern in the Date column ("Repeats") and times in taproom time. Rows and the
-  "Create New Recurring" button open the Events Recurring forms. Search, filters
+  "Add Recurring" button open the Events Recurring forms. Search, filters
   and sorting apply to the dated rows only; the block shows up to 50 series.
 - **Recurring food on Food Bookings:** For admins, event managers and food
   managers (the roles that can open the grid), the Food Bookings list shows
@@ -256,6 +270,10 @@ is the system queue, separate from hiring.
   five minutes of that time. It publishes whatever the latest draft is at that
   moment, as the person who scheduled it, and upcoming schedules are listed in
   the same drawer and under Background Jobs.
+- **Background Jobs:** Admins can see which tasks are queued, scheduled,
+  running, completed, failed or cancelled. Refresh for the latest status.
+  Open a job for its failure message and expand **Run data** for the full
+  error, input and task details.
 - **Rich text:** FAQ answers and job descriptions are rich text: paragraphs,
   bold, italic, links and lists. Job descriptions also take section headings
   (h2 and h3, under the page's h1; a save that skips a level is refused) and
@@ -268,8 +286,8 @@ is the system queue, separate from hiring.
   page's own heading). The homepage introduction takes h2 and h3 under the
   page's h1, with the same skipped-level check, and has alignment buttons; text
   with no alignment picked is centred, on the site and in the editor.
-- **Applications on a job:** A job opening lists its applications at the bottom
-  of the form (admins only; nobody else gets rows).
+- **Applications on a job:** Once saved, a job opening lists its applications
+  at the bottom of the form (admins only; nobody else gets rows).
 - **Saved filters:** Event Inquiries, Donations and Job
   Applications have query presets: save a list's filters, columns and sort,
   keep it private or share it with everyone or named people. Only people who
@@ -289,20 +307,28 @@ is the system queue, separate from hiring.
   beside the editor, following edits before they are saved. It loads
   `/m/<url>/preview`, a staff-only page (404 when signed out) and the only page
   the site allows inside a frame.
-- **Hours:** Locations puts all seven existing weekday open/close pairs before
-  images alongside timezone, separate from visitor information and website
-  content. Existing field permissions remain unchanged.
+- **Hours:** In Locations, **Hours & operations** puts each day's opening and
+  closing times together, including on a phone. Save a new taproom before
+  assigning its menus or using **Mark Lines Cleaned Today**. Set the timezone
+  under **Visitor information → Address & map**.
 - **Event privacy:** Staff notes (`description`) remain signed-in-only; Booking
   notes and contacts remain admin/event-manager-only. A dated event matching a
   series' name, location and date replaces the whole occurrence, not individual
   fields. Website listing fields are separate from staff notes.
-- **Recurring food:** The grid still saves immediately and confirms skips. Rows
-  mean nth weekday occurrences, not calendar weeks. Dates collapse by month;
-  conflicts stay visible. A failed load shows an error rather than claiming no
-  active locations. One-off bookings do not replace recurring food automatically:
-  skip the recurring date explicitly.
-- **Inboxes:** Changing inquiry or donation status does not send a reply or create
-  a booking. On a donation request, the sidebar **Email requester** button opens
+- **Events Recurring:** Choose a weekday and which occurrences to include each
+  month. **All** includes fifth occurrences where they exist. Open **Dates &
+  skips** to see the year and select a date to skip or restore it, then **Save**.
+  Changing the pattern keeps earlier skips; those outside the new pattern are
+  listed separately. Clear **Active** to pause the series without losing dates.
+- **Recurring food:** Taproom tabs count filled slots for the selected year.
+  First, second and later occurrences refer to each weekday, not calendar weeks.
+  Changes save immediately. Open a month to see its bookings and skips, or
+  select a conflict date to jump to the overlapping bookings. One-off bookings
+  do not replace recurring food automatically: confirm a skip on the recurring
+  date. Skipped dates do not count toward the month's bookings.
+- **Inboxes:** Review status sits beside the requester, organization or applicant
+  name. Changing status does not send a reply or create a booking.
+  On a donation request, the sidebar **Email requester** button opens
   your own email app with a summary of the request filled in. The dashboard
   **Inbox** widget lists new inquiries, donation requests and job applications
   with the same **Email** link on each row. Job applications have a **Review
@@ -312,7 +338,7 @@ is the system queue, separate from hiring.
 
 ## Admin dashboard
 
-Widgets use Payload's own widget card, `Pill`, `Button`, `Tabs`, `Tooltip`, document drawer and toasts; every read and status change runs as the signed-in user, so each role sees only what its access allows. Someone with no saved layout gets a default per role (`src/admin/dashboard-layout.ts`): office roles get Needs attention, Recents & pinned, Inbox, Menu tracking and one schedule per location; bartenders and lead bartenders get Needs attention plus their own locations' menus and schedules. A saved layout is never changed: add widgets from **Dashboard → Edit Dashboard → Add +**, or reset the dashboard to get the default.
+Widgets use Payload's own widget card, `Pill`, `Button`, `Tabs`, `Tooltip`, document drawer and toasts; every read and status change runs as the signed-in user, so each role sees only what its access allows. The default office dashboard pairs **Needs attention** with **Inbox**, then **Menu tracking** with **Recents & pinned**, followed by schedules grouped by taproom. Bartenders and lead bartenders get Needs attention plus their assigned taprooms' menus and schedules. On narrow screens the pairs stack. Saved layouts keep their order and widths: use **Dashboard → Edit Dashboard → Add +** to add widgets, or reset the dashboard to get the new default.
 
 - **Needs attention** — one row per thing to act on: draft lines due or overdue for cleaning (with **Mark cleaned**; admins see every location, lead bartenders their assigned ones), new inquiries, donation requests and job applications (count and oldest wait), and menus more than 2 items off target. Bartenders with several locations switch with tabs; the widget setting can pin one location. This replaces the old lines-cleaned banner.
 - **Inbox** — new inquiries, donation requests and job applications in one list, oldest first, with tabs per kind. A name opens the record in a drawer; **Email** opens your mail app with a summary; **Mark contacted**, **Approve** or **Mark reviewed** changes status only (no email is sent). The widget setting can limit it to one kind; saved **Donation requests** widgets now show the Inbox limited to donation requests.
@@ -322,9 +348,10 @@ Widgets use Payload's own widget card, `Pill`, `Button`, `Tabs`, `Tooltip`, docu
 
 ## Globals
 
-- **Coming Soon** — Upcoming beer announcements
-- **Recurring Food** — Year-by-year monthly food truck schedule
-- **Content** (`site-content`) — Editable site-wide content (about page, etc.)
+- **Coming Soon Beers** — Drag releases into order. Pick a published beer or leave it blank to announce a style.
+- **Food Recurring** — Choose a taproom and year. Vendor changes save immediately. Open a month under **Dates & skips** to skip or restore an individual date.
+- **Content** — Edit the homepage and About page under **Website copy**. Open **Daily headings & error message** for the shorter labels. **Slack Channels** and **Distributor Import** have their own tabs.
+- **SEO** — Set site defaults, then open **Pages** to override one URL at a time. Individual beers, taprooms and jobs have **Search & sharing** on their own records.
 
 ## Email
 
@@ -455,7 +482,7 @@ fall back to the donation channel before `#events`.
 a channel restricted to the events team. An invalid or unreadable inquiry
 channel stops the Slack post rather than sending the details elsewhere; check
 the inbox row for the error. Invite the **Lolev Beer** bot to the channel, then
-press **Send test message** under the field to confirm it can post there
+press **Send test** beside the field to confirm it can post there
 (admins only; it tests the typed value, so save afterwards).
 Inquiries land in Admin → Event Inquiries; they never create an Event. Show only
 company-paid inquiries with Filters → "Company paying" is "Yes" (set when the

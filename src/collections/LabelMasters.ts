@@ -13,6 +13,7 @@
 import { APIError } from 'payload'
 import type { CollectionConfig, PayloadRequest, SanitizedCollectionConfig } from 'payload'
 import { beerManagerAccess } from '@/src/access/roles'
+import { afterFirstSave } from './utils/afterFirstSave'
 import { NOT_A_MASTER, readMasterFile } from '@/lib/beers/label-file'
 import { unpackMaster } from '@/vendor/label-render/label-render'
 
@@ -79,7 +80,7 @@ export const LabelMasters: CollectionConfig = {
     useAsTitle: 'name',
     defaultColumns: ['name', 'masterId', 'createdAt'],
     group: 'Beer Catalog',
-    description: 'Label Lab .master files that beer label images are rendered on.',
+    description: `Upload a Label Lab .master file (up to ${MAX_MASTER_MB} MB). Its name and ID are read on save.`,
   },
   // Browsers label a .master as application/zip, application/octet-stream or
   // nothing, so the type is not checked; the beforeChange hook reads its JSON.
@@ -122,22 +123,27 @@ export const LabelMasters: CollectionConfig = {
   },
   fields: [
     {
-      name: 'name',
-      type: 'text',
-      access: fromMasterFile,
-      admin: { readOnly: true, description: "Read from the master file's name." },
-    },
-    {
-      name: 'masterId',
-      label: 'Master ID',
-      type: 'text',
-      access: fromMasterFile,
-      index: true,
-      admin: {
-        readOnly: true,
-        description:
-          "Read from the master file; replacing the file takes on the new file's ID. Labels made on this master name it by this ID.",
-      },
+      type: 'row',
+      admin: { condition: afterFirstSave },
+      fields: [
+        {
+          name: 'name',
+          type: 'text',
+          access: fromMasterFile,
+          admin: { readOnly: true },
+        },
+        {
+          name: 'masterId',
+          label: 'Master ID',
+          type: 'text',
+          access: fromMasterFile,
+          index: true,
+          admin: {
+            readOnly: true,
+            description: 'Labels match this ID. Replacing the file also replaces its ID.',
+          },
+        },
+      ],
     },
   ],
   labels: { singular: 'Label Master', plural: 'Label Masters' },

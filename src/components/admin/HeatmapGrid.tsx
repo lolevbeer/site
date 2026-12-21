@@ -130,7 +130,7 @@ export function HeatmapGrid({
   )
 
   return (
-    <div className="card widget-card schedule-heatmap">
+    <div className="card widget-card lolev-widget schedule-heatmap">
       <div className="widget-card__header schedule-heatmap__header">
         <h3 id={`hm-title-${location.id}`} className="widget-card__title">
           {location.name}
@@ -167,8 +167,8 @@ export function HeatmapGrid({
         <p className="schedule-heatmap__tonight">{tonight}</p>
         <Pill pillStyle={gaps ? 'warning' : 'success'} size="small">
           {gaps
-            ? `${gaps} open ${gaps === 1 ? 'night' : 'nights'} without food in the next 4 weeks`
-            : 'Food booked every open night for the next 4 weeks'}
+            ? `Next 4 weeks: ${gaps} open ${gaps === 1 ? 'night' : 'nights'} without food`
+            : 'Next 4 weeks: food every open night'}
         </Pill>
       </div>
       <div

@@ -7,6 +7,13 @@
 .needs-attention .widget-card__rows {
   max-height: none;
   overflow: visible;
+  flex-grow: 0;
+
+  @container (width >= 48rem) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--spacer-2);
+  }
 }
 
 // Titles wrap instead of truncating, so a narrow (phone) row beside its
@@ -29,6 +36,27 @@
   }
 }
 
-.needs-attention__tabs {
-  flex-shrink: 0;
+// Short status notes share the title line when room permits.
+@container (width >= 18rem) {
+  .needs-attention__row .widget-card__row-main {
+    flex-flow: row wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: var(--spacer-2);
+  }
+}
+
+@container (width < 22rem) {
+  .needs-attention__row {
+    gap: var(--spacer-1);
+
+    .widget-card__row-link {
+      flex-wrap: wrap;
+      gap: var(--spacer-1);
+    }
+
+    .widget-card__row-main {
+      flex-basis: 7rem;
+    }
+  }
 }

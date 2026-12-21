@@ -6,11 +6,45 @@
     background: var(--color-bg);
   }
 
+  &__identity {
+    display: flex;
+    align-items: baseline;
+    gap: var(--spacer-2);
+    max-width: 100%;
+  }
+
   .widget-card__row-meta {
+    gap: var(--spacer-2);
+    padding: 0;
     font-size: var(--text-body-small-font-size);
   }
 
-  // Kind label ("Event", "Donation", "Job") above the row title.
+  .btn {
+    margin: 0;
+  }
+
+  // Move actions below the details before they squeeze out the name.
+  @container (width < 26rem) {
+    // Narrow rows have a separate action line; show four before scrolling.
+    .widget-card__rows {
+      max-height: 18rem;
+    }
+
+    &__row {
+      flex-direction: column;
+      align-items: stretch;
+      gap: var(--spacer-1);
+    }
+
+    .widget-card__row-meta {
+      flex-wrap: wrap;
+    }
+
+    time {
+      margin-inline-end: auto;
+    }
+  }
+
   .widget-card__type {
     color: var(--color-text-secondary);
     font-size: var(--text-body-small-font-size);

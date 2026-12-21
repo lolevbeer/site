@@ -1,22 +1,60 @@
 // Recurring block above the Events and Food Bookings tables (RecurringSeriesBlock).
-// The table itself uses Payload's `.table` styles. Layout only, theme tokens only.
 .recurring-series-block {
-  // Space before the dated table's own header row.
-  margin-bottom: var(--spacer-4);
+  h2 {
+    margin: 0;
+    font-size: var(--text-body-large-font-size);
+    font-weight: var(--text-body-medium-bold-font-weight);
+    line-height: var(--text-body-large-line-height);
+  }
 
-  .recurring-series-block__header {
+  &--empty,
+  .collapsible__toggle-wrap {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--spacer-3);
-    // Clear of the list controls' border above; the table header row supplies the gap below.
-    padding-block: var(--spacer-3) var(--spacer-1);
-    // Same page gutter as the search box and "Create New" above.
-    padding-inline: var(--gutter-h);
+    gap: var(--spacer-1) var(--spacer-2);
+    height: auto;
+    padding: var(--spacer-1) var(--gutter-h);
+    border: none;
+    border-bottom: var(--stroke-width-small) solid var(--color-border);
+  }
 
-    h2 {
-      margin: 0 auto 0 0;
-      font-size: var(--text-body-large-font-size, 14px);
-      font-weight: var(--text-body-medium-bold-font-weight);
+  &--empty p {
+    margin: 0 auto 0 0;
+    color: var(--color-text-secondary);
+  }
+
+  .collapsible__header-wrap {
+    flex-basis: max-content;
+    padding: 0;
+  }
+
+  .collapsible__actions-wrap {
+    margin-inline-start: auto;
+    max-width: 100%;
+  }
+
+  .collapsible__actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    flex-shrink: 1;
+  }
+
+  // RecurringSeriesTable mirrors the full-width dated table down to the pixel.
+  .collapsible__content {
+    padding: 0;
+    border-inline: 0;
+  }
+
+  // Keep dated bookings within reach even with a full season of series.
+  .table {
+    max-height: clamp(9rem, 30vh, 14rem);
+
+    thead {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--color-bg);
     }
   }
 
@@ -28,11 +66,5 @@
 
   td {
     overflow-wrap: anywhere;
-  }
-
-  .recurring-series-block__empty {
-    margin: 0;
-    padding-inline: var(--gutter-h);
-    color: var(--color-text-secondary);
   }
 }

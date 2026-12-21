@@ -3,8 +3,9 @@ import { eventManagerAccess } from '@/src/access/roles'
 import { readEvents } from '@/src/access/schedules'
 import {
   eventDetailFields,
-  nameRowField,
-  timeRowField,
+  eventTimes,
+  locationField,
+  organizerField,
   visibilityField,
 } from '@/src/collections/shared/event-fields'
 
@@ -24,7 +25,7 @@ export const Events: CollectionConfig = {
     useAsTitle: 'organizer',
     // The list's search box; without this it matches the title field only.
     listSearchableFields: ['organizer', 'summary'],
-    defaultColumns: ['organizer', 'date', 'startTime', 'location', 'visibility'],
+    defaultColumns: ['organizer', 'date', 'startTime', 'endTime', 'location', 'visibility'],
     pagination: {
       defaultLimit: 100,
     },
@@ -34,11 +35,13 @@ export const Events: CollectionConfig = {
     },
   },
   fields: [
-    visibilityField,
-    nameRowField,
     {
       type: 'row',
+      admin: { className: 'dated-event-setup' },
       fields: [
+        organizerField,
+        locationField,
+        visibilityField,
         {
           name: 'date',
           type: 'date',
@@ -50,7 +53,7 @@ export const Events: CollectionConfig = {
             },
           },
         },
-        ...timeRowField.fields,
+        ...eventTimes,
       ],
     },
     {

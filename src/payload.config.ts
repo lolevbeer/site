@@ -48,6 +48,7 @@ import {
   hideTrashFromVisitors,
   queryPresetAccess,
 } from './access/roles'
+import { backgroundJobFields } from './admin/background-jobs'
 import { defaultDashboardLayout } from './admin/dashboard-layout'
 import { checkGoogleHoursTask } from './jobs/check-google-hours'
 import { syncUntappdRatingsTask } from './jobs/sync-untappd-ratings'
@@ -156,6 +157,27 @@ export default buildConfig({
           ...defaultJobsCollection.admin,
           group: 'Administration',
           hidden: false,
+          useAsTitle: 'taskSlug',
+          defaultColumns: ['taskSlug', 'runStatus', 'totalTried', 'queue', 'updatedAt'],
+        },
+        // The UI-only status column still needs these values when staff hide
+        // the individual columns. Do not expand API or worker queries.
+        select: ({ operation, req, select }) => {
+          if (
+            operation === 'read' &&
+            req.payloadAPI === 'local' &&
+            req.user &&
+            select?.runStatus === true
+          ) {
+            return {
+              completedAt: true,
+              waitUntil: true,
+              processingUntil: true,
+              hasError: true,
+              error: true,
+              ...select,
+            }
+          }
         },
         // Payload 4 denies all job CRUD by default; open read/delete to admins.
         access: {
@@ -164,7 +186,7 @@ export default buildConfig({
           delete: adminAccess,
         },
         fields: [
-          ...defaultJobsCollection.fields,
+          ...backgroundJobFields(defaultJobsCollection.fields),
           // Rollback safety: Payload 3 claims only jobs with `processing: false`, and
           // Payload 4 dropped the field (it never reads it). This static default makes
           // the mongoose model stamp it on every job Payload 4 creates. Not indexed:
@@ -301,6 +323,9 @@ export default buildConfig({
           req.payload.find({
             collection: 'menus',
             depth: 0,
+            // Unassigned bartenders have no menu access. Payload returns an
+            // empty list on denial instead of failing the whole dashboard.
+            disableErrors: true,
             pagination: false,
             select: { location: true },
             sort: 'type',
@@ -331,7 +356,7 @@ export default buildConfig({
         Icon: '@/src/components/AdminLogo#AdminIcon',
       },
       actions: [],
-      afterNavLinks: ['@/src/components/SyncNavLink#SyncNavLink'],
+      beforeNavLinks: ['@/src/components/admin/NavShortcuts#NavShortcuts'],
       views: {
         sync: {
           Component: '@/src/components/SyncView#SyncView',
@@ -349,21 +374,21 @@ export default buildConfig({
   // everything by default; off here so public docs don't expose staff IDs.
   // Beers and Menus keep their own signed-in-only `updatedBy` (updatedByField).
   collections: [
-    // Beer Catalog
-    Beers,
-    BeerReviews,
-    Styles,
-    Tags,
-    LabelMasters,
     // Taproom Operations
     Menus,
     Products,
     HolidayHours,
+    // Beer Catalog
+    Beers,
+    LabelMasters,
+    Styles,
+    Tags,
+    BeerReviews,
     // Food & Events
-    DonationRequests,
     Events,
-    EventInquiries,
     RecurringEvents,
+    EventInquiries,
+    DonationRequests,
     Food,
     FoodVendors,
     // Hiring

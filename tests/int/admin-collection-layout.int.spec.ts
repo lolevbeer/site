@@ -183,8 +183,9 @@ describe('editor task hierarchy', () => {
         'abv',
         'glass',
         'tag',
+        'collab',
+        'collabBrewery',
         'hops',
-        'description',
         'upc',
         'draftPrice',
         'halfPour',
@@ -192,6 +193,8 @@ describe('editor task hierarchy', () => {
         'fourPack',
         'canSingle',
         'bottlePrice',
+        'description',
+        'hideFromSite',
       ]),
     )
     expect(Beers.admin?.defaultColumns).toEqual(

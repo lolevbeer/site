@@ -120,6 +120,8 @@ function MenuTargetCards({
             <li key={id}>
               <Link
                 className="menu-targets__card"
+                prefetch={false}
+                title={`${name} · ${location}`}
                 href={formatAdminURL({
                   adminRoute,
                   path: `/collections/menus/${encodeURIComponent(id)}`,
@@ -177,16 +179,14 @@ function MenuTargetChart({ data }: { data: MenuTargets }): ReactElement {
   const timelines = new Map(data.timelines)
   const names = new Map(data.names)
   return (
-    // Payload's widget-card chrome, like the built-in and Schedule widgets;
-    // max-height: none because widget-card caps height for list rows.
-    <div className="card widget-card" style={{ display: 'grid', gap: 20, maxHeight: 'none' }}>
+    <div className="card widget-card lolev-widget menu-targets">
       <div className="widget-card__header">
         <h3 className="widget-card__title">Menu tracking</h3>
       </div>
       {rows.map(({ location, atLocation }) => (
-        <section key={location.id} style={{ display: 'grid', gap: 8 }}>
-          <h4 style={{ margin: 0 }}>{location.name}</h4>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+        <section key={location.id}>
+          <h4 className="menu-targets__taproom">{location.name}</h4>
+          <div className="menu-targets__charts">
             {TARGETED_MENU_TYPES.map((type) => {
               const menu = atLocation.find((m) => m.type === type)
               const timeline = menu && timelines.get(menu.id)
@@ -199,9 +199,7 @@ function MenuTargetChart({ data }: { data: MenuTargets }): ReactElement {
                   names={names}
                   {...timeline}
                 />
-              ) : (
-                <div key={type} />
-              )
+              ) : null
             })}
           </div>
         </section>
@@ -250,7 +248,7 @@ function MenuChart({
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
+      <div className="menu-targets__chart-heading">
         <strong>{title}</strong>
         <span>
           {last.count} / {last.target} · {/* Text stays in ink; the swatch carries the color. */}

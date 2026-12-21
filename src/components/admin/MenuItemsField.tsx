@@ -92,8 +92,10 @@ export function MenuItemsField({
 
   return (
     <div className="field-type menu-items-field" id={`field-${path.replace(/\./g, '__')}`}>
-      <FieldLabel as="h3" label={field.label} path={path} required={field.required} />
-      <FieldDescription description={field.admin?.description} path={path} />
+      <div className="menu-items-field__heading">
+        <FieldLabel as="h3" label={field.label} path={path} required={field.required} />
+        <FieldDescription description={field.admin?.description} path={path} />
+      </div>
       <FieldError path={path} showError={showError} />
       <DraggableSortable
         className="menu-items-field__rows"
@@ -179,11 +181,13 @@ function ItemRow({
 
   const title = hasPromotion ? 'Price & promotion' : 'Price'
   const values = [price, hasPromotion && promotion].filter(Boolean).join(' · ')
+  const toggleLabel = values ? `${title}: ${values}` : title
 
   return (
     <div
       aria-label={label}
       className="menu-items-field__row"
+      data-promotion={hasPromotion || undefined}
       ref={setNodeRef}
       role="group"
       style={{ transform, transition, zIndex: isDragging ? 1 : undefined }}
@@ -212,11 +216,14 @@ function ItemRow({
       <button
         aria-controls={extrasId}
         aria-expanded={open}
+        aria-label={toggleLabel}
         className="menu-items-field__toggle"
+        data-override={values ? true : undefined}
         onClick={() => setToggled(!open)}
+        title={toggleLabel}
         type="button"
       >
-        <span>{values ? `${title}: ${values}` : title}</span>
+        <span>{values || title}</span>
         <ChevronIcon direction={open ? 'up' : 'down'} size={16} />
       </button>
       {!locked && (

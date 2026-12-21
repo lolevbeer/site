@@ -8,7 +8,7 @@ export const HolidayHours: CollectionConfig = {
     useAsTitle: 'name',
     defaultColumns: ['name', 'date', 'locations', 'type'],
     group: 'Taproom Operations',
-    description: 'Holiday and special hours overrides for locations',
+    description: 'Holiday closures and special opening hours by taproom.',
   },
   access: {
     read: () => true,
@@ -18,17 +18,17 @@ export const HolidayHours: CollectionConfig = {
   },
   fields: [
     {
+      name: 'name',
+      type: 'text',
+      required: true,
+      admin: {
+        description: "For example, Christmas Day or New Year's Eve.",
+      },
+      label: 'Occasion',
+    },
+    {
       type: 'row',
       fields: [
-        {
-          name: 'name',
-          type: 'text',
-          required: true,
-          admin: {
-            description: 'Name for this override (e.g., "Christmas Day", "New Year\'s Eve")',
-          },
-          label: 'Occasion',
-        },
         {
           name: 'date',
           type: 'date',
@@ -39,19 +39,6 @@ export const HolidayHours: CollectionConfig = {
               displayFormat: 'MMM d, yyyy',
             },
           },
-        },
-      ],
-    },
-    {
-      type: 'row',
-      fields: [
-        {
-          name: 'locations',
-          type: 'relationship',
-          relationTo: 'locations',
-          hasMany: true,
-          required: true,
-          label: 'Taprooms',
         },
         {
           name: 'type',
@@ -71,17 +58,17 @@ export const HolidayHours: CollectionConfig = {
       type: 'group',
       admin: {
         condition: (data) => data?.type === 'modified',
-        description: 'Override hours (only used when type is "Modified Hours")',
+        hideGutter: true,
       },
       fields: [
         {
           type: 'row',
+          admin: { className: 'compact-pair' },
           fields: [
             {
               name: 'open',
               type: 'date',
               admin: {
-                width: '50%',
                 date: {
                   pickerAppearance: 'timeOnly',
                   displayFormat: 'h:mm a',
@@ -92,7 +79,6 @@ export const HolidayHours: CollectionConfig = {
               name: 'close',
               type: 'date',
               admin: {
-                width: '50%',
                 date: {
                   pickerAppearance: 'timeOnly',
                   displayFormat: 'h:mm a',
@@ -104,10 +90,19 @@ export const HolidayHours: CollectionConfig = {
       ],
     },
     {
+      name: 'locations',
+      type: 'relationship',
+      relationTo: 'locations',
+      hasMany: true,
+      required: true,
+      label: 'Taprooms',
+    },
+    {
       name: 'note',
       type: 'textarea',
       admin: {
-        description: 'Optional note to display (e.g., "Closed for the holiday")',
+        rows: 3,
+        description: 'Shown publicly, e.g. "Closed for the holiday".',
       },
       label: 'Public notice',
     },

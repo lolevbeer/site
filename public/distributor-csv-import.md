@@ -1,9 +1,8 @@
 # Distributor CSV import format
 
 Use this to turn any raw distributor list (a sales report, an xlsx, a PDF, a
-pasted email) into a CSV that the admin Sync page ("Distributor CSV (US or
-international)") accepts. It works for any US state or DC, and for venues in
-other countries.
+pasted email) into a CSV for **Sync → Distributor CSV** in the admin. It works
+for any US state or DC, and for venues in other countries.
 
 The upload validates every cell you supply and keeps it exactly as written. The
 one thing it fills in is a **blank** `city`, `state`, or `country`, from the map

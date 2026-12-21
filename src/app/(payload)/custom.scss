@@ -1,23 +1,427 @@
 @import '../../components/RecurringFoodGrid.scss';
+@import '../../components/admin/AccountAndHistory.scss';
+@import '../../components/admin/ListActions.scss';
+@import '../../components/admin/PickerDrawers.scss';
+
+// Payload uses the same width for the sidebar and the page grid. Keep the
+// full-screen menu at its own breakpoint, including in narrow preview panes.
+@media (width > 768px) {
+  .template-default {
+    --nav-width: 13.5rem;
+  }
+}
+
+.nav {
+  .nav-shortcuts {
+    display: flex;
+    width: 100%;
+    padding-block: var(--spacer-1);
+
+    .nav__link {
+      flex: 1;
+      justify-content: center;
+      padding-inline: var(--spacer-2);
+      font-weight: var(--text-body-medium-bold-font-weight);
+    }
+  }
+
+  .nav-group {
+    padding-block: var(--spacer-1);
+  }
+
+  .nav-group__content {
+    padding-bottom: 0;
+  }
+
+  .nav-group__toggle,
+  .nav__link {
+    min-block-size: 1.5rem;
+    padding-block: var(--spacer-1);
+
+    &::before {
+      inset-block: 1px;
+      inset-inline: var(--spacer-1-5);
+    }
+  }
+
+  .nav-group__toggle {
+    padding-inline: var(--spacer-2-5) var(--spacer-5);
+    font-weight: var(--text-body-medium-bold-font-weight);
+  }
+
+  .nav-group__indicator {
+    inset-inline: auto var(--spacer-2-5);
+    transform: none;
+    opacity: 1;
+  }
+
+  .nav__link {
+    padding-inline: var(--spacer-4) var(--spacer-2-5);
+  }
+
+  @media (pointer: coarse), (max-width: 768px) {
+    .nav-group__toggle,
+    .nav__link {
+      min-block-size: 2.75rem;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .nav-group__content {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+    }
+
+    .nav__link {
+      padding-inline: var(--spacer-2-5);
+    }
+  }
+}
+
+// The main pane shrinks to zero width under the full-screen menu. Keep its
+// overflowing widgets and keyboard controls out of the open navigation.
+@media (max-width: 768px) {
+  .template-default--nav-open.template-default--nav-hydrated > .template-default__wrap {
+    visibility: hidden;
+  }
+}
+
+// Keep Payload's widget sizing, drag handles and saved order. Its mobile rule
+// stacks everything through 768px, even when two half-width cards still fit.
+.modular-dashboard {
+  container-type: inline-size;
+  margin: calc(var(--spacer-3) / -2);
+  width: calc(100% + var(--spacer-3));
+
+  > .widget {
+    min-width: 0;
+    padding: calc(var(--spacer-3) / 2);
+  }
+
+  @container (width >= 43rem) {
+    > .widget[data-width='medium'] {
+      flex-basis: 50%;
+    }
+  }
+
+  // A widget can return null for a viewer with no readable data. Its
+  // settings and remove button must still be reachable in edit mode.
+  &:not(.editing) > .widget:has(.widget-content:empty) {
+    display: none;
+  }
+
+  // The activity widget measures its page size from the viewport. Leave the
+  // column count and pagination alone; shorten previews and empty states.
+  .activity-widget {
+    gap: var(--spacer-2);
+
+    &__toolbar {
+      min-block-size: 0;
+    }
+
+    &__viewport {
+      --activity-thumbnail-height: 2.75rem;
+      --activity-row-height: 6rem;
+    }
+
+    &__viewport:has(.activity-empty-state, .activity-widget__item--empty) {
+      --activity-row-height: 4rem;
+    }
+
+    .activity-empty-state {
+      flex-direction: row;
+      padding: var(--spacer-2);
+    }
+
+    .activity-empty-state__icon {
+      flex-shrink: 0;
+    }
+
+    .activity-widget__items,
+    .activity-widget__viewport {
+      gap: var(--spacer-2);
+    }
+
+    .document-card__content {
+      padding: var(--spacer-1) var(--spacer-2);
+    }
+
+    .activity-status-pill,
+    .activity-widget__pin {
+      inset-block-start: var(--spacer-2);
+    }
+
+    .activity-status-pill {
+      inset-inline-start: var(--spacer-2);
+    }
+
+    .activity-widget__pin {
+      inset-inline-end: var(--spacer-2);
+    }
+  }
+}
+
+// Payload renders full-page lists as <main> and relationship drawers as <div>.
+// Keep the native table, grid, sort controls and keyboard navigation in both.
+main.collection-list,
+.list-drawer .collection-list {
+  --list-row-height: var(--spacer-5);
+  margin-block: 0;
+
+  @media (pointer: coarse) {
+    --list-row-height: 2.75rem;
+  }
+
+  .list-header,
+  .list-controls,
+  .where-builder,
+  .page-controls__inner {
+    padding-block: var(--spacer-1-5);
+  }
+
+  .list-header__content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--spacer-1);
+  }
+
+  .list-header__title {
+    font-size: var(--text-heading-large-font-size);
+    line-height: var(--text-heading-large-line-height);
+  }
+
+  .collection-list__sub-header {
+    padding-top: var(--spacer-1);
+  }
+
+  // The sidebar, a preset, and bulk actions all change how much fits.
+  // Let the tools wrap at their actual width instead of the window breakpoint.
+  .list-controls__search-row,
+  .list-controls__left,
+  .list-controls__actions {
+    flex-wrap: wrap;
+    gap: var(--spacer-1-5);
+    width: auto;
+    max-width: 100%;
+  }
+
+  .list-controls__left {
+    flex: 1 1 auto;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .list-controls__spacer {
+    display: none;
+  }
+
+  @media (max-width: 30rem) {
+    .list-controls__actions {
+      gap: var(--spacer-1);
+
+      .btn {
+        padding-inline: var(--spacer-1);
+      }
+
+      .btn--icon-position-right {
+        padding-inline-end: 0;
+      }
+
+      .list-controls__create-new {
+        margin-inline-start: auto;
+      }
+    }
+  }
+
+  .list-controls__left > .search-input {
+    flex: 1 1 10rem;
+    min-width: 0;
+    max-width: 24rem;
+  }
+
+  .table-section__header-inner {
+    min-height: var(--spacer-6);
+  }
+
+  .table {
+    th,
+    td {
+      height: var(--list-row-height);
+      min-width: 0;
+      padding-block: var(--spacer-1);
+      padding-inline: var(--spacer-2);
+
+      &:first-child {
+        padding-inline-start: var(--gutter-h);
+      }
+    }
+
+    // Let long headings wrap at spaces, never shrink the sort buttons.
+    .sort-column__label {
+      white-space: normal;
+    }
+
+    // Keep the entire title cell clickable, not just its text.
+    td.cell--linked {
+      padding: 0;
+      min-width: 8rem;
+      overflow-wrap: anywhere;
+
+      > :is(a, button) {
+        min-height: var(--list-row-height);
+        padding: var(--spacer-1) var(--spacer-2);
+      }
+
+      &:first-child > :is(a, button) {
+        padding-inline-start: var(--gutter-h);
+      }
+    }
+
+    :is(.cell-createdAt, .cell-updatedAt) {
+      min-width: 8rem;
+    }
+
+    :is(.cell-draftPrice, .cell-fourPack) {
+      min-width: 6.5rem;
+    }
+
+    // Even read-only rows without an inline picker need room for long paths.
+    :is(.cell-untappd, .cell-email, .cell-site, .cell-updatedBy) {
+      min-width: 10.5rem;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  // The recurring table copies this width for “First & Third Wednesday · 2027”.
+  &:has(.recurring-series-block) th[data-column='date'] {
+    min-width: 9rem;
+  }
+
+  .page-controls__inner {
+    flex-wrap: wrap;
+    gap: var(--spacer-1) var(--spacer-2-5);
+  }
+
+  .no-results {
+    flex-flow: row wrap;
+    padding: var(--spacer-2-5);
+    margin-block: var(--spacer-2-5);
+  }
+
+  .card-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+    padding-block: var(--spacer-2-5);
+    gap: var(--spacer-2);
+
+    .document-card__thumbnail--empty {
+      aspect-ratio: auto;
+      min-height: 3.5rem;
+    }
+
+    .document-card__content {
+      padding: var(--spacer-2);
+    }
+  }
+}
+
+// Keep the sort controls and status visible with the narrow admin sidebar open.
+main.collection-list--recurring-events .table {
+  td.cell--linked {
+    min-width: 7rem;
+  }
+
+  // The last sort button uses the full outer gutter for its click target.
+  th:not(:first-child, :last-child),
+  td:not(:first-child, :last-child, .cell--linked) {
+    padding-inline: var(--spacer-1-5);
+  }
+}
 
 // Beers list: the image column shows the thumbnail only, not the media filename.
 .collection-list--beers .cell-image .file__filename {
   display: none;
 }
 
-// Payload stacks rows at a 1024px viewport, even when a full-width editor
-// has more space than it does with the navigation and sidebar open.
-.collection-edit--beers {
-  .tabs-field__tab,
-  .document-fields__sidebar-fields {
-    container-type: inline-size;
+.job-summary {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--spacer-2);
+  margin-bottom: var(--spacer-2-5);
+  overflow-wrap: anywhere;
+}
 
-    > .render-fields {
+// Keep title and document tabs on one line when they fit. Payload measures
+// the sticky save bar itself for live preview and the scrolling sidebar.
+.doc-header {
+  padding-block: var(--spacer-1-5);
+  gap: var(--spacer-1-5);
+  flex-direction: row;
+
+  .doc-header__title {
+    flex: 1 1 12rem;
+    min-width: 0;
+    min-height: var(--text-heading-large-line-height);
+    font-size: var(--text-heading-large-font-size);
+    line-height: var(--text-heading-large-line-height);
+    letter-spacing: var(--text-heading-large-letter-spacing);
+  }
+
+  .doc-tabs {
+    width: auto;
+    max-width: 100%;
+  }
+
+  .doc-tabs__tabs {
+    padding-block: 0;
+  }
+}
+
+.doc-controls:not(.doc-controls--drawerHeaderActions) {
+  padding-block: var(--spacer-1-5);
+  gap: var(--spacer-1);
+
+  .doc-controls__controls,
+  .doc-controls__controls-wrapper {
+    gap: var(--spacer-1);
+  }
+}
+
+.document-fields__edit,
+.document-fields__sidebar-fields {
+  padding-top: var(--spacer-2-5);
+}
+
+.document-fields__fields > .tabs-field:not(:first-child) {
+  margin-top: 0;
+}
+
+// Tighten the space between fields, not the controls themselves. Leave
+// nested rows alone: Payload resets their field margin to zero.
+.collection-edit {
+  @media (width > 768px) {
+    .document-fields__fields,
+    :is(.tabs-field__tab, .document-fields__sidebar-fields) > .render-fields {
       --spacing-field: var(--spacer-3);
     }
   }
 
-  :is(.beer-pair, .beer-traits, .beer-prices, .beer-ratings) > .row__fields {
+  :is(
+      .compact-pair,
+      .content-pair,
+      .inline-checkbox,
+      .menu-identity,
+      .series-setup,
+      .dated-event-setup,
+      .booking-setup,
+      .event-notes,
+      .beer-pair,
+      .beer-traits,
+      .beer-prices
+    )
+    > .row__fields {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--spacer-2-5);
@@ -28,11 +432,242 @@
     }
   }
 
+  // Short pairs stay together on phones unless even the shorter controls
+  // no longer fit, for example inside a nested disclosure.
+  .compact-pair > .row__fields {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  }
+
+  // Give the rich-text toolbars room to wrap independently of short pairs.
+  .content-pair > .row__fields {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+
+    > .field-type {
+      min-width: 0;
+    }
+  }
+
+  // A native field and checkbox share the label line. The control and
+  // the current hint use the full width below it.
+  .inline-checkbox > .row__fields {
+    grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+    row-gap: var(--spacer-2);
+
+    > .field-type {
+      display: contents;
+
+      > .field-type__wrap,
+      > .field-description {
+        grid-column: 1 / -1;
+        order: 1;
+        padding-inline-start: 0;
+      }
+    }
+
+    .checkbox-input__input,
+    .checkbox-input label {
+      margin-block: 0;
+    }
+
+    &:has(> .checkbox--checked > .field-description) .number .field-description,
+    > .checkbox:not(.checkbox--checked) > .field-description {
+      display: none;
+    }
+  }
+
+  @container (width < 40rem) {
+    .menu-identity > .row__fields {
+      grid-template-columns: 3fr 2fr;
+
+      > :first-child {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+
+  @container (width >= 40rem) {
+    .menu-identity > .row__fields {
+      grid-template-columns: 5fr 4fr 3fr;
+    }
+  }
+}
+
+// Payload stacks the file manager above the fields in drawers and narrow
+// editors. Reserve the full preview height only once a file is selected.
+@container edit-main (width < 1024px) {
+  :is(.file-manager, .file-manager__panel):has(.file-manager__upload .dropzone) {
+    min-height: 9rem;
+  }
+}
+
+:is(.collection-edit--events, .collection-edit--recurring-events, .collection-edit--food) {
+  .document-fields__fields {
+    --spacing-field: var(--spacer-2-5);
+  }
+
+  :is(.dated-event-setup, .booking-setup, .series-setup, .event-notes) > .row__fields > * {
+    min-width: 0;
+  }
+
+  .event-notes > .row__fields > :only-child {
+    grid-column: 1 / -1;
+  }
+
+  @container (width < 32rem) {
+    :is(.booking-setup, .dated-event-setup) > .row__fields > :is(.relationship, .text) {
+      grid-column: 1 / -1;
+    }
+
+    .event-notes > .row__fields {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @container (width >= 32rem) {
+    .dated-event-setup > .row__fields {
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.3fr) minmax(0, 1fr);
+    }
+  }
+
+  @container (width >= 52rem) {
+    .booking-setup > .row__fields {
+      grid-template-columns: 1.6fr 1.4fr 1fr 1fr;
+    }
+  }
+}
+
+.collection-edit--recurring-events {
+  .series-setup > .row__fields {
+    // Default to short pairs; the name, taproom and recurrence need full lines.
+    > :is(.text, .relationship, .series-weekday, .series-occurrences) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @container (width >= 32rem) {
+    .series-setup > .row__fields {
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.3fr) minmax(0, 1fr);
+
+      > :is(.text, .relationship, .series-weekday) {
+        grid-column: auto;
+      }
+
+      > .series-occurrences {
+        grid-column: span 2;
+      }
+    }
+  }
+
+  @container (width >= 55rem) {
+    .series-setup > .row__fields {
+      grid-template-columns: 1.2fr 1.3fr 1fr 1.6fr;
+
+      > .series-occurrences {
+        grid-column: auto;
+      }
+    }
+  }
+}
+
+.series-occurrences__choices {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--spacer-1);
+}
+
+.series-occurrences__choices,
+.series-dates__month {
+  .btn {
+    justify-content: center;
+    padding-inline: 0;
+    min-height: 2rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .btn[aria-pressed='true']:disabled {
+    box-shadow: inset 0 0 0 1px var(--color-text);
+    color: var(--color-text);
+  }
+}
+
+.series-dates {
+  // Payload zeroes the last field of each element type. This is the only
+  // details element, but it is followed by the public and staff notes.
+  display: block;
+  margin-bottom: var(--spacing-field);
+  border-radius: var(--button-radius);
+  background: var(--color-bg-secondary);
+  padding-inline: var(--spacer-2-5);
+
+  summary {
+    padding-block: var(--spacer-2);
+    cursor: pointer;
+    font-weight: 500;
+
+    span {
+      margin-inline-start: var(--spacer-2);
+      color: var(--color-text-secondary);
+      font-weight: 400;
+    }
+  }
+
+  p {
+    margin: 0 0 var(--spacer-2);
+    color: var(--color-text-secondary);
+  }
+
+  &__months {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    gap: var(--spacer-1-5) var(--spacer-3);
+    padding-bottom: var(--spacer-2-5);
+
+    // A month label and four or five date buttons need a wider track.
+    &:has(.series-dates__month > :nth-child(5)) {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    }
+  }
+
+  &__month,
+  &__outside {
+    display: flex;
+    align-items: center;
+    gap: var(--spacer-1);
+  }
+
+  &__month {
+    strong {
+      width: 2rem;
+      font-weight: 500;
+    }
+
+    .btn {
+      width: 2rem;
+    }
+
+    [aria-pressed='true'] {
+      text-decoration: line-through;
+      text-decoration-thickness: 2px;
+      color: var(--color-text-danger);
+      background: var(--color-bg-danger-tertiary);
+    }
+  }
+
+  &__outside {
+    flex-wrap: wrap;
+    padding-bottom: var(--spacer-2);
+  }
+}
+
+.collection-edit--beers {
+  .tabs-field__tab {
+    container-type: inline-size;
+  }
+
   @container (width < 30rem) {
     .beer-pair > .row__fields > *,
-    .beer-traits > .row__fields > .relationship,
-    .beer-prices > .row__fields > :last-child,
-    .beer-ratings > .row__fields > .text {
+    .beer-traits > .row__fields > .inline-checkbox,
+    .beer-prices > .row__fields > :last-child {
       grid-column: 1 / -1;
     }
   }
@@ -45,32 +680,93 @@
 
     .beer-prices > .row__fields {
       grid-template-columns: repeat(3, minmax(0, 1fr));
-
-      > .checkbox {
-        align-self: center;
-      }
-    }
-
-    .beer-ratings > .row__fields {
-      grid-template-columns: 2fr 1fr 1fr;
-    }
-
-    .document-fields__sidebar-fields > .render-fields {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: var(--spacer-3);
-
-      > :not(.checkbox) {
-        grid-column: 1 / -1;
-      }
     }
   }
+}
+
+.weekly-hours {
+  container-type: inline-size;
+
+  table {
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    padding: 2px 12px 2px 0;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  &__time {
+    width: 130px;
+  }
+
+  // Keep both time pickers visible without horizontal scrolling. On small
+  // screens the day and its close action sit above the pair of inputs.
+  @container (width < 38rem) {
+    table,
+    thead,
+    tbody {
+      display: block;
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--spacer-2);
+    }
+
+    th,
+    td {
+      padding-inline: 0;
+    }
+
+    thead th:not(:nth-child(2), :nth-child(3)) {
+      display: none;
+    }
+
+    &__time {
+      width: 100%;
+    }
+
+    &__status {
+      grid-area: 1 / 2;
+      text-align: right;
+    }
+
+    &__google {
+      grid-column: 1 / -1;
+
+      &::before {
+        content: 'Google: ';
+      }
+    }
+
+    tbody tr {
+      margin-top: var(--spacer-2);
+    }
+  }
+}
+
+.beer-field-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacer-2);
 }
 
 .beer-pdf-pickers {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: var(--spacer-3);
+  gap: var(--spacer-2) var(--spacer-3);
+
+  // Keep the pickers level when the mask has a Remove button.
+  > .beer-file-picker {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+  }
 }
 
 .beer-file-picker {
@@ -169,24 +865,111 @@
   }
 }
 
+.slack-channel .field-type__wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--spacer-2);
+
+  .slack-channel__result {
+    grid-column: 1 / -1;
+    margin: 0;
+    overflow-wrap: anywhere;
+
+    &[role='alert'] {
+      color: var(--color-text-danger);
+    }
+  }
+}
+
+.seo-pages > .group-field__wrap > .render-fields {
+  --spacing-field: var(--spacer-1);
+}
+
+// Keep Payload's own drag, collapse and row menus. On wide forms an open
+// release fits beside those controls rather than under a full-width header.
+.upcoming-releases {
+  container-type: inline-size;
+
+  .collapsible__content {
+    --collapsible-content-padding: var(--spacer-2);
+  }
+
+  @container (width >= 42rem) {
+    .array-field__row:not(.collapsible--collapsed) {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+
+      .collapsible__toggle-wrap {
+        height: 100%;
+        border-radius: var(--button-radius) 0 0 var(--button-radius);
+      }
+
+      .collapsible__content {
+        border-top: var(--stroke-width-small) solid var(--color-border);
+        border-left: none;
+        border-radius: 0 var(--button-radius) var(--button-radius) 0;
+      }
+    }
+  }
+}
+
 // Site Content homepage introduction: the homepage centres this copy, so the
 // editor does too. An alignment picked in the toolbar is inline and wins.
 .rich-text-centred .ContentEditable__root {
   text-align: center;
 }
 
-// Menu items (MenuItemsField.tsx): one line per item (drag handle, number,
-// picker, price toggle, ⋯ menu), with the price fields on a line below when
-// open. A narrow form (phones, or beside the live preview) moves the toggle
-// under the picker. The picker keeps 16rem; a long toggle label is cut short.
+// Give a split-screen editor enough room for the product selector. Expanded
+// and mobile live previews still use Payload's full-width layout.
+@media (width > 1024px) {
+  .collection-edit--menus:has(
+    .live-preview-window--is-live-previewing:not(.live-preview-window--is-expanded)
+  ) {
+    .collection-edit__main--is-live-previewing,
+    .live-preview-window {
+      width: 50%;
+    }
+
+    .document-fields {
+      --gutter-h: var(--spacer-2);
+    }
+  }
+}
+
+// The board sizes its columns in viewport heights for a landscape TV. Fit
+// Payload's responsive device frame inside the pane, not the public board.
+.collection-edit--menus .live-preview-window__main {
+  container-type: size;
+  min-height: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  background: var(--color-bg-secondary);
+
+  > div {
+    max-width: calc(100cqh * 16 / 9);
+    max-height: calc(100cqw * 9 / 16);
+    overflow: auto;
+  }
+}
+
+// Keep a single line per item down to split-screen widths. Preserve the
+// picker on phones by moving just the price toggle to a second line.
 .menu-items-field {
   container-type: inline-size;
+
+  &__heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--spacer-1) var(--spacer-2);
+  }
 
   &__rows {
     display: flex;
     flex-direction: column;
-    gap: var(--spacer-2);
-    margin-block: var(--spacer-3);
+    gap: var(--spacer-1);
   }
 
   &__row {
@@ -194,13 +977,17 @@
     grid-template:
       'drag number product toggle menu' auto
       '. . extras extras extras' auto
-      / auto auto minmax(16rem, 1fr) minmax(0, max-content) auto;
+      / auto auto minmax(0, 1fr) var(--price-width, 4.5rem) auto;
     align-items: center;
-    column-gap: var(--spacer-2);
+    column-gap: var(--spacer-1);
     background: var(--theme-bg); // a dragged row covers the ones it passes
+
+    &[data-promotion] {
+      --price-width: min(30%, 9rem);
+    }
   }
 
-  @container (width < 36rem) {
+  @container (width < 25rem) {
     &__row {
       grid-template:
         'drag number product menu' auto
@@ -211,6 +998,7 @@
 
     &__toggle {
       justify-self: start;
+      max-width: 100%;
       margin-top: var(--spacer-1);
     }
   }
@@ -233,6 +1021,7 @@
 
   &__product {
     grid-area: product;
+    min-width: 0;
 
     // The item number names the row; the label stays for screen readers.
     .field-label {
@@ -247,8 +1036,10 @@
 
   &__toggle {
     grid-area: toggle;
+    min-height: var(--spacer-4);
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: var(--spacer-1);
     min-width: 0;
     padding: var(--spacer-1) var(--spacer-2);
@@ -259,10 +1050,22 @@
     font: inherit;
     cursor: pointer;
 
+    &[data-override] {
+      background: var(--color-bg-secondary);
+      font-weight: var(--text-body-medium-bold-font-weight);
+    }
+
     > span {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+  }
+
+  @media (pointer: coarse) {
+    &__drag,
+    &__toggle {
+      min-height: 2.75rem;
     }
   }
 
@@ -281,7 +1084,7 @@
 
       > .field-type {
         flex: 1 1 calc(var(--field-width) - var(--spacer-2));
-        min-width: min(100%, 14rem);
+        min-width: min(100%, 10rem);
         margin: 0;
       }
     }
@@ -309,6 +1112,11 @@
   .row__fields {
     flex-direction: row;
     width: auto;
+
+    // Native nested rows don't receive --field-width from Payload.
+    > .row {
+      flex: 1 1 0;
+    }
 
     &:has(> :nth-child(2)) {
       margin-inline: calc(var(--row-gap) / -2);

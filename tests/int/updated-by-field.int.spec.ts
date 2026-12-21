@@ -19,7 +19,8 @@ describe('updatedByField', () => {
 
   it('is on Beers and Menus', () => {
     for (const collection of [Beers, Menus]) {
-      expect(collection.fields).toContain(updatedByField)
+      const field = collection.fields.find((field) => 'name' in field && field.name === 'updatedBy')
+      expect(field).toMatchObject(updatedByField)
     }
   })
 })
