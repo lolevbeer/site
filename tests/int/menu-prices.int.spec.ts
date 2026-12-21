@@ -92,6 +92,21 @@ describe('menu prices', () => {
     expect(text).not.toContain('$2 •')
   })
 
+  it.each([
+    ['$10', '$10 • Four Pack'],
+    ['2 for $18', '2 for $18 • Four Pack'],
+    ['0', ''],
+    ['  ', '$5 • Four Pack'],
+  ])('cans board: applies product override "%s" over the catalog price', (price, expected) => {
+    const cans = menu('cans', [{ ...product('Ginger Beer', '5'), price }])
+    const text = render(createElement(BoardMenu, { menu: cans })).container.textContent
+
+    expect(text).toContain('Ginger Beer')
+    if (expected) expect(text).toContain(expected)
+    else expect(text).not.toContain('Four Pack')
+    if (price.trim()) expect(text).not.toContain('$5')
+  })
+
   it('cans board: a product priced 0 shows no price line', () => {
     const cans = menu('cans', [product('Sticker', '0')])
     const text = render(createElement(BoardMenu, { menu: cans })).container.textContent
