@@ -175,7 +175,9 @@ const DatesList: React.FC<DatesListProps> = ({
   previousYearSlots,
 }) => {
   const [vendorNames, setVendorNames] = useState<Record<string, string>>({})
-  const [individualFoodEvents, setIndividualFoodEvents] = useState<ScheduledDate[]>([])
+  const [individualFoodEvents, setIndividualFoodEvents] = useState<
+    ScheduledDate[] | 'loading' | 'error'
+  >('loading')
   const [pendingToggle, setPendingToggle] = useState<{
     date: Date
     vendorName: string
@@ -211,8 +213,9 @@ const DatesList: React.FC<DatesListProps> = ({
 
   useEffect(() => () => closeModal(EXCLUSION_MODAL_SLUG), [closeModal])
 
-  // Fetch individual food events using server action (local API)
+  // LocationGrid remounts for each location/year. Retry only the dated bookings.
   useEffect(() => {
+    if (individualFoodEvents !== 'loading') return
     let cancelled = false
 
     const fetchIndividualEvents = async () => {
@@ -234,7 +237,9 @@ const DatesList: React.FC<DatesListProps> = ({
         })
         setIndividualFoodEvents(events)
       } catch (error) {
-        if (!cancelled) logger.error('Error fetching individual food events:', error)
+        if (cancelled) return
+        logger.error('Error fetching individual food events:', error)
+        setIndividualFoodEvents('error')
       }
     }
 
@@ -242,15 +247,7 @@ const DatesList: React.FC<DatesListProps> = ({
     return () => {
       cancelled = true
     }
-  }, [locationId, year])
-
-  const scheduledDates = useMemo(
-    () =>
-      [...recurringDates, ...individualFoodEvents].sort(
-        (a, b) => a.date.getTime() - b.date.getTime(),
-      ),
-    [recurringDates, individualFoodEvents],
-  )
+  }, [individualFoodEvents, locationId, year])
 
   // Keyed on the joined id string, not the array: `recurringDates` gets a fresh
   // identity after every save (including exclusion toggles, which cannot change
@@ -309,7 +306,12 @@ const DatesList: React.FC<DatesListProps> = ({
 
   // There is only one recurring slot per day, but several one-offs can overlap it.
   // Count each booking, and offer one jump per conflict date.
-  const { months, conflicts } = useMemo(() => {
+  const calendar = useMemo(() => {
+    if (!Array.isArray(individualFoodEvents)) return individualFoodEvents
+
+    const scheduledDates = [...recurringDates, ...individualFoodEvents].sort(
+      (a, b) => a.date.getTime() - b.date.getTime(),
+    )
     const months = new Map<number, ScheduleMonth>()
     const bookings = new Map<string, ScheduledDate[]>()
     for (const item of individualFoodEvents) {
@@ -336,7 +338,21 @@ const DatesList: React.FC<DatesListProps> = ({
       else if (booked) conflicts.set(key, [item, ...booked])
     }
     return { months: [...months.values()], conflicts }
-  }, [scheduledDates, individualFoodEvents, locationExclusions])
+  }, [recurringDates, individualFoodEvents, locationExclusions])
+
+  if (calendar === 'loading') return <div role="status">Loading food bookings…</div>
+  if (calendar === 'error') {
+    return (
+      <Banner type="warning" className="recurring-food-grid__conflicts">
+        Could not load food bookings for {year}. Booking counts and conflicts are unavailable.
+        <Button buttonStyle="secondary" onClick={() => setIndividualFoodEvents('loading')}>
+          Retry
+        </Button>
+      </Banner>
+    )
+  }
+
+  const { months, conflicts } = calendar
 
   function vendorLabel(item: ScheduledDate) {
     return item.vendorName || vendorNames[item.vendorId] || '…'
@@ -374,7 +390,7 @@ const DatesList: React.FC<DatesListProps> = ({
     />
   )
 
-  if (scheduledDates.length === 0) {
+  if (months.length === 0) {
     return (
       <div ref={mountedRootRef} className="recurring-food-grid__empty">
         {exclusionModal}

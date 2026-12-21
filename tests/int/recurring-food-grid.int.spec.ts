@@ -215,6 +215,49 @@ describe('RecurringFoodGrid location tabs', () => {
     expect(screen.queryByText(/Could not load recurring food schedules/)).toBeNull()
   })
 
+  it('withholds incomplete totals and restores late conflicts after retrying a failed lookup', async () => {
+    const year = new Date().getFullYear()
+    const december = new Date(year, 11, 1, 12)
+    december.setDate(1 + ((7 - december.getDay()) % 7))
+    getActiveLocationsMock.mockResolvedValue([{ id: 'loc', name: 'Taproom', slug: 'taproom' }])
+    getRecurringFoodDataMock.mockResolvedValue({
+      year,
+      schedules: { loc: { sunday: { first: 'truck' } } },
+      exclusions: {},
+    })
+    getFoodVendorsByIdsMock.mockResolvedValue({ truck: 'Tacos' })
+    const pending = deferred<Awaited<ReturnType<typeof getFoodForLocationYear>>>()
+    getFoodForLocationYearMock
+      .mockReturnValueOnce(pending.promise)
+      .mockResolvedValueOnce([
+        { date: december.toISOString(), id: 'pizza', vendorName: 'Pizza', vendorId: 'p' },
+      ])
+    const { container } = render(createElement(RecurringFoodGrid))
+
+    expect(await screen.findByText(/Loading food bookings/)).toBeTruthy()
+    expect(container.querySelector('summary')).toBeNull()
+    await act(async () => pending.reject(new Error('Lookup failed')))
+    expect(await screen.findByText(/Could not load food bookings/)).toBeTruthy()
+    expect(screen.queryByText(/No vendors scheduled/)).toBeNull()
+    expect(container.querySelector('summary')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByRole('button', { name: /Show Dec .*Tacos.*Pizza/ })).toBeTruthy()
+    expect(container.querySelector('details:last-child summary')?.textContent).toContain('2 booked')
+    expect(screen.queryByText(/Could not load food bookings/)).toBeNull()
+  })
+
+  it('does not report an empty year when the dated booking lookup fails', async () => {
+    const year = new Date().getFullYear()
+    getActiveLocationsMock.mockResolvedValue([{ id: 'loc', name: 'Taproom', slug: 'taproom' }])
+    getRecurringFoodDataMock.mockResolvedValue({ year, schedules: {}, exclusions: {} })
+    getFoodForLocationYearMock.mockRejectedValueOnce(new Error('Lookup failed'))
+
+    render(createElement(RecurringFoodGrid))
+    expect(await screen.findByText(/Could not load food bookings/)).toBeTruthy()
+    expect(screen.queryByText(/No vendors scheduled/)).toBeNull()
+  })
+
   it('keeps each month collapsed until staff open its dated bookings', async () => {
     const year = new Date().getFullYear()
     getActiveLocationsMock.mockResolvedValue([
