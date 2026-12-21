@@ -374,7 +374,16 @@ const MENU_POPULATE = {
   // filename/prefix/_objectKey feed the Vercel Blob adapter's computed `url`
   // (Payload 4 stores new uploads under an `_objectKey` folder). The plugin also
   // adds them whenever `url` is selected; listed so a trimmed select keeps them.
-  media: { url: true, variants: true, filename: true, prefix: true, _objectKey: true },
+  // Original dimensions distinguish compact and legacy can sprites.
+  media: {
+    url: true,
+    width: true,
+    height: true,
+    variants: true,
+    filename: true,
+    prefix: true,
+    _objectKey: true,
+  },
   // linesLastCleaned drives the "Draft lines cleaned N days ago" line on the
   // /m draft displays (formatLinesCleanedDate in board-menu.tsx).
   locations: { slug: true, name: true, linesLastCleaned: true, updatedAt: true },

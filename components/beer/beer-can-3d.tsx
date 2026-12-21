@@ -5,15 +5,14 @@
  * (see ./can-scene) from the CMS-generated label textures and adds orbit
  * controls + auto-rotate (off under prefers-reduced-motion).
  *
- * Mounting is deferred until the window `load` event plus an idle slot, so
- * three.js and the label textures never compete with the flat poster image
- * (the page's LCP) or with hydration.
- *
- * ponytail: always-on rAF instead of captiva's on-demand rendering — fine
- * for the single can on a beer page.
+ * Wait for load, an idle slot and a visible can before fetching the 3D
+ * assets. The flat poster stays in place until the first rendered frame.
  */
 import { useEffect, useEffectEvent, useRef } from 'react'
-import { createCanScene } from './can-scene'
+import type { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { createCanScene, type CanScene } from './can-scene'
+
+const FRAME_MS = 1000 / 60
 
 /** Run `fn` once the page has loaded and the main thread is idle. Safari has
  *  no requestIdleCallback, so it falls back to a short timeout. Returns a
@@ -45,10 +44,90 @@ interface BeerCan3DProps {
   baseUrl: string
   /** URL of the generated black/white metalness PNG (beer.labelMetalness). */
   metalnessUrl?: string
-  /** Fires once the scene is assembled and the canvas is in the DOM —
-   *  the parent uses this to fade out its poster image. */
+  /** Fires after the first frame, so the parent can fade out its poster. */
   onReady?: () => void
   className?: string
+}
+
+function animateCan(el: HTMLElement, can: CanScene, controls: OrbitControls, onReady: () => void) {
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  let visible = false
+  let dragging = false
+  let painted = false
+  let frame: number | undefined
+  let previous: number | undefined
+  let due = 0
+
+  function requestFrame() {
+    if (visible && frame === undefined) frame = requestAnimationFrame(tick)
+  }
+
+  function tick(now: number) {
+    frame = undefined
+    if (controls.autoRotate) {
+      requestFrame()
+      // Carry the deadline forward so 90 Hz doesn't round down to 45 FPS.
+      // Allow for timestamp jitter, and use every refresh while dragging.
+      if (!dragging && now + 0.5 < due) return
+      if (dragging || previous === undefined || now - due >= FRAME_MS) due = now
+      due += FRAME_MS
+      controls.update(previous === undefined ? 0 : (now - previous) / 1000)
+      previous = now
+    }
+    can.render()
+    if (!painted) {
+      painted = true
+      onReady()
+    }
+  }
+
+  function syncPlayback() {
+    if (frame !== undefined) cancelAnimationFrame(frame)
+    frame = undefined
+    previous = undefined
+    due = 0
+    controls.autoRotate = !motion.matches
+    controls.enableDamping = !motion.matches
+    requestFrame()
+  }
+
+  controls.enableZoom = false
+  controls.enablePan = false
+  controls.autoRotateSpeed = -2
+  controls.addEventListener('start', () => {
+    dragging = true
+  })
+  controls.addEventListener('end', () => {
+    dragging = false
+  })
+  controls.addEventListener('change', () => {
+    if (!controls.autoRotate) requestFrame()
+  })
+  motion.addEventListener('change', syncPlayback)
+
+  // OrbitControls sets touch-action: none, which traps vertical swipes on phones.
+  can.renderer.domElement.style.touchAction = 'pan-y'
+  el.appendChild(can.renderer.domElement)
+  const resize = new ResizeObserver(() => {
+    can.setSize(el.clientWidth, el.clientHeight)
+    requestFrame()
+  })
+  resize.observe(el)
+
+  return {
+    setVisible(next: boolean) {
+      visible = next
+      syncPlayback()
+    },
+    dispose() {
+      if (frame !== undefined) cancelAnimationFrame(frame)
+      motion.removeEventListener('change', syncPlayback)
+      resize.disconnect()
+      controls.dispose()
+      can.renderer.domElement.remove()
+      can.dispose()
+    },
+  }
 }
 
 export function BeerCan3D({ baseUrl, metalnessUrl, onReady, className = '' }: BeerCan3DProps) {
@@ -60,7 +139,10 @@ export function BeerCan3D({ baseUrl, metalnessUrl, onReady, className = '' }: Be
     const el = ref.current
     if (!el) return
     const controller = new AbortController()
-    let cleanup = () => {}
+    let inView = false
+    let idle = false
+    let started = false
+    let animation: ReturnType<typeof animateCan> | undefined
 
     const start = async () => {
       const [can, { OrbitControls }] = await Promise.all([
@@ -80,66 +162,38 @@ export function BeerCan3D({ baseUrl, metalnessUrl, onReady, className = '' }: Be
       }
 
       const controls = new OrbitControls(can.camera, can.renderer.domElement)
-      controls.enableDamping = true
-      controls.enableZoom = false
-      controls.enablePan = false
-      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      controls.autoRotate = !reduceMotion
-      controls.autoRotateSpeed = -2
-      // OrbitControls sets touch-action: none, which traps vertical swipes on phones.
-      can.renderer.domElement.style.touchAction = 'pan-y'
+      animation = animateCan(el, can, controls, () => handleReady())
+      syncVisibility()
+    }
 
-      // Append only once the scene is fully assembled so the first painted
-      // frame is a finished can, then tell the parent to drop its poster.
-      el.appendChild(can.renderer.domElement)
-      handleReady()
-
-      // rAF auto-pauses on hidden tabs but not scrolled-out elements; the
-      // observer stops rendering (GPU/battery) while the can is off-screen.
-      // Under reduced motion nothing moves on its own, so render once and then
-      // only on OrbitControls `change` (drags and their damping settle).
-      let raf = 0
-      const tick = () => {
-        controls.update()
-        can.render()
-        raf = reduceMotion ? 0 : requestAnimationFrame(tick)
-      }
-      if (reduceMotion) controls.addEventListener('change', () => can.render())
-      const io = new IntersectionObserver(([entry]) => {
-        if (entry.isIntersecting) {
-          if (!raf) raf = requestAnimationFrame(tick)
-        } else {
-          cancelAnimationFrame(raf)
-          raf = 0
-        }
-      })
-      io.observe(el)
-
-      const ro = new ResizeObserver(() => {
-        can.setSize(el.clientWidth, el.clientHeight)
-      })
-      ro.observe(el)
-
-      cleanup = () => {
-        cancelAnimationFrame(raf)
-        io.disconnect()
-        ro.disconnect()
-        controls.dispose()
-        can.renderer.domElement.remove()
-        can.dispose()
+    function syncVisibility() {
+      const visible = inView && !document.hidden
+      if (animation) {
+        animation.setVisible(visible)
+      } else if (visible && idle && !started) {
+        started = true
+        // If WebGL or an asset fails, leave the poster in place.
+        void start().catch(() => {})
       }
     }
-    const cancelStart = afterLoadAndIdle(() =>
-      start().catch(() => {
-        // WebGL unavailable or an asset failed: leave the canvas unmounted so
-        // BeerDetails keeps showing the flat label image.
-      }),
-    )
+
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting
+      syncVisibility()
+    })
+    observer.observe(el)
+    document.addEventListener('visibilitychange', syncVisibility)
+    const cancelStart = afterLoadAndIdle(() => {
+      idle = true
+      syncVisibility()
+    })
 
     return () => {
       controller.abort()
       cancelStart()
-      cleanup()
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', syncVisibility)
+      animation?.dispose()
     }
   }, [baseUrl, metalnessUrl])
 

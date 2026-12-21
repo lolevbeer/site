@@ -481,12 +481,19 @@
     }
   }
 
-  /* Can-label rotation sprite sheet (see CAN_SPRITE / canSpriteAnimation in
-     lib/utils/media-utils). Two stepped background-position sweeps walk a
-     cols×rows grid of frames on an alpha PNG — used instead of a <video>
-     because the menu TVs (Samsung Frame) decode only one video at a time and
-     don't composite WebM alpha. The end positions come from inline custom
-     properties and overshoot 100% so each step lands on a frame boundary. */
+  /* Compact sprites walk rows 0,1,2,2,1,0. The x sweep turns around every
+     12 steps; both cells at a row transition contain the same angle. */
+  @keyframes can-sweep-x {
+    0%, 100% { background-position-x: 0%; }
+    50% { background-position-x: 100%; }
+  }
+  @keyframes can-sweep-y {
+    0%, 83.333333%, 100% { background-position-y: 0%; }
+    16.666667%, 66.666667% { background-position-y: 50%; }
+    33.333333% { background-position-y: 100%; }
+  }
+
+  /* Existing 12×6 sheets use two forward-only stepped sweeps. */
   @keyframes can-sprite-x {
     to {
       background-position-x: var(--can-sprite-x-end);
