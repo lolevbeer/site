@@ -4,7 +4,7 @@ import { isAdmin } from '@/src/access/roles'
 
 export const recalculateBeerPrices: PayloadHandler = async (req) => {
   const { payload } = req
-  const user = req.user ?? await getUserFromRequest(req, payload)
+  const user = req.user ?? (await getUserFromRequest(req, payload))
 
   if (!user) {
     return Response.json({ error: 'Authentication required' }, { status: 401 })
@@ -38,7 +38,8 @@ export const recalculateBeerPrices: PayloadHandler = async (req) => {
           user,
         })
 
-        send('status', { message: `Recalculating fields for ${beersResult.docs.length} beers...` })
+        const action = dryRun ? 'Previewing prices' : 'Recalculating prices'
+        send('status', { message: `${action} for ${beersResult.docs.length} beers...` })
 
         for (const beer of beersResult.docs) {
           try {
@@ -63,7 +64,9 @@ export const recalculateBeerPrices: PayloadHandler = async (req) => {
               })
             }
             results.updated++
-            send('status', { message: `${dryRun ? 'Would recalculate' : 'Recalculated'}: ${beer.name}` })
+            send('status', {
+              message: `${dryRun ? 'Would recalculate' : 'Recalculated'}: ${beer.name}`,
+            })
           } catch (error: unknown) {
             const message = error instanceof Error ? error.message : 'Unknown error'
             send('error', { message: `Error recalculating ${beer.name}: ${message}` })
@@ -71,7 +74,12 @@ export const recalculateBeerPrices: PayloadHandler = async (req) => {
           }
         }
 
-        send('status', { message: `Complete: ${results.updated} updated, ${results.skipped} skipped, ${results.errors} errors` })
+        const summary = dryRun
+          ? `Preview: ${results.updated} to update`
+          : `Complete: ${results.updated} updated`
+        send('status', {
+          message: `${summary}, ${results.skipped} skipped, ${results.errors} errors`,
+        })
         send('complete', { success: true, results, dryRun })
       } catch (error: unknown) {
         const message = error instanceof Error ? error.message : 'Unknown error'
@@ -87,7 +95,7 @@ export const recalculateBeerPrices: PayloadHandler = async (req) => {
     headers: {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache',
-      'Connection': 'keep-alive',
+      Connection: 'keep-alive',
     },
   })
 }
