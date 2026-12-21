@@ -9,10 +9,14 @@ import {
 } from '@/src/utils/recurring-food'
 import { capitalizeName } from '@/lib/utils/formatters'
 import {
-  eventDetailFields,
+  bookingDetails,
   locationField,
-  nameRowField,
+  organizerField,
+  staffNotesField,
+  summaryField,
   timeRowField,
+  visibilityField,
+  websiteListing,
 } from '@/src/collections/shared/event-fields'
 
 /**
@@ -38,17 +42,30 @@ export const RecurringEvents: CollectionConfig = {
     useAsTitle: 'organizer',
     // The list's search box; without this it matches the title field only.
     listSearchableFields: ['organizer', 'summary'],
-    defaultColumns: ['organizer', 'year', 'day', 'occurrences', 'location', 'active', 'visibility'],
-    description:
-      'Monthly series for one calendar year. A dated event with the same name, taproom and date replaces the entire generated occurrence.',
+    defaultColumns: ['organizer', 'day', 'year', 'location', 'active', 'visibility'],
+  },
+  // Payload only selects visible columns. The admin's Repeats cell needs the
+  // ordinal choices even when the separate Occurrences column is hidden.
+  select: ({ operation, req, select }) => {
+    if (
+      operation === 'read' &&
+      req.payloadAPI === 'local' &&
+      req.user &&
+      select?.day === true &&
+      select.occurrences === undefined
+    ) {
+      return { ...select, occurrences: true }
+    }
   },
   indexes: [{ fields: ['year', 'location', 'active'] }],
   fields: [
-    nameRowField,
     {
       type: 'row',
+      admin: { className: 'series-setup' },
       fields: [
+        organizerField,
         locationField,
+        { ...visibilityField, label: 'Visibility', admin: { isClearable: false } },
         {
           type: 'row',
           admin: { className: 'inline-checkbox' },
@@ -69,25 +86,30 @@ export const RecurringEvents: CollectionConfig = {
               required: true,
               defaultValue: true,
               index: true,
-              label: 'Generate occurrences',
+              label: 'Active',
+              admin: {
+                components: { Cell: '@/src/components/admin/SeriesCells#ActiveCell' },
+              },
             },
           ],
         },
-      ],
-    },
-    {
-      type: 'row',
-      fields: [
+        ...timeRowField.fields,
         {
           name: 'day',
-          label: 'Weekday',
+          label: 'Repeats',
           type: 'select',
           required: true,
           options: recurringDays.map((day) => ({ label: capitalizeName(day), value: day })),
+          admin: {
+            className: 'series-weekday',
+            placeholder: 'Weekday',
+            isClearable: false,
+            components: { Cell: '@/src/components/admin/SeriesCells#RepeatsCell' },
+          },
         },
         {
           name: 'occurrences',
-          label: 'Occurrences in month',
+          label: 'Occurrences',
           type: 'select',
           hasMany: true,
           required: true,
@@ -96,38 +118,35 @@ export const RecurringEvents: CollectionConfig = {
             value: occurrence,
           })),
           admin: {
-            description:
-              'Fifth runs only in months with a fifth occurrence of the selected weekday.',
+            components: { Field: '@/src/components/admin/SeriesDates#OccurrencePicker' },
           },
         },
       ],
     },
-    timeRowField,
     {
-      type: 'collapsible',
+      name: 'excludedDates',
       label: 'Skipped dates',
-      admin: { initCollapsed: true },
+      type: 'array',
+      admin: {
+        components: { Field: '@/src/components/admin/SeriesDates#SeriesDates' },
+      },
       fields: [
         {
-          name: 'excludedDates',
-          label: 'Skipped dates',
-          type: 'array',
+          name: 'date',
+          type: 'date',
+          required: true,
           admin: {
-            description: 'Optional dates in this year when the recurring event will not happen.',
+            date: { pickerAppearance: 'dayOnly', displayFormat: 'MMM d, yyyy' },
           },
-          fields: [
-            {
-              name: 'date',
-              type: 'date',
-              required: true,
-              admin: {
-                date: { pickerAppearance: 'dayOnly', displayFormat: 'MMM d, yyyy' },
-              },
-            },
-          ],
         },
       ],
     },
-    ...eventDetailFields,
+    {
+      type: 'row',
+      admin: { className: 'series-notes' },
+      fields: [summaryField, staffNotesField],
+    },
+    websiteListing,
+    bookingDetails,
   ],
 }

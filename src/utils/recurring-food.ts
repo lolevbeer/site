@@ -13,6 +13,7 @@ export const recurringDays = [
 ] as const
 
 export const recurringOccurrences = ['first', 'second', 'third', 'fourth', 'fifth'] as const
+export const weekOrdinals = ['1st', '2nd', '3rd', '4th', '5th'] as const
 
 /**
  * Sanity bounds for the schedule-year fields. Shared by the collections'

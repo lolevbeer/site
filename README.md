@@ -307,6 +307,11 @@ is the system queue, separate from hiring.
   notes and contacts remain admin/event-manager-only. A dated event matching a
   series' name, location and date replaces the whole occurrence, not individual
   fields. Website listing fields are separate from staff notes.
+- **Events Recurring:** Choose a weekday and which occurrences to include each
+  month. **All** includes fifth occurrences where they exist. Open **Dates &
+  skips** to see the year and select a date to skip or restore it, then **Save**.
+  Changing the pattern keeps earlier skips; those outside the new pattern are
+  listed separately. Clear **Active** to pause the series without losing dates.
 - **Recurring food:** Taproom tabs count filled slots for the selected year.
   First, second and later occurrences refer to each weekday, not calendar weeks.
   Changes save immediately. Open a month to see its bookings and skips, or

@@ -10,6 +10,10 @@ import { UntappdFetcher as UntappdFetcher_98d9a61c943279a91d72840260fe5c0b } fro
 import { UntappdCell as UntappdCell_e3f231507ff3636e02b69e00c6dae7e5 } from '@/src/components/admin/BeerListFillCell'
 import { EventDateWarning as EventDateWarning_86d7a7ba4986bf7e4d43cf53ef110e20 } from '@/src/components/EventDateWarning'
 import { RecurringEventsPanel as RecurringEventsPanel_e7e4aea551a6872fcc74882726563207 } from '@/src/components/admin/RecurringEventsPanel'
+import { ActiveCell as ActiveCell_6f9ddd13fe4007bd60fb2aa3ee6031e3 } from '@/src/components/admin/SeriesCells'
+import { RepeatsCell as RepeatsCell_6f9ddd13fe4007bd60fb2aa3ee6031e3 } from '@/src/components/admin/SeriesCells'
+import { OccurrencePicker as OccurrencePicker_9d746544ad60598aa159fe4959bc3c61 } from '@/src/components/admin/SeriesDates'
+import { SeriesDates as SeriesDates_9d746544ad60598aa159fe4959bc3c61 } from '@/src/components/admin/SeriesDates'
 import { DonationReplyButton as DonationReplyButton_939e9c59d658d71aef291a615b0cf0fe } from '@/src/components/admin/DonationReplyButton'
 import { FoodDateWarning as FoodDateWarning_f1a26c4c763b5f7447cc10d2b4b9a2e1 } from '@/src/components/FoodDateWarning'
 import { RecurringFoodPanel as RecurringFoodPanel_032391faa4e6d3f8fcc73d757cb68745 } from '@/src/components/admin/RecurringFoodPanel'
@@ -76,6 +80,10 @@ export const importMap = {
   "@/src/components/admin/BeerListFillCell#UntappdCell": UntappdCell_e3f231507ff3636e02b69e00c6dae7e5,
   "@/src/components/EventDateWarning#EventDateWarning": EventDateWarning_86d7a7ba4986bf7e4d43cf53ef110e20,
   "@/src/components/admin/RecurringEventsPanel#RecurringEventsPanel": RecurringEventsPanel_e7e4aea551a6872fcc74882726563207,
+  "@/src/components/admin/SeriesCells#ActiveCell": ActiveCell_6f9ddd13fe4007bd60fb2aa3ee6031e3,
+  "@/src/components/admin/SeriesCells#RepeatsCell": RepeatsCell_6f9ddd13fe4007bd60fb2aa3ee6031e3,
+  "@/src/components/admin/SeriesDates#OccurrencePicker": OccurrencePicker_9d746544ad60598aa159fe4959bc3c61,
+  "@/src/components/admin/SeriesDates#SeriesDates": SeriesDates_9d746544ad60598aa159fe4959bc3c61,
   "@/src/components/admin/DonationReplyButton#DonationReplyButton": DonationReplyButton_939e9c59d658d71aef291a615b0cf0fe,
   "@/src/components/FoodDateWarning#FoodDateWarning": FoodDateWarning_f1a26c4c763b5f7447cc10d2b4b9a2e1,
   "@/src/components/admin/RecurringFoodPanel#RecurringFoodPanel": RecurringFoodPanel_032391faa4e6d3f8fcc73d757cb68745,

@@ -935,31 +935,20 @@ export interface Event {
   deletedAt?: string | null;
 }
 /**
- * Monthly series for one calendar year. A dated event with the same name, taproom and date replaces the entire generated occurrence.
- *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "recurring-events".
  */
 export interface RecurringEvent {
   id: string;
   organizer: string;
-  /**
-   * Private events stay in staff scheduling, off the website.
-   */
-  visibility: 'public' | 'private';
   location: string | Location;
+  visibility: 'public' | 'private';
   year: number;
   active: boolean;
-  day: 'sunday' | 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday';
-  /**
-   * Fifth runs only in months with a fifth occurrence of the selected weekday.
-   */
-  occurrences: ('first' | 'second' | 'third' | 'fourth' | 'fifth')[];
   startTime?: string | null;
   endTime?: string | null;
-  /**
-   * Optional dates in this year when the recurring event will not happen.
-   */
+  day: 'sunday' | 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday';
+  occurrences: ('first' | 'second' | 'third' | 'fourth' | 'fifth')[];
   excludedDates?:
     | {
         date: string;
@@ -970,16 +959,16 @@ export interface RecurringEvent {
    * One or two sentences for the event page and search results.
    */
   summary?: string | null;
+  /**
+   * Internal notes for signed-in staff; never shown on the website.
+   */
+  description?: string | null;
   site?: string | null;
   tags?: ('music' | 'utensils' | 'puzzle' | 'sports' | 'beer-release' | 'mic-vocal')[] | null;
   /**
    * Optional image for search results; falls back to the site social image.
    */
   image?: (string | null) | Media;
-  /**
-   * Internal notes for signed-in staff; never shown on the website.
-   */
-  description?: string | null;
   attendees?: number | null;
   pointOfContact?: string | null;
   email?: string | null;
@@ -1903,14 +1892,14 @@ export interface EventsSelect<T extends boolean = true> {
  */
 export interface RecurringEventsSelect<T extends boolean = true> {
   organizer?: T;
-  visibility?: T;
   location?: T;
+  visibility?: T;
   year?: T;
   active?: T;
-  day?: T;
-  occurrences?: T;
   startTime?: T;
   endTime?: T;
+  day?: T;
+  occurrences?: T;
   excludedDates?:
     | T
     | {
@@ -1918,10 +1907,10 @@ export interface RecurringEventsSelect<T extends boolean = true> {
         id?: T;
       };
   summary?: T;
+  description?: T;
   site?: T;
   tags?: T;
   image?: T;
-  description?: T;
   attendees?: T;
   pointOfContact?: T;
   email?: T;

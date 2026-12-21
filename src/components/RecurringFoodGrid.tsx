@@ -31,6 +31,7 @@ import {
   RECURRING_YEAR_MIN,
   recurringDays as days,
   recurringOccurrences as weeks,
+  weekOrdinals,
 } from '@/src/utils/recurring-food'
 import { capitalizeName } from '@/lib/utils/formatters'
 import { cn } from '@/lib/utils'
@@ -41,7 +42,6 @@ import type { User } from '@/src/payload-types'
 // Derived so the labels can't fall out of index alignment with `days`.
 const fullDayLabels = days.map(capitalizeName)
 const dayLabels = fullDayLabels.map((label) => label.slice(0, 3))
-const weekOrdinals = ['1st', '2nd', '3rd', '4th', '5th']
 const shortDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
 const monthName = new Intl.DateTimeFormat('en-US', { month: 'long' })
 

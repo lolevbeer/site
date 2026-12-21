@@ -2,7 +2,7 @@
  * Shared event fields keep public listing content (name, summary, link, tags, image)
  * separate from access-controlled staff notes and booking contacts.
  */
-import type { Field, RowField } from 'payload'
+import type { Field, RowField, SelectField } from 'payload'
 import {
   authenticatedFieldAccess,
   EVENT_MANAGER_ROLES,
@@ -10,7 +10,7 @@ import {
   hasRole,
 } from '@/src/access/roles'
 
-const visibilityField: Field = {
+export const visibilityField: SelectField = {
   name: 'visibility',
   label: 'Event visibility',
   type: 'select',
@@ -26,7 +26,7 @@ const visibilityField: Field = {
   },
 }
 
-const organizerField: Field = {
+export const organizerField: Field = {
   name: 'organizer',
   label: 'Event name',
   type: 'text',
@@ -77,121 +77,128 @@ export const eventTagOptions = [
   { label: 'Karaoke', value: 'mic-vocal' },
 ] as const
 
-/** Unnamed disclosures preserve root-level stored paths in both event collections. */
+export const summaryField: Field = {
+  name: 'summary',
+  label: 'Public summary',
+  type: 'textarea',
+  maxLength: 300,
+  // Publicly readable on purpose: this is the website copy, unlike staff-only `description`.
+  admin: {
+    rows: 3,
+    description: 'One or two sentences for the event page and search results.',
+    condition: (data) => data?.visibility !== 'private',
+  },
+}
+
+export const websiteListing: Field = {
+  type: 'collapsible',
+  label: 'Website listing',
+  admin: { initCollapsed: true },
+  fields: [
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'site',
+          label: 'Website or ticket URL',
+          type: 'text',
+          admin: {
+            condition: (data) => data?.visibility !== 'private',
+          },
+        },
+        {
+          name: 'tags',
+          label: 'Event tags',
+          type: 'select',
+          hasMany: true,
+          options: [...eventTagOptions],
+        },
+      ],
+    },
+    {
+      name: 'image',
+      label: 'Event image',
+      type: 'upload',
+      relationTo: 'media',
+      admin: {
+        description: 'Optional image for search results; falls back to the site social image.',
+        condition: (data) => data?.visibility !== 'private',
+      },
+    },
+  ],
+}
+
+export const staffNotesField: Field = {
+  name: 'description',
+  label: 'Staff notes',
+  type: 'textarea',
+  access: { read: authenticatedFieldAccess },
+  admin: {
+    rows: 3,
+    description: 'Internal notes for signed-in staff; never shown on the website.',
+  },
+}
+
+export const bookingDetails: Field = {
+  type: 'collapsible',
+  label: 'Booking & contact',
+  admin: {
+    initCollapsed: true,
+    // All fields in this section use eventManagerFieldAccess.
+    condition: (_data, _siblings, { user }) => hasRole(user, EVENT_MANAGER_ROLES),
+  },
+  fields: [
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'attendees',
+          label: 'Expected attendees',
+          type: 'number',
+          access: { read: eventManagerFieldAccess },
+        },
+        {
+          name: 'pointOfContact',
+          label: 'Contact name',
+          type: 'text',
+          access: { read: eventManagerFieldAccess },
+        },
+      ],
+    },
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'email',
+          label: 'Contact email',
+          type: 'email',
+          access: { read: eventManagerFieldAccess },
+        },
+        {
+          name: 'phone',
+          label: 'Contact phone',
+          type: 'text',
+          access: { read: eventManagerFieldAccess },
+          admin: { condition: (data) => data?.visibility === 'private' },
+        },
+      ],
+    },
+    {
+      name: 'otherInfo',
+      label: 'Booking notes',
+      type: 'textarea',
+      access: { read: eventManagerFieldAccess },
+      admin: {
+        rows: 3,
+        description: 'Admins and event managers only. Never shown on the website.',
+      },
+    },
+  ],
+}
+
 export const eventDetailFields: Field[] = [
-  {
-    name: 'summary',
-    label: 'Public summary',
-    type: 'textarea',
-    maxLength: 300,
-    // Publicly readable on purpose: this is the website copy, unlike staff-only `description`.
-    admin: {
-      rows: 3,
-      description: 'One or two sentences for the event page and search results.',
-      condition: (data) => data?.visibility !== 'private',
-    },
-  },
-  {
-    type: 'collapsible',
-    label: 'Website listing',
-    admin: { initCollapsed: true },
-    fields: [
-      {
-        type: 'row',
-        fields: [
-          {
-            name: 'site',
-            label: 'Website or ticket URL',
-            type: 'text',
-            admin: {
-              condition: (data) => data?.visibility !== 'private',
-            },
-          },
-          {
-            name: 'tags',
-            label: 'Event tags',
-            type: 'select',
-            hasMany: true,
-            options: [...eventTagOptions],
-          },
-        ],
-      },
-      {
-        name: 'image',
-        label: 'Event image',
-        type: 'upload',
-        relationTo: 'media',
-        admin: {
-          description: 'Optional image for search results; falls back to the site social image.',
-          condition: (data) => data?.visibility !== 'private',
-        },
-      },
-    ],
-  },
-  {
-    name: 'description',
-    label: 'Staff notes',
-    type: 'textarea',
-    access: { read: authenticatedFieldAccess },
-    admin: {
-      rows: 3,
-      description: 'Internal notes for signed-in staff; never shown on the website.',
-    },
-  },
-  {
-    type: 'collapsible',
-    label: 'Booking & contact',
-    admin: {
-      initCollapsed: true,
-      // All fields in this section use eventManagerFieldAccess.
-      condition: (_data, _siblings, { user }) => hasRole(user, EVENT_MANAGER_ROLES),
-    },
-    fields: [
-      {
-        type: 'row',
-        fields: [
-          {
-            name: 'attendees',
-            label: 'Expected attendees',
-            type: 'number',
-            access: { read: eventManagerFieldAccess },
-          },
-          {
-            name: 'pointOfContact',
-            label: 'Contact name',
-            type: 'text',
-            access: { read: eventManagerFieldAccess },
-          },
-        ],
-      },
-      {
-        type: 'row',
-        fields: [
-          {
-            name: 'email',
-            label: 'Contact email',
-            type: 'email',
-            access: { read: eventManagerFieldAccess },
-          },
-          {
-            name: 'phone',
-            label: 'Contact phone',
-            type: 'text',
-            access: { read: eventManagerFieldAccess },
-            admin: { condition: (data) => data?.visibility === 'private' },
-          },
-        ],
-      },
-      {
-        name: 'otherInfo',
-        label: 'Booking notes',
-        type: 'textarea',
-        access: { read: eventManagerFieldAccess },
-        admin: {
-          rows: 3,
-          description: 'Admins and event managers only. Never shown on the website.',
-        },
-      },
-    ],
-  },
+  summaryField,
+  websiteListing,
+  staffNotesField,
+  bookingDetails,
 ]
