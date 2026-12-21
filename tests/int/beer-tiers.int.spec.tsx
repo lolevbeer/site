@@ -48,7 +48,7 @@ describe('tier table', () => {
     ).toEqual([
       [1, '850051366040', 7, 14, 'stein', undefined],
       [2, '860009737631', 7, 16, 'stein', undefined],
-      [3, '860009737617', 8, 18, 'pint', undefined],
+      [3, '860009737617', 8, 19, 'pint', undefined],
       [4, '850051366156', 8, 22, 'uha', undefined],
       [5, '850051366170', 9, 23, 'uha', undefined],
       [6, '850051366224', 9, 24, 'uha', 'Mammals'],

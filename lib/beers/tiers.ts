@@ -22,7 +22,7 @@ export interface Tier {
 export const TIERS: readonly Tier[] = [
   { tier: 1, upc: '850051366040', draftPrice: 7, fourPack: 14, glass: 'stein' },
   { tier: 2, upc: '860009737631', draftPrice: 7, fourPack: 16, glass: 'stein' },
-  { tier: 3, upc: '860009737617', draftPrice: 8, fourPack: 18, glass: 'pint' },
+  { tier: 3, upc: '860009737617', draftPrice: 8, fourPack: 19, glass: 'pint' },
   { tier: 4, upc: '850051366156', draftPrice: 8, fourPack: 22, glass: 'uha' },
   { tier: 5, upc: '850051366170', draftPrice: 9, fourPack: 23, glass: 'uha' },
   { tier: 6, upc: '850051366224', series: 'Mammals', draftPrice: 9, fourPack: 24, glass: 'uha' },
