@@ -79,10 +79,11 @@ describe('prefetching', () => {
     expect(screen.getByRole('link', { name: 'Gray Wolf' }).dataset.prefetch).toBe('false')
   })
 
-  it('leaves the beer map out of nav prefetch but keeps the other pages', () => {
+  it('keeps route-specific bundles out of viewport prefetch in shared navigation', () => {
     render(<Navigation />)
-    expect(screen.getByRole('link', { name: 'Find Our Beer' }).dataset.prefetch).toBe('false')
-    expect(screen.getByRole('link', { name: 'Beer' }).dataset.prefetch).toBe('undefined')
+    for (const link of screen.getAllByRole('link')) {
+      expect(link.dataset.prefetch, link.textContent ?? '').toBe('false')
+    }
   })
 
   // /admin is dynamic: a prefetch would render Payload on every footer view.

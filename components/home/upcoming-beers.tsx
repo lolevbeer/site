@@ -68,7 +68,9 @@ export function UpcomingBeers({
 
         <div className="text-center">
           <Button asChild variant="outline" size="lg">
-            <Link href={beerHref('all')}>View All Beer</Link>
+            <Link href={beerHref('all')} prefetch={false}>
+              View All Beer
+            </Link>
           </Button>
         </div>
       </div>

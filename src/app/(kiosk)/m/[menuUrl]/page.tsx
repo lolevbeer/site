@@ -1,13 +1,20 @@
 import { cache } from 'react'
-import { getMenuByUrlFresh } from '@/lib/utils/payload-api'
+import { getMenuByUrl, getPublishedMenuUrls } from '@/lib/utils/payload-api'
 import { LiveMenu } from '@/components/menu/live-menu'
 import { notFound } from 'next/navigation'
 import { LIVE_DISPLAY_META, NOINDEX_ROBOTS, pageOpenGraph } from '@/lib/utils/seo'
 
-/**
- * Cached menu fetch — deduplicates between generateMetadata and page render.
- */
-const getCachedMenu = cache((url: string) => getMenuByUrlFresh(url))
+// The board and polling endpoint share hard-expiring menu tags. New URLs
+// still render on demand; LiveMenu checks the database after hydration.
+export const revalidate = 3600
+
+export async function generateStaticParams() {
+  const urls = await getPublishedMenuUrls()
+  return urls.map((menuUrl) => ({ menuUrl }))
+}
+
+// Deduplicate concurrent metadata and page reads on a cold miss.
+const getCachedMenu = cache(getMenuByUrl)
 
 interface MenuPageProps {
   params: Promise<{

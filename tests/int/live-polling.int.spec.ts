@@ -246,6 +246,25 @@ describe('usePolling', () => {
     expect(result.current.data).toBe('beer removed')
   })
 
+  it('displays the snapshot while loading and rejects an older CDN copy after startup', async () => {
+    vi.useFakeTimers()
+    const initial = { id: 'm1', name: 'Snapshot', themeMode: 'light' } as Menu
+    const latest = { ...initial, name: 'Just published' }
+    const fetchMock = vi.fn(async (url: string) => ({
+      ok: true,
+      json: async () =>
+        url.endsWith('/fresh') ? { menu: latest, timestamp: 2 } : { menu: initial, timestamp: 1 },
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+    const { result } = renderHook(() => useMenuStream('draft', initial))
+    expect(result.current.menu).toBe(initial)
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(result.current.menu).toBe(latest)
+    await act(() => vi.advanceTimersByTimeAsync(10_000))
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/menu-stream/draft', { cache: 'no-cache' })
+    expect(result.current.menu).toBe(latest)
+  })
+
   it('clears withdrawn menus, retains last-good data on 5xx and recovers after republishing', async () => {
     vi.useFakeTimers()
     const initial = { id: 'm1', themeMode: 'light', name: 'Published' } as Menu

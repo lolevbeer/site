@@ -6,7 +6,7 @@
  * These screens run unattended on Frame TVs, so a transient failure — a Payload
  * cold start or DB blip, typically right after a deploy when every display
  * reloads at once — must self-recover without anyone touching the TV. Next
- * renders this whenever the page's data fetch throws; getMenuByUrlFresh throws
+ * renders this whenever the page's data fetch throws; getMenuByUrl throws
  * on a failure rather than returning null, because a 404 screen would stay up
  * until someone reloads the TV. We report to Sentry, then reload after a short delay to
  * give the backend time to warm. If the outage persists the reload simply

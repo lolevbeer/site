@@ -492,7 +492,7 @@ describe('Ably-triggered refetch reads the fresh endpoint', () => {
     expect(fetchMock).toHaveBeenLastCalledWith('/api/example', { cache: 'no-cache' })
   })
 
-  it('useMenuStream refetches /fresh when Ably says its menu changed', async () => {
+  it('useMenuStream verifies the initial snapshot and refetches on Ably pushes', async () => {
     vi.clearAllMocks()
     vi.stubEnv('NEXT_PUBLIC_ABLY_ENABLED', 'true')
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
@@ -513,7 +513,8 @@ describe('Ably-triggered refetch reads the fresh endpoint', () => {
 
     renderHook(() => useMenuStream('z-cans', initial))
     await act(() => vi.advanceTimersByTimeAsync(0))
-    expect(fetchMock).toHaveBeenLastCalledWith('/api/menu-stream/z-cans', { cache: 'no-cache' })
+    expect(fetchMock).toHaveBeenCalledWith('/api/menu-stream/z-cans/fresh', { cache: 'no-store' })
+    fetchMock.mockClear()
 
     const onMessage = ablyMock.subscribe.mock.calls[0][1]
     act(() => onMessage({ data: { kind: 'menu', key: 'z-cans' } }))

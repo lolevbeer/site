@@ -223,7 +223,9 @@ export function BeerDetails({ beer, availability, className = '' }: BeerDetailsP
         </EmptyHeader>
         <EmptyContent>
           <Button asChild>
-            <Link href="/beer">Browse Available Beers</Link>
+            <Link href="/beer" prefetch={false}>
+              Browse Available Beers
+            </Link>
           </Button>
         </EmptyContent>
       </Empty>
@@ -237,13 +239,17 @@ export function BeerDetails({ beer, availability, className = '' }: BeerDetailsP
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink asChild>
-              <Link href="/">Home</Link>
+              <Link href="/" prefetch={false}>
+                Home
+              </Link>
             </BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
             <BreadcrumbLink asChild>
-              <Link href="/beer">Beer</Link>
+              <Link href="/beer" prefetch={false}>
+                Beer
+              </Link>
             </BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />

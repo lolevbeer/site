@@ -14,59 +14,48 @@ import { normalizeUrl } from './url-utils'
 export const LABEL_VIDEO_MIME = 'video/webm'
 
 /**
- * Layout of the generated can-rotation sprite sheet (stored in the beer's
- * `labelVideo` field — a PNG, not a video, despite the legacy field name).
- * The admin recorder tiles `frames` render frames left-to-right, top-to-bottom
- * into a `cols`×`rows` grid; menu displays animate it with a CSS steps() sweep
- * (see `canSpriteAnimation`) instead of a <video>.
- *
- * Why a sprite sheet: the menus run on Samsung Frame TVs whose browser decodes
- * only one <video> at a time and does not composite WebM alpha — a grid of
- * video cans showed one can plus black rectangles. A PNG sheet is a background
- * image (no video decoder, real transparency), so every can animates.
- *
- * Smoothness is frames / loop-seconds: 72 frames over 7.2s = 10fps, smooth for
- * a gentle sway. Raising `frames` further is the lever for more smoothness, but
- * every can's sheet is a decoded bitmap held in TV RAM at once (decoded size is
- * pixel-count, not file-size), so frames trade off against frame resolution and
- * total memory — a menu of ~12 cans at 256×320×72 is ~285MB decoded. If cans
- * start blanking on the TV that's RAM pressure: cut `frames` or the frame size.
- * (Per-frame judder is 2π·amplitude/frames — independent of loopMs — so more
- * frames or a smaller SWEEP_RATIO reduce it; a slower loop does not.)
- *
- * ponytail: a grid (not one long row) keeps the sheet well under 4096px so
- * older Tizen GPUs can upload the texture. Invariants (`cols*rows === frames`,
- * and `loopMs % rows === 0` so the two-axis animation can't drift) are asserted
- * in can-sprite.int.spec.ts.
+ * One half of the sine sweep, from leftmost to rightmost, inclusive.
+ * Each row runs opposite to the last and shares its endpoint with the next
+ * row. 37 renders fill 39 cells, all below the TV's 4096px texture limit.
  */
 export const CAN_SPRITE = {
-  frames: 72,
-  cols: 12,
-  rows: 6,
+  cols: 13,
+  rows: 3,
   frameWidth: 256,
   frameHeight: 320,
   loopMs: 7200,
 } as const
 
-/**
- * Inline-style values that animate a CAN_SPRITE sheet as a gentle back-and-
- * forth can rotation. Kept pure (no JSX) so the geometry is unit-testable; the
- * display spreads the result onto a div and pairs it with the `can-sprite-x`/
- * `can-sprite-y` keyframes in globals.css.
- *
- * The steps() sweep walks a background-position sized to `cols`/`rows` copies
- * of the element. The end positions overshoot 100% (`100*n/(n-1)`) so each
- * discrete step lands exactly on a frame boundary — the classic sprite-sheet
- * off-by-one correction. The x sweep completes one row per `loopMs/rows`, at
- * which point the slower y sweep advances exactly one row.
- */
-export function canSpriteAnimation(url: string): CSSProperties {
-  const { cols, rows, frameWidth, frameHeight, loopMs } = CAN_SPRITE
-  return {
+/** Identify the layout by the original upload, not a mutable filename or
+ * thumbnail. Old 12×6 sheets remain playable without regenerating labels. */
+export function canSpriteAnimation(
+  media: MediaObject | string | null | undefined,
+): CSSProperties | undefined {
+  if (!media || typeof media === 'string') return undefined
+  const url = getMediaUrl(media)
+  if (!url || !/\.(png|webp)($|\?)/i.test(url)) return undefined
+
+  const { frameWidth, frameHeight, loopMs } = CAN_SPRITE
+  const compact =
+    media.width === CAN_SPRITE.cols * frameWidth && media.height === CAN_SPRITE.rows * frameHeight
+  const { cols, rows } = compact ? CAN_SPRITE : { cols: 12, rows: 6 }
+  const style = {
     backgroundImage: `url(${url})`,
     backgroundRepeat: 'no-repeat',
     backgroundSize: `${cols * 100}% ${rows * 100}%`,
     aspectRatio: `${frameWidth} / ${frameHeight}`,
+  }
+  if (compact) {
+    // Start facing forward, one quarter-cycle past the leftmost angle.
+    const timing = `-${loopMs / 4}ms infinite`
+    return {
+      ...style,
+      animation: `can-sweep-x ${loopMs / rows}ms steps(${cols - 1}) ${timing}, can-sweep-y ${loopMs}ms step-end ${timing}`,
+    }
+  }
+
+  return {
+    ...style,
     animation: `can-sprite-x ${loopMs / rows}ms steps(${cols}) infinite, can-sprite-y ${loopMs}ms steps(${rows}) infinite`,
     ['--can-sprite-x-end' as string]: `${(100 * cols) / (cols - 1)}%`,
     ['--can-sprite-y-end' as string]: `${(100 * rows) / (rows - 1)}%`,
@@ -84,6 +73,8 @@ interface MediaSizeObject {
 }
 
 interface MediaObject {
+  width?: number | null
+  height?: number | null
   url?: string | null
   thumbnailURL?: string | null
   variants?: Partial<Record<MediaSize, MediaSizeObject>>

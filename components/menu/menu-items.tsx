@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import Image from 'next/image'
 import { Badge } from '@/components/ui/badge'
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription } from '@/components/ui/empty'
@@ -39,10 +39,8 @@ export interface MenuItem {
   glutenFree: boolean
   /** Image URL from Payload CMS Media, or undefined if no image */
   imageUrl?: string
-  /** Can-rotation sprite sheet URL (beer.labelVideo — a PNG, not a video).
-   *  Only populated when the menu enables labelVideos; CanCard animates it
-   *  via CSS (see canSpriteAnimation) whenever present. */
-  labelVideoUrl?: string
+  /** Only present on boards with label animations enabled. */
+  canAnimation?: CSSProperties
   onDraft?: boolean
   glass?: string
   fourPack?: string
@@ -105,16 +103,6 @@ export function EmptyMenu({ menuType }: { menuType: MenuType }) {
       </EmptyHeader>
     </Empty>
   )
-}
-
-/** URL of a beer's can-rotation sprite sheet, or undefined. PNG and WebP
- *  sheets qualify (sheets upload as WebP, but Payload's formatOptions may
- *  re-encode to .png server-side): pre-sprite records still hold a .webm in
- *  labelVideo, which can't be a CSS background image, so those fall through
- *  to the still image until the label is regenerated in the admin. */
-function spriteSheetUrl(labelVideo: unknown): string | undefined {
-  const url = getMediaUrl(labelVideo)
-  return url && /\.(png|webp)($|\?)/i.test(url) ? url : undefined
 }
 
 /** Convert Payload menu items to display-ready MenuItem format */
@@ -198,7 +186,7 @@ export function convertMenuItems(menuData: Menu, labelVideos = false): MenuItem[
         imageUrl: getMediaUrl(beer.image, 'card'),
         // Gated here (not per render site) so public pages never even carry
         // the sprite-sheet URL; CanCard animates it iff present.
-        labelVideoUrl: labelVideos ? spriteSheetUrl(beer.labelVideo) : undefined,
+        canAnimation: labelVideos ? canSpriteAnimation(beer.labelVideo) : undefined,
         glass: String(beer.glass || 'pint'),
         fourPack: item.price?.trim() || (beer.fourPack ? String(beer.fourPack) : undefined),
         bottlePrice: beer.bottlePrice ? String(beer.bottlePrice) : undefined,
@@ -260,18 +248,18 @@ export function CanCard({
 
   // Shared image rendering logic
   const renderImage = (heightClass?: string) => {
-    // Baked can rotation available: animate the sprite sheet with CSS. It's an
-    // alpha PNG driven by a steps() sweep — NOT a <video> — because the menu
+    // Baked can rotation available: animate the transparent sprite sheet
+    // with CSS steps() rather than a <video> because the menu
     // TVs (Samsung Frame, Tizen browser) decode only one video at a time and
     // don't composite WebM alpha, so a grid of <video> cans showed one can plus
     // black rectangles. See canSpriteAnimation / CAN_SPRITE. The flex wrapper
     // centers the portrait frame the way object-contain did for the video.
-    if (item.labelVideoUrl) {
+    if (item.canAnimation) {
       return (
         <div className="absolute inset-0 flex items-center justify-center">
           <div
             className="h-full w-auto max-w-full"
-            style={canSpriteAnimation(item.labelVideoUrl)}
+            style={item.canAnimation}
             role="img"
             aria-label={`${item.name} - ${item.type || 'Craft beer'} rotating can`}
           />

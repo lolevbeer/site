@@ -68,7 +68,7 @@ export function Header() {
                 is already the header's scrolled state, so mark-only is not a
                 new look. */}
               <div className="flex items-center">
-                <Link href="/" className="flex items-center">
+                <Link href="/" prefetch={false} className="flex items-center">
                   <LogoWithText
                     priority={true}
                     collapsed={isScrolled}

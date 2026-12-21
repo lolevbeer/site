@@ -51,7 +51,7 @@ export function FooterTaprooms({
             <address className="not-italic">
               <p className="font-semibold">
                 {location.slug ? (
-                  <Link href={`/${location.slug}`} className="hover:underline">
+                  <Link href={`/${location.slug}`} prefetch={false} className="hover:underline">
                     {location.name}
                   </Link>
                 ) : (

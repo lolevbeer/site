@@ -65,13 +65,12 @@ export async function generateCanRenders(
     can.render()
     const still = await canvasToWebpBlob(can.renderer.domElement)
 
-    // Sprite sheet: CAN_SPRITE.frames views of the can, tiled row-major into a
-    // cols×rows grid. Frame i sits at azimuth amp*sin(2π·i/frames) — sin starts
-    // and ends at 0 with matching velocity, so frame `frames` == frame 0 and
-    // the CSS loop is seamless. Each frame is drawn onto the 2D sheet in the
-    // same synchronous task as its render() (the WebGL buffer isn't preserved
-    // across tasks), so no captureStream/MediaRecorder is involved.
-    const { frames, cols, rows, frameWidth, frameHeight } = CAN_SPRITE
+    // The return trip visits the exact same angles in reverse. Bake only
+    // the ascending half; CSS walks it both ways, starting in the middle.
+    const { cols, rows, frameWidth, frameHeight } = CAN_SPRITE
+    const steps = cols - 1
+    const intervals = steps * rows
+    const frames = intervals + 1
     can.setSize(frameWidth, frameHeight)
     const amplitude = can.wrap * SWEEP_RATIO
 
@@ -80,11 +79,18 @@ export async function generateCanRenders(
     sheet.height = rows * frameHeight
     const sctx = sheet.getContext('2d')!
     for (let i = 0; i < frames; i++) {
-      can.setAzimuth(amplitude * Math.sin((i / frames) * Math.PI * 2))
+      can.setAzimuth(amplitude * Math.sin(((i - intervals / 2) / intervals) * Math.PI))
       can.render()
-      const col = i % cols
-      const row = Math.floor(i / cols)
-      sctx.drawImage(can.renderer.domElement, col * frameWidth, row * frameHeight)
+      const row = Math.min(Math.floor(i / steps), rows - 1)
+      const offset = i - row * steps
+      const col = row % 2 ? steps - offset : offset
+      const x = col * frameWidth
+      sctx.drawImage(can.renderer.domElement, x, row * frameHeight)
+      if (row > 0 && offset === 0) {
+        // The previous row ends where this one starts. Copy before yielding:
+        // WebGL's drawing buffer isn't preserved across tasks.
+        sctx.drawImage(can.renderer.domElement, x, (row - 1) * frameHeight)
+      }
       onProgress?.(i + 1, frames)
       // Yield periodically so the progress UI can paint. Both obvious yields
       // stall a backgrounded tab — rAF stops firing entirely, and setTimeout is

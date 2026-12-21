@@ -97,7 +97,7 @@ export function useGenerateLabelFiles() {
     stopIfAbandoned()
     // Bake the beer image still + the can-rotation sprite sheet (both WebP,
     // to stay under Vercel's request-body limit). Stage weights are rough
-    // wall-clock shares; the sprite loop (72 frames) dominates and reports
+    // wall-clock shares; the sprite loop dominates and reports
     // real per-frame progress.
     onProgress({ pct: 25, label: 'Rendering can…' })
     const { generateCanRenders } = await import('./record-can-video')

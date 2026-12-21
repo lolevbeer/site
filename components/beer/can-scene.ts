@@ -80,6 +80,8 @@ export interface CanSceneOptions {
   /** Black/white metalness map; omit for a fully matte label. */
   metalness?: TextureSource
   pixelRatio?: number
+  /** An abandoned view must not allocate a renderer when shared downloads finish. */
+  signal?: AbortSignal
 }
 
 export interface CanScene {
@@ -95,18 +97,71 @@ export interface CanScene {
   dispose: () => void
 }
 
+// Keep the six metal parts separate for draw order. Only the label cylinder
+// needs UVs. Change the content hash when replacing this immutable asset.
+const MODEL_URL = '/3d/can-34ca6c4f32af.glb'
+
+async function fetchModel() {
+  const response = await fetch(MODEL_URL)
+  if (!response.ok) throw new Error(`Can model request failed: ${response.status}`)
+  return response.arrayBuffer()
+}
+
+async function decodeModel() {
+  const [data, THREE, { GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
+    fetchModel(),
+    import('three'),
+    import('three/addons/loaders/GLTFLoader.js'),
+    import('three/addons/libs/meshopt_decoder.module.js'),
+  ])
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  const { scene: model } = await loader.parseAsync(data, '')
+
+  // Normalize once, before any scene clones the model.
+  const box = new THREE.Box3().setFromObject(model)
+  const size = box.getSize(new THREE.Vector3())
+  const scale = CAN_HEIGHT / size.y
+  model.scale.setScalar(scale)
+  model.position.copy(box.getCenter(new THREE.Vector3()).negate().multiplyScalar(scale))
+  return { THREE, model, canRadius: (Math.max(size.x, size.z) / 2) * scale }
+}
+
+// Share in-flight work too, but let the next mount retry a failed fetch or decode.
+let modelPromise: ReturnType<typeof decodeModel> | undefined
+function getModel() {
+  modelPromise ??= decodeModel().catch((error: unknown) => {
+    modelPromise = undefined
+    throw error
+  })
+  return modelPromise
+}
+
+async function loadArtwork(source: TextureSource) {
+  if (typeof source !== 'string') return source
+  const image = new Image()
+  image.crossOrigin = 'anonymous'
+  image.src = source
+  await image.decode()
+  return image
+}
+
 export async function createCanScene({
   width,
   height,
   base,
   metalness,
   pixelRatio = 1,
+  signal,
 }: CanSceneOptions): Promise<CanScene> {
-  const [THREE, { GLTFLoader }, { RoomEnvironment }] = await Promise.all([
-    import('three'),
-    import('three/addons/loaders/GLTFLoader.js'),
+  // Start all downloads together. Don't allocate a GL context for a missing
+  // model or label, or hold one open while waiting for the network.
+  const [{ THREE, model, canRadius }, { RoomEnvironment }, artwork, mask] = await Promise.all([
+    getModel(),
     import('three/addons/environments/RoomEnvironment.js'),
+    loadArtwork(base),
+    metalness ? loadArtwork(metalness) : null,
   ])
+  signal?.throwIfAborted()
 
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(35, width / height, 0.001, 10)
@@ -121,38 +176,17 @@ export async function createCanScene({
   // Built-in studio environment instead of captiva's 380KB studio.hdr
   const pmrem = new THREE.PMREMGenerator(renderer)
   const env = new RoomEnvironment()
-  const envTex = pmrem.fromScene(env).texture
-  env.dispose() // baked into envTex; free the source geometry/materials
-  pmrem.dispose() // the render target lives on in envTex; the generator itself is done
-  scene.environment = envTex
+  const environment = pmrem.fromScene(env)
+  env.dispose()
+  pmrem.dispose()
+  scene.environment = environment.texture
   const key = new THREE.DirectionalLight(0xfff8f0, 2.5)
   key.position.set(1, 1, 1)
   const rim = new THREE.DirectionalLight(0xffffff, 1.5)
   rim.position.set(-0.5, 0.5, -1)
   scene.add(key, rim)
 
-  const texLoader = new THREE.TextureLoader()
-  const loadTexture = (src: TextureSource) =>
-    typeof src === 'string'
-      ? texLoader.loadAsync(src)
-      : Promise.resolve(new THREE.CanvasTexture(src))
-
-  const [gltf, baseTex, metalTex] = await Promise.all([
-    new GLTFLoader().loadAsync('/3d/Can.gltf'),
-    loadTexture(base),
-    metalness ? loadTexture(metalness) : Promise.resolve(null),
-  ]).catch((error: unknown) => {
-    // No handle reaches the caller, so release the context here. Loaded textures
-    // are not on the GPU until the first render, so there is nothing else to free.
-    envTex.dispose()
-    renderer.dispose()
-    renderer.forceContextLoss()
-    throw error
-  })
-
-  // Bare aluminum body, normalized to a fixed height so the camera
-  // distance and label math don't depend on the model's units
-  const can = gltf.scene
+  const can = model.clone()
   const metal = new THREE.MeshPhysicalMaterial({
     color: '#999999',
     metalness: 1,
@@ -162,18 +196,20 @@ export async function createCanScene({
   })
   can.traverse((child) => {
     const mesh = child as Mesh
-    if (mesh.isMesh) mesh.material = metal
+    if (!mesh.isMesh) return
+    // Mesh.clone shares its geometry. Give each renderer a separate disposal
+    // target without copying the immutable vertex and index buffers.
+    const source = mesh.geometry
+    const geometry = new THREE.BufferGeometry()
+    geometry.setIndex(source.index)
+    geometry.setAttribute('position', source.attributes.position)
+    geometry.setAttribute('normal', source.attributes.normal)
+    geometry.boundingBox = source.boundingBox
+    geometry.boundingSphere = source.boundingSphere
+    mesh.geometry = geometry
+    mesh.material = metal
   })
-  const pre = new THREE.Box3().setFromObject(can).getSize(new THREE.Vector3())
-  if (pre.y < Math.max(pre.x, pre.z)) can.rotation.x = -Math.PI / 2 // stand lying-down models up
-  can.updateMatrixWorld(true)
-  const box = new THREE.Box3().setFromObject(can)
-  const size = box.getSize(new THREE.Vector3())
-  const scale = CAN_HEIGHT / size.y
-  can.scale.setScalar(scale)
-  can.position.copy(box.getCenter(new THREE.Vector3()).negate().multiplyScalar(scale))
   scene.add(can)
-  const canRadius = (Math.max(size.x, size.z) / 2) * scale
 
   // Soft drop shadow under the can, laid flat at its base (see getShadowSprite)
   const shadowTex = new THREE.CanvasTexture(getShadowSprite())
@@ -190,11 +226,13 @@ export async function createCanScene({
   shadowMesh.position.y = -CAN_HEIGHT / 2 - 0.0005
   scene.add(shadowMesh)
 
+  const baseTex = new THREE.Texture(artwork)
+  baseTex.needsUpdate = true
+  const metalTex = mask ? new THREE.Texture(mask) : null
   baseTex.colorSpace = THREE.SRGBColorSpace
   const maxAniso = renderer.capabilities.getMaxAnisotropy()
   baseTex.anisotropy = maxAniso
-  const img = baseTex.image as { width: number; height: number }
-  const { width: w, height: h } = img
+  const { width: w, height: h } = artwork
 
   const labelMat = new THREE.MeshStandardMaterial({
     map: baseTex,
@@ -219,6 +257,7 @@ export async function createCanScene({
   labelMat.alphaMap = new THREE.CanvasTexture(alpha)
 
   if (metalTex) {
+    metalTex.needsUpdate = true
     metalTex.anisotropy = maxAniso
     labelMat.metalnessMap = metalTex
     labelMat.bumpMap = metalTex // foil sits slightly proud of the paper
@@ -281,14 +320,8 @@ export async function createCanScene({
         const mesh = child as Mesh
         if (mesh.isMesh) mesh.geometry.dispose()
       })
-      for (const tex of [
-        baseTex,
-        metalTex,
-        labelMat.alphaMap,
-        labelMat.roughnessMap,
-        envTex,
-        shadowTex,
-      ]) {
+      environment.dispose()
+      for (const tex of [baseTex, metalTex, labelMat.alphaMap, labelMat.roughnessMap, shadowTex]) {
         tex?.dispose()
       }
       metal.dispose()

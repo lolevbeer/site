@@ -374,7 +374,16 @@ const MENU_POPULATE = {
   // filename/prefix/_objectKey feed the Vercel Blob adapter's computed `url`
   // (Payload 4 stores new uploads under an `_objectKey` folder). The plugin also
   // adds them whenever `url` is selected; listed so a trimmed select keeps them.
-  media: { url: true, variants: true, filename: true, prefix: true, _objectKey: true },
+  // Original dimensions distinguish compact and legacy can sprites.
+  media: {
+    url: true,
+    width: true,
+    height: true,
+    variants: true,
+    filename: true,
+    prefix: true,
+    _objectKey: true,
+  },
   // linesLastCleaned drives the "Draft lines cleaned N days ago" line on the
   // /m draft displays (formatLinesCleanedDate in board-menu.tsx).
   locations: { slug: true, name: true, linesLastCleaned: true, updatedAt: true },
@@ -392,10 +401,21 @@ const CATALOG_MENU_POPULATE = {
   },
 } as const
 
-/**
- * Shared query body for getMenuByUrl / getMenuByUrlFresh. Throws on transient
- * failures — both callers depend on that (see getMenuByUrlFresh's JSDoc).
- */
+/** Build-time board discovery. Include other menus, not just the website selections. */
+export async function getPublishedMenuUrls(): Promise<string[]> {
+  const payload = await getPayload({ config })
+  const { docs } = await payload.find({
+    collection: 'menus',
+    overrideAccess: false,
+    where: { _status: { equals: 'published' } },
+    depth: 0,
+    pagination: false,
+    select: { url: true },
+  })
+  return docs.map((menu) => menu.url)
+}
+
+// Both callers must throw on transient failures. Only a missing menu is a 404.
 async function findMenuByUrl(url: string): Promise<PayloadMenu | null> {
   const payload = await getPayload({ config })
 
@@ -430,8 +450,8 @@ async function findMenuByUrl(url: string): Promise<PayloadMenu | null> {
 /**
  * Get menu by URL slug (e.g., 'lawrenceville-draft', 'zelienople-cans')
  * Cached until this menu's own `menu-${url}` tag or the
- * kiosk-only 'kiosk-menus' tag is invalidated. Only the cached
- * /api/menu-stream/[url] route reads this.
+ * kiosk-only 'kiosk-menus' tag is invalidated. Shared by the board's
+ * initial HTML and the cached /api/menu-stream/[url] route.
  */
 export const getMenuByUrl = async (url: string): Promise<PayloadMenu | null> => {
   try {
@@ -455,17 +475,9 @@ export const getMenuByUrl = async (url: string): Promise<PayloadMenu | null> => 
 }
 
 /**
- * Get menu by URL slug - UNCACHED version for the /m display page
- * (m/[menuUrl]), which renders per request so each display load starts from
- * the current menu. Also read by /api/menu-stream/[url]/fresh. Ordinary display
- * polls hit /api/menu-stream, which reads the cached getMenuByUrl.
- *
- * Returns null ONLY when the menu genuinely doesn't exist. A fetch failure
- * (cold start, transient DB blip) throws rather than returning null: the page
- * turns null into notFound(), and a 404 screen stays up until someone reloads
- * the TV, while a thrown error renders the segment's error boundary
- * (m/[menuUrl]/error.tsx), which reloads the display every few seconds until
- * the menu is back.
+ * Bypass both caches for /api/menu-stream/[url]/fresh on startup and push.
+ * Throwing on failure lets the TV retain its last board, unlike a genuine
+ * 404 which withdraws it.
  */
 export const getMenuByUrlFresh = async (url: string): Promise<PayloadMenu | null> => {
   try {
