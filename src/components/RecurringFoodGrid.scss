@@ -1,73 +1,102 @@
-/* Styles for the recurring food schedule grid (admin).
-   Uses Payload theme variables so light/dark both work. */
+// This global has only a UI field. Slots and skips save through their own
+// actions, so drop the idle Save strip but retain any lock or extra actions.
+.global-edit--recurring-food {
+  > .collection-edit__form
+    > .doc-controls:not(
+      :has(
+        .doc-controls__before-meta,
+        .doc-controls__meta > *,
+        a,
+        button:not(#action-save:disabled)
+      )
+    ) {
+    display: none;
+  }
+
+  .document-fields__edit {
+    padding-top: var(--spacer-2);
+  }
+}
+
+.doc-header:has(+ .global-edit--recurring-food) {
+  flex-direction: row;
+  padding-block: var(--spacer-1-5);
+
+  .doc-header__title {
+    width: auto;
+    font-size: var(--text-heading-large-font-size);
+    line-height: var(--text-heading-large-line-height);
+  }
+
+  .doc-tabs {
+    width: auto;
+
+    &::after {
+      display: none;
+    }
+  }
+}
 
 .recurring-food-grid {
   container-type: inline-size;
 
   &__toolbar,
-  &__tabs,
-  &__year-nav {
+  &__year-nav,
+  &__footer,
+  &__empty,
+  &__dates-heading,
+  &__conflicts .banner__content {
     display: flex;
     align-items: center;
-    gap: var(--spacer-2);
+    gap: var(--spacer-1) var(--spacer-2);
+    flex-wrap: wrap;
   }
 
-  &__toolbar {
+  &__toolbar,
+  &__footer {
     justify-content: space-between;
-    flex-wrap: wrap;
-    border-bottom: 1px solid var(--color-border);
   }
 
   &__tabs {
     max-width: 100%;
-    overflow-x: auto;
-  }
+    flex: 1 1 max-content;
 
-  &__year-nav {
-    padding-bottom: var(--spacer-2);
-  }
+    .tabs__tabs-wrap {
+      margin-bottom: 0;
+    }
 
-  &__year-value {
-    font-size: 1rem;
-    font-variant-numeric: tabular-nums;
-  }
-
-  &__hint {
-    margin-top: var(--spacer-2);
-    color: var(--color-text-secondary);
-  }
-
-  &__tab {
-    padding: var(--spacer-2);
-    font: inherit;
-    white-space: nowrap;
-    color: var(--color-text-secondary);
-    background: transparent;
-    border: none;
-    border-bottom: 2px solid transparent;
-    cursor: pointer;
-    transition:
-      color 0.15s ease,
-      border-bottom-color 0.15s ease;
-
-    &[aria-selected='true'] {
-      font-weight: 600;
-      color: var(--color-text);
-      border-bottom-color: var(--color-border-strong);
+    @container (width < 24rem) {
+      .tabs__tabs {
+        gap: var(--spacer-2);
+      }
     }
   }
 
-  &__table-wrap {
-    padding-block: var(--spacer-2);
+  &__year-value {
+    font-variant-numeric: tabular-nums;
+    font-size: var(--text-body-large-font-size);
+  }
 
-    // Payload portals menus to the document body. Compact only the closed
-    // picker, leaving option wrapping and menu placement to Payload.
+  &__footer,
+  &__empty,
+  &__status {
+    padding-block: var(--spacer-1);
+    color: var(--color-text-secondary);
+  }
+
+  &__table-wrap {
+    padding-block: var(--spacer-1);
+
+    // The day and occurrence headers label each cell visually. Payload also
+    // gives the combobox its full label (for example, "2nd Wednesday").
+    .field-label {
+      display: none;
+    }
+
     .rs__single-value {
       overflow: hidden;
       white-space: nowrap;
       text-overflow: ellipsis;
-      font-size: 12px;
-      letter-spacing: -0.015em;
     }
 
     .rs__value-container {
@@ -75,12 +104,11 @@
       overflow: hidden;
     }
 
-    /* Scannability: open slots read red, filled slots green (theme ramps keep
-       dark mode correct). A filled cell keeps only the clear ×; clicking the
-       cell still opens the dropdown, so its chevron is redundant name space. */
+    // Payload portals the option menu out of the table. Keep the clear
+    // control on a filled cell, but give its redundant arrow's room to the name.
     .rs__control {
       flex-wrap: nowrap;
-      padding-inline-start: var(--spacer-2);
+      padding-inline-start: var(--spacer-1-5);
       background-color: var(--color-bg-danger-tertiary);
 
       &:has(.rs__single-value) {
@@ -92,43 +120,57 @@
         }
       }
     }
+
+    // The select's search line is taller than its text. Keep that extra
+    // height on touch screens and center the controls in either size.
+    .rs__indicators {
+      top: 0;
+      bottom: 0;
+      align-items: center;
+    }
+
+    @media (pointer: fine) {
+      .rs__input-container {
+        height: var(--text-body-medium-line-height);
+      }
+    }
+
+    .rs__control--is-disabled {
+      padding-inline-end: var(--spacer-1-5);
+      color: var(--color-text);
+
+      .rs__indicators {
+        display: none;
+      }
+    }
   }
 
   &__table {
     width: 100%;
     table-layout: fixed;
     border-collapse: collapse;
-    margin-bottom: var(--spacer-2);
 
     th,
     td {
-      padding: var(--spacer-1);
+      padding: calc(var(--spacer-1) / 2);
       min-width: 0;
     }
 
     th {
       text-align: center;
-      font-weight: 600;
+      font-weight: var(--text-body-medium-bold-font-weight);
     }
 
     th:first-child {
-      width: 2.5rem;
+      width: 2rem;
     }
   }
 
   &__day--empty {
-    width: 12.5%;
+    width: 10%;
   }
 
-  // The relationship input also carries the label as its aria-label.
-  @container (width >= 32rem) {
-    &__table .field-label {
-      display: none;
-    }
-  }
-
-  // Transpose the same pickers in split panes: four or five occurrences
-  // across instead of seven weekdays. No duplicate inputs or form state.
+  // Transpose the same pickers in split panes. No duplicate inputs or state.
   @container (32rem <= width < 60rem) {
     &__table {
       display: grid;
@@ -151,143 +193,140 @@
     }
   }
 
-  // On phones keep every slot reachable without scrolling horizontally.
+  // Pair occurrences on phones. The first column in each pair carries the
+  // shared weekday labels, and a fifth occurrence gets its own full row.
   @container (width < 32rem) {
-    &__table,
-    &__table tbody {
+    &__table {
       display: block;
-    }
 
-    &__table thead {
-      display: none;
-    }
+      thead {
+        display: none;
+      }
 
-    &__table tr {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      align-items: center;
-      border-top: 1px solid var(--color-border);
-      padding-block: var(--spacer-1);
+      tbody {
+        display: grid;
+        grid-template-columns: calc(50% + 1rem) minmax(0, 1fr);
+        row-gap: var(--spacer-2);
+      }
+
+      tr {
+        display: grid;
+        grid-template-rows: subgrid;
+        grid-row: span 8;
+        row-gap: 0;
+      }
 
       th:first-child {
         width: auto;
-        text-align: left;
+      }
 
-        &::after {
-          content: ' occurrence';
+      tr:nth-child(odd) {
+        th {
+          padding-inline-start: 2rem;
+        }
+
+        td {
+          display: grid;
+          grid-template-columns: 2rem minmax(0, 1fr);
+          align-items: center;
+
+          &::before {
+            content: attr(data-day);
+            font-weight: var(--text-body-medium-bold-font-weight);
+          }
         }
       }
+
+      tr:nth-child(5) {
+        grid-column: 1 / -1;
+      }
     }
-
-    &__table .field-type {
-      gap: var(--spacer-1);
-    }
-  }
-
-  /* Text-style action (View <year>, Show 5th week). */
-  // Text links inside sentences, built on Payload's Button for its click and
-  // focus handling. Payload 4 has no unstyled button (v3's buttonStyle="none"),
-  // so undo the ghost button's box: flex layout, 24px height, padding, border,
-  // 11px font, and hover fill.
-  &__link-button.btn {
-    display: inline;
-    height: auto;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    font: inherit;
-    color: inherit;
-    background: none;
-    text-decoration: underline;
-  }
-
-  &__empty {
-    padding-block: var(--spacer-2);
-    color: var(--color-text-secondary);
-  }
-
-  &__empty-hint {
-    margin-top: 8px;
   }
 
   &__dates {
-    margin-top: var(--spacer-2);
-    padding-top: var(--spacer-2-5);
-    border-top: 1px solid var(--color-border);
+    padding-top: var(--spacer-2);
+    border-top: var(--stroke-width-small) solid var(--color-border);
+  }
+
+  &__conflicts {
+    padding-block: var(--spacer-1);
+    margin-bottom: var(--spacer-2);
   }
 
   &__dates-heading {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: var(--spacer-2);
-    margin: 0 0 var(--spacer-2);
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--color-text);
-  }
+    margin: 0 0 var(--spacer-1);
+    font-size: var(--text-body-large-font-size);
+    font-weight: var(--text-body-medium-bold-font-weight);
 
-  &__dates-hint {
-    font-weight: 400;
-    font-size: 12px;
-    color: var(--color-text-tertiary);
+    span {
+      color: var(--color-text-secondary);
+      font-size: var(--text-body-medium-font-size);
+      font-weight: var(--text-body-medium-font-weight);
+    }
   }
 
   &__dates-list {
     display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.5rem), 1fr));
+    column-gap: var(--spacer-2);
+  }
+
+  &__month {
+    summary {
+      padding-block: var(--spacer-1);
+      font-weight: var(--text-body-medium-bold-font-weight);
+      cursor: pointer;
+    }
+
+    summary::marker {
+      color: var(--color-text-secondary);
+    }
+
+    &[open] {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @container (width < 32rem) {
+    &__dates-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  &__skips {
+    color: var(--color-text-danger);
+    white-space: nowrap;
+  }
+
+  &__month-dates {
+    display: grid;
+    gap: var(--spacer-1);
+    padding-bottom: var(--spacer-2);
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-    gap: var(--spacer-1) var(--spacer-3);
-    align-items: start;
-    font-size: 13px;
-    color: var(--color-text-secondary);
-  }
-
-  // A Payload Banner (type="warning"). Banners centre their icon vertically,
-  // which strands it mid-list here, so pin it to the "Conflicts:" line.
-  &__conflicts {
-    align-items: flex-start;
-    margin-bottom: 16px;
-  }
-
-  &__conflict-list {
-    margin-top: 8px;
-    font-size: 13px;
-  }
-
-  &__conflict {
-    margin-bottom: 4px;
-  }
-
-  &__month-label {
-    padding-block: var(--spacer-2);
-    font-weight: 600;
-    cursor: pointer;
   }
 
   &__date-row {
-    display: block;
     width: 100%;
-    padding: 4px 8px;
-    margin: 2px 0;
+    min-height: var(--spacer-6);
+    padding: var(--spacer-1) var(--spacer-2);
     border: none;
-    border-radius: 4px;
+    border-radius: var(--radius-medium);
     color: inherit;
     font: inherit;
     text-align: left;
     overflow-wrap: anywhere;
-    background-color: transparent;
-    cursor: pointer;
-    transition:
-      background-color 0.15s ease,
-      opacity 0.15s ease;
+    background: transparent;
 
-    &:disabled {
-      cursor: default;
+    &:enabled {
+      cursor: pointer;
+
+      &:hover {
+        box-shadow: inset 0 0 0 1px var(--color-border-strong);
+      }
     }
 
     &--excluded {
-      background-color: var(--color-bg-danger-tertiary);
-      opacity: 0.6;
+      background: var(--color-bg-danger-tertiary);
 
       .recurring-food-grid__date-text {
         text-decoration: line-through;
@@ -295,16 +334,15 @@
     }
 
     &--individual {
-      background-color: var(--color-bg-secondary);
+      background: var(--color-bg-secondary);
+    }
+
+    &--conflict {
+      background: var(--color-bg-warning-tertiary);
     }
   }
 
   &__slot-note {
-    color: var(--color-text-tertiary);
-  }
-
-  &__status {
-    padding: 20px;
     color: var(--color-text-secondary);
   }
 }

@@ -5,6 +5,7 @@
  */
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createElement, useSyncExternalStore, type ReactNode } from 'react'
+import type { TabsProps } from '@payloadcms/ui'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const {
@@ -71,16 +72,41 @@ vi.mock('@payloadcms/ui', () => ({
     )
   },
   RelationshipInput: () => null,
+  ChevronIcon: () => null,
+  Tabs: ({ tabs, value, onChange }: TabsProps) =>
+    createElement(
+      'div',
+      { role: 'tablist' },
+      tabs.map((tab) =>
+        createElement(
+          'button',
+          {
+            key: tab.value,
+            role: 'tab',
+            'aria-selected': tab.value === value,
+            onClick: () => onChange(tab.value),
+          },
+          tab.label,
+        ),
+      ),
+    ),
   // Minimal stand-ins that keep roles/labels identical to the real components.
   Button: ({
     children,
     onClick,
     disabled,
+    'aria-label': ariaLabel,
   }: {
-    children?: unknown
+    children?: ReactNode
     onClick?: () => void
     disabled?: boolean
-  }) => createElement('button', { type: 'button', onClick, disabled }, children as ReactNode),
+    'aria-label'?: string
+  }) =>
+    createElement(
+      'button',
+      { type: 'button', onClick, disabled, 'aria-label': ariaLabel },
+      children,
+    ),
   Pill: ({ children }: { children?: unknown }) =>
     createElement('span', null, children as ReactNode),
   ShimmerEffect: () => null,
@@ -213,6 +239,44 @@ describe('RecurringFoodGrid location tabs', () => {
     expect(first.querySelector('button')?.getAttribute('aria-label')).toMatch(
       /Skip Recurring Truck on/,
     )
+  })
+
+  it('opens one conflict per date and counts skipped recurring slots separately from one-offs', async () => {
+    const year = new Date().getFullYear()
+    const first = new Date(year, 0, 1, 12)
+    first.setDate(1 + ((7 - first.getDay()) % 7))
+    getActiveLocationsMock.mockResolvedValue([{ id: 'loc', name: 'Taproom', slug: 'taproom' }])
+    getRecurringFoodDataMock.mockResolvedValue({
+      year,
+      schedules: { loc: { sunday: { first: 'truck' } } },
+      exclusions: {},
+    })
+    getFoodVendorsByIdsMock.mockResolvedValue({ truck: 'Tacos' })
+    getFoodForLocationYearMock.mockResolvedValue(
+      ['Pizza', 'Curry'].map((name) => ({
+        date: first.toISOString(),
+        id: name,
+        vendorName: name,
+        vendorId: name,
+      })),
+    )
+    setRecurringFoodExclusionMock.mockResolvedValue(undefined)
+    render(createElement(RecurringFoodGrid))
+
+    const conflict = await screen.findByRole('button', { name: /Show Jan .*Tacos.*Pizza.*Curry/ })
+    fireEvent.click(conflict)
+    const slot = screen.getByRole('button', { name: /Skip Tacos on Jan/ })
+    const month = slot.closest('details')!
+    expect(month.open).toBe(true)
+    expect(document.activeElement).toBe(slot)
+    expect(month.querySelector('summary')?.textContent).toContain('3 booked')
+
+    fireEvent.click(slot)
+    fireEvent.click(await screen.findByRole('button', { name: 'confirm-exclusion' }))
+    await waitFor(() => expect(month.querySelector('summary')?.textContent).toContain('1 skipped'))
+    expect(month.querySelector('summary')?.textContent).toContain('2 booked')
+    expect(screen.queryByRole('button', { name: /Show Jan .*conflict/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /Restore Tacos on Jan/ })).toBeTruthy()
   })
 
   it('loads an independent schedule when the selected year changes', async () => {
@@ -499,7 +563,8 @@ describe('RecurringFoodGrid location tabs', () => {
     expect(screen.queryByText('5th')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Show fifth occurrence' }))
     expect(screen.getByText('5th')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Show fifth occurrence' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Hide fifth occurrence' }))
+    expect(screen.queryByText('5th')).toBeNull()
   })
 
   it('always shows the fifth week row when it has data', async () => {

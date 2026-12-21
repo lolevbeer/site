@@ -307,11 +307,12 @@ is the system queue, separate from hiring.
   notes and contacts remain admin/event-manager-only. A dated event matching a
   series' name, location and date replaces the whole occurrence, not individual
   fields. Website listing fields are separate from staff notes.
-- **Recurring food:** The grid still saves immediately and confirms skips. Rows
-  mean nth weekday occurrences, not calendar weeks. Dates collapse by month;
-  conflicts stay visible. A failed load shows an error rather than claiming no
-  active locations. One-off bookings do not replace recurring food automatically:
-  skip the recurring date explicitly.
+- **Recurring food:** Taproom tabs count filled slots for the selected year.
+  First, second and later occurrences refer to each weekday, not calendar weeks.
+  Changes save immediately. Open a month to see its bookings and skips, or
+  select a conflict date to jump to the overlapping bookings. One-off bookings
+  do not replace recurring food automatically: confirm a skip on the recurring
+  date. Skipped dates do not count toward the month's bookings.
 - **Inboxes:** Review status sits beside the requester, organization or applicant
   name. Changing status does not send a reply or create a booking.
   On a donation request, the sidebar **Email requester** button opens
