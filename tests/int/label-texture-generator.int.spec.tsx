@@ -52,6 +52,7 @@ vi.mock('@payloadcms/ui', () => ({
     createElement('p', null, description),
   FieldLabel: ({ label }: { label: string }) => createElement('span', null, label),
   useDocumentInfo: () => ({ hasSavePermission: true }),
+  useOperation: () => 'create',
   useForm: () => ({
     dispatchFields,
     getField: (path: string) => ({ value: fieldValues[path] }),
@@ -136,7 +137,9 @@ describe('LabelTextureGenerator', () => {
     let answer!: () => void
     const uploads = stubUploads()
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
-      if (url.startsWith('/api/styles')) return { ok: true, json: async () => ({ docs: [] }) }
+      if (url.startsWith('/api/styles') || url.startsWith('/api/pricing-tiers')) {
+        return { ok: true, json: async () => ({ docs: [] }) }
+      }
       if (url.startsWith('/api/label-masters')) {
         await new Promise<void>((resolve) => (answer = resolve))
         const master = { id: 'm1', masterId: 'lolev', url: '/lolev.master' }

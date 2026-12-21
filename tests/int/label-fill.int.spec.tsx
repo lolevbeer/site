@@ -14,6 +14,7 @@ import { strToU8, zipSync } from 'fflate'
 import { createElement, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import fixture from './fixtures/amethyst-label.json'
+import { amethystTier, masterTier } from './fixtures/pricing-tiers'
 
 const setters = vi.hoisted(() => ({
   name: vi.fn(),
@@ -28,9 +29,15 @@ const setters = vi.hoisted(() => ({
 /** What the form currently holds, by field path; a blank beer by default. */
 const formValues = vi.hoisted(() => ({}) as Record<string, unknown>)
 /** What `useDocumentInfo` reports; a viewer who can save by default. */
-const docInfo = vi.hoisted(() => ({ hasSavePermission: true as boolean | undefined }))
+const docInfo = vi.hoisted(() => ({
+  hasSavePermission: true as boolean | undefined,
+  id: 'beer-a' as string | null,
+  operation: 'update' as 'create' | 'update',
+  docPermissions: { fields: {} as Record<string, true | { update?: boolean }> },
+}))
 /** The form the field sits in: Payload keeps one dispatch function per form. */
-const form = vi.hoisted(() => ({ dispatch: () => {}, modified: true }))
+const form = vi.hoisted(() => ({ dispatch: () => {}, modified: true, disabled: false }))
+const disabledFields = vi.hoisted(() => new Set<string>())
 /** Payload's toasts, which report a run that ends while the field is unmounted. */
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }))
 /** The image step's collaborators: the bundle-backed render and the shared upload step. */
@@ -50,8 +57,10 @@ vi.mock('@payloadcms/ui', () => ({
   useForm: () => ({
     dispatchFields: form.dispatch,
     getField: (path: string) => ({ value: formValues[path] }),
+    disabled: form.disabled,
   }),
   useFormModified: () => form.modified,
+  useOperation: () => docInfo.operation,
   toast,
   FieldDescription: ({ description }: { description: string }) =>
     createElement('p', null, description),
@@ -86,6 +95,7 @@ vi.mock('@payloadcms/ui', () => ({
   useField: ({ path }: { path: string }) => ({
     value: formValues[path],
     setValue: setters[path as keyof typeof setters],
+    disabled: disabledFields.has(path),
   }),
 }))
 
@@ -99,6 +109,7 @@ vi.mock(import('@/src/components/admin/generate-label-files'), async (importOrig
 }))
 
 import { LabelFill } from '@/src/components/admin/LabelFill'
+import { UpcTier } from '@/src/components/admin/UpcTier'
 
 /** Newest first, as the masters list is fetched. */
 const MASTERS = [
@@ -177,10 +188,20 @@ const bannerType = (text: RegExp) =>
 
 /** `fetch` stub answering the styles lookup with `docs`, the masters list
  *  with `masters` (none by default) and any master file with MASTER_FILE. */
-const stubStyles = (docs: Array<{ id: string; name: string }>, masters: typeof MASTERS = []) => {
+const stubStyles = (
+  docs: Array<{ id: string; name: string }>,
+  masters: typeof MASTERS = [],
+  tiers = [amethystTier, masterTier],
+) => {
   const fetchMock = vi.fn(async (url: string) => ({
     ok: true,
-    json: async () => ({ docs: url.startsWith('/api/label-masters') ? masters : docs }),
+    json: async () => {
+      if (url.startsWith('/api/pricing-tiers')) {
+        const upc = new URL(url, 'http://x').searchParams.get('where[upc][equals]')
+        return { docs: tiers.filter((tier) => tier.upc === upc) }
+      }
+      return { docs: url.startsWith('/api/label-masters') ? masters : docs }
+    },
     arrayBuffer: async () =>
       MASTER_FILE.buffer.slice(
         MASTER_FILE.byteOffset,
@@ -193,8 +214,19 @@ const stubStyles = (docs: Array<{ id: string; name: string }>, masters: typeof M
 
 beforeEach(() => {
   for (const key of Object.keys(formValues)) delete formValues[key]
-  for (const setter of Object.values(setters)) setter.mockClear()
+  for (const [path, setter] of Object.entries(setters)) {
+    setter.mockReset().mockImplementation((value: unknown) => {
+      formValues[path] = value
+    })
+  }
   docInfo.hasSavePermission = true
+  docInfo.id = 'beer-a'
+  docInfo.operation = 'update'
+  docInfo.docPermissions.fields = Object.fromEntries(
+    Object.keys(setters).map((path) => [path, true]),
+  )
+  disabledFields.clear()
+  form.disabled = false
   form.dispatch = () => {} // a new form per test
   form.modified = true // a fill changes the form
   toast.error.mockClear()
@@ -238,7 +270,10 @@ describe('LabelFill', () => {
     let finish!: () => void
     vi.stubGlobal('fetch', async (url: string) => {
       if (url.startsWith('/api/styles')) await new Promise<void>((resolve) => (finish = resolve))
-      return { ok: true, json: async () => ({ docs: [] }) }
+      return {
+        ok: true,
+        json: async () => ({ docs: url.startsWith('/api/pricing-tiers') ? [amethystTier] : [] }),
+      }
     })
     formValues.name = 'Amethyst'
     const view = pick(amethystFile())
@@ -258,17 +293,304 @@ describe('LabelFill', () => {
     expect(screen.queryByText(/already matches/)).toBeNull()
   })
 
-  it.each(['collab-left', 'collab-center'])('rejects %s art before filling any fields', async (slot) => {
-    const fetchMock = stubStyles([], MASTERS)
-    const archive = zipSync({
-      'label.json': strToU8(JSON.stringify(fixture)),
-      [`${slot}/logo.svg`]: strToU8('<svg/>'),
+  it.each(['collab-left', 'collab-center'])(
+    'rejects %s art before filling any fields',
+    async (slot) => {
+      const fetchMock = stubStyles([], MASTERS)
+      const archive = zipSync({
+        'label.json': strToU8(JSON.stringify(fixture)),
+        [`${slot}/logo.svg`]: strToU8('<svg/>'),
+      })
+      pick(label(archive))
+      expect((await screen.findByRole('alert')).textContent).toContain('Open and save this label')
+      for (const setter of Object.values(setters)) expect(setter).not.toHaveBeenCalled()
+      expect(fetchMock).not.toHaveBeenCalled()
+      expect(images.generateLabelFiles).not.toHaveBeenCalled()
+    },
+  )
+
+  it('uses edited catalog prices rather than historical defaults in the fill and its change list', async () => {
+    const tier = { ...amethystTier, draftPrice: 12.5, fourPack: 35, glass: 'teku' as const }
+    const fetchMock = stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }], [], [tier])
+    pick(amethystFile())
+
+    await waitFor(() => expect(setters.fourPack).toHaveBeenCalledWith(35))
+    expect(setters.draftPrice).toHaveBeenCalledWith(12.5)
+    expect(setters.glass).toHaveBeenCalledWith('teku')
+    expect(screen.getByText(/4-pack price/).textContent).toContain('$35')
+    const call = fetchMock.mock.calls.find(([url]) => url.startsWith('/api/pricing-tiers'))
+    expect(new URL(call![0], 'http://x').searchParams.get('where[upc][equals]')).toBe(
+      amethystTier.upc,
+    )
+    const [, options] = call as unknown as [string, RequestInit]
+    expect(options).toMatchObject({ credentials: 'include', cache: 'no-store' })
+  })
+
+  it('looks up a new custom tier using a normalized label UPC and preserves the label barcode', async () => {
+    const tier = {
+      ...amethystTier,
+      id: 'tier-new',
+      tier: 19,
+      upc: '111111111111',
+      draftPrice: 14,
+      fourPack: 41,
+      glass: 'teku' as const,
+    }
+    stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }], [], [tier])
+    pick(
+      label(
+        zipSync({
+          'label.json': strToU8(
+            JSON.stringify({
+              ...fixture,
+              values: { ...fixture.values, barcode: '1-11111 11111-1' },
+            }),
+          ),
+        }),
+      ),
+    )
+
+    await waitFor(() => expect(setters.fourPack).toHaveBeenCalledWith(41))
+    expect(setters.draftPrice).toHaveBeenCalledWith(14)
+    expect(setters.glass).toHaveBeenCalledWith('teku')
+    expect(setters.upc).toHaveBeenCalledWith('1-11111 11111-1')
+  })
+
+  it.each([false, true])(
+    'keeps protected prices with inherited barcode %s and still fills glass',
+    async (inherit) => {
+      stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }], inherit ? MASTERS : [])
+      Object.assign(formValues, {
+        draftPrice: 5,
+        fourPack: 12,
+        glass: 'pint',
+        overrideTierPricing: true,
+      })
+      pick(inherit ? labelWithoutBarcode() : amethystFile())
+
+      await waitFor(() => expect(setters.glass).toHaveBeenCalledWith('uha'))
+      expect(setters.draftPrice).not.toHaveBeenCalled()
+      expect(setters.fourPack).not.toHaveBeenCalled()
+      expect(formValues.draftPrice).toBe(5)
+      expect(formValues.fourPack).toBe(12)
+      expect(screen.getByText(/Keep custom prices is on/)).toBeTruthy()
+      expect(screen.queryByText(/Draft price:/)).toBeNull()
+      expect(screen.queryByText(/4-pack price:/)).toBeNull()
+    },
+  )
+
+  it('keeps manual field edits and newly protected prices during the catalog lookup', async () => {
+    const { promise, resolve } = Promise.withResolvers<unknown>()
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.startsWith('/api/pricing-tiers')) return promise
+      return { ok: true, json: async () => ({ docs: [] }) }
     })
-    pick(label(archive))
-    expect((await screen.findByRole('alert')).textContent).toContain('Open and save this label')
+    vi.stubGlobal('fetch', fetchMock)
+    const view = pick(amethystFile())
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([url]) => url.startsWith('/api/pricing-tiers'))).toBe(true),
+    )
+    Object.assign(formValues, {
+      name: 'My name',
+      glass: 'teku',
+      draftPrice: 5,
+      fourPack: 12,
+      overrideTierPricing: true,
+    })
+    view.rerender(createElement(LabelFill))
+    await act(async () => resolve({ ok: true, json: async () => ({ docs: [amethystTier] }) }))
+
+    expect(setters.upc).toHaveBeenCalledWith(amethystTier.upc)
+    expect(setters.name).not.toHaveBeenCalled()
+    expect(setters.glass).not.toHaveBeenCalled()
+    expect(setters.draftPrice).not.toHaveBeenCalled()
+    expect(setters.fourPack).not.toHaveBeenCalled()
+    expect(screen.getByText(/Name left unchanged because you edited/)).toBeTruthy()
+    expect(screen.getByText(/Glass left unchanged because you edited/)).toBeTruthy()
+    expect(screen.getByText(/Keep custom prices is on/)).toBeTruthy()
+    expect(screen.queryByText(/Glass:/)).toBeNull()
+  })
+
+  it('does not let the UPC note reapply a price the label fill kept as a manual edit', async () => {
+    const { promise, resolve } = Promise.withResolvers<unknown>()
+    let firstTier = true
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.startsWith('/api/pricing-tiers')) {
+        if (firstTier) {
+          firstTier = false
+          return promise
+        }
+        return { ok: true, json: async () => ({ docs: [amethystTier] }) }
+      }
+      return { ok: true, json: async () => ({ docs: [] }) }
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const editor = () =>
+      createElement('div', null, createElement(LabelFill), createElement(UpcTier, { path: 'upc' }))
+    const view = render(editor())
+    choose(view, amethystFile())
+    await waitFor(() => expect(firstTier).toBe(false))
+    formValues.draftPrice = 16
+    view.rerender(editor())
+    await act(async () => resolve({ ok: true, json: async () => ({ docs: [amethystTier] }) }))
+    await waitFor(() => expect(setters.upc).toHaveBeenCalledWith(amethystTier.upc))
+
+    view.rerender(editor())
+    await screen.findByText(/Tier 7 · Dart frogs/)
+    expect(formValues.draftPrice).toBe(16)
+    expect(setters.draftPrice).not.toHaveBeenCalled()
+    expect(setters.fourPack).toHaveBeenCalledTimes(1)
+    expect(screen.getByText(/Draft price left unchanged because you edited/)).toBeTruthy()
+  })
+
+  it('drops an older label fill when its catalog request finishes after a newer pick', async () => {
+    const { promise, resolve } = Promise.withResolvers<unknown>()
+    let tierCalls = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.startsWith('/api/pricing-tiers')) {
+          if (++tierCalls === 1) return promise
+          return { ok: true, json: async () => ({ docs: [{ ...amethystTier, fourPack: 38 }] }) }
+        }
+        return { ok: true, json: async () => ({ docs: [] }) }
+      }),
+    )
+    const view = pick(labelNamed('Alpha'))
+    await waitFor(() => expect(tierCalls).toBe(1))
+    choose(view, labelNamed('Bravo'))
+    await waitFor(() => expect(setters.fourPack).toHaveBeenCalledWith(38))
+    await act(async () => resolve({ ok: true, json: async () => ({ docs: [amethystTier] }) }))
+
+    expect(setters.name).toHaveBeenCalledTimes(1)
+    expect(setters.name).toHaveBeenCalledWith('Bravo')
+    expect(setters.fourPack).toHaveBeenCalledTimes(1)
+    expect(screen.getByText(/4-pack price/).textContent).toContain('$38')
+  })
+
+  it('keeps an individually edited price while applying other tier values', async () => {
+    const { promise, resolve } = Promise.withResolvers<unknown>()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.startsWith('/api/pricing-tiers')) return promise
+        return { ok: true, json: async () => ({ docs: [] }) }
+      }),
+    )
+    const view = pick(amethystFile())
+    await act(async () => {
+      await Promise.resolve()
+    })
+    formValues.draftPrice = 16
+    view.rerender(createElement(LabelFill))
+    await act(async () => resolve({ ok: true, json: async () => ({ docs: [amethystTier] }) }))
+
+    await waitFor(() => expect(setters.fourPack).toHaveBeenCalledWith(27))
+    expect(setters.draftPrice).not.toHaveBeenCalled()
+    expect(setters.glass).toHaveBeenCalledWith('uha')
+    expect(screen.getByText(/Draft price left unchanged because you edited/)).toBeTruthy()
+    expect(screen.queryByText(/Draft price:/)).toBeNull()
+  })
+
+  it('keeps prices and glass on a catalog failure while filling the remaining label details', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.startsWith('/api/pricing-tiers')) return { ok: false, status: 503 }
+        return { ok: true, json: async () => ({ docs: [] }) }
+      }),
+    )
+    Object.assign(formValues, { draftPrice: 5, fourPack: 12, glass: 'pint' })
+    pick(amethystFile())
+
+    await waitFor(() => expect(setters.name).toHaveBeenCalledWith('Amethyst'))
+    expect(setters.upc).toHaveBeenCalledWith(amethystTier.upc)
+    expect(setters.draftPrice).not.toHaveBeenCalled()
+    expect(setters.fourPack).not.toHaveBeenCalled()
+    expect(setters.glass).not.toHaveBeenCalled()
+    expect(screen.getByText(/Couldn't look up the price tier/)).toBeTruthy()
+    expect(screen.queryByText(/matches no price tier/)).toBeNull()
+  })
+
+  it('reports an unmatched UPC separately from a failed catalog lookup', async () => {
+    stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }], [], [])
+    pick(amethystFile())
+
+    await waitFor(() => expect(setters.name).toHaveBeenCalledWith('Amethyst'))
+    expect(setters.draftPrice).not.toHaveBeenCalled()
+    expect(setters.fourPack).not.toHaveBeenCalled()
+    expect(setters.glass).not.toHaveBeenCalled()
+    expect(screen.getByText(/matches no price tier/)).toBeTruthy()
+    expect(screen.queryByText(/Couldn't look up the price tier/)).toBeNull()
+  })
+
+  it('keeps dependent fields when the UPC control is not editable', async () => {
+    stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }])
+    disabledFields.add('upc')
+    formValues.upc = '111111111111'
+    pick(amethystFile())
+
+    await waitFor(() => expect(setters.name).toHaveBeenCalledWith('Amethyst'))
+    expect(setters.upc).not.toHaveBeenCalled()
+    expect(setters.draftPrice).not.toHaveBeenCalled()
+    expect(setters.fourPack).not.toHaveBeenCalled()
+    expect(setters.glass).not.toHaveBeenCalled()
+    expect(screen.getByText(/UPC left unchanged because its control is read-only/)).toBeTruthy()
+  })
+
+  it('respects target control access while partially filling the label', async () => {
+    stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }])
+    disabledFields.add('draftPrice')
+    docInfo.docPermissions.fields.fourPack = { update: false }
+    pick(amethystFile())
+
+    await waitFor(() => expect(setters.glass).toHaveBeenCalledWith('uha'))
+    expect(setters.draftPrice).not.toHaveBeenCalled()
+    expect(setters.fourPack).not.toHaveBeenCalled()
+    expect(
+      screen.getByText(/Draft price left unchanged because its control is read-only/),
+    ).toBeTruthy()
+    expect(
+      screen.getByText(/4-pack price left unchanged because its control is read-only/),
+    ).toBeTruthy()
+  })
+
+  it('drops a fill if save permission is revoked while the catalog lookup is pending', async () => {
+    const { promise, resolve } = Promise.withResolvers<unknown>()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.startsWith('/api/pricing-tiers')) return promise
+        return { ok: true, json: async () => ({ docs: [] }) }
+      }),
+    )
+    const view = pick(amethystFile())
+    await act(async () => {
+      await Promise.resolve()
+    })
+    docInfo.hasSavePermission = false
+    view.rerender(createElement(LabelFill))
+    await act(async () => resolve({ ok: true, json: async () => ({ docs: [amethystTier] }) }))
+
     for (const setter of Object.values(setters)) expect(setter).not.toHaveBeenCalled()
-    expect(fetchMock).not.toHaveBeenCalled()
-    expect(images.generateLabelFiles).not.toHaveBeenCalled()
+    expect(view.container.innerHTML).toBe('')
+  })
+
+  it('fills a new beer before it has a document ID', async () => {
+    stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }])
+    docInfo.id = null
+    docInfo.operation = 'create'
+    const view = render(createElement(LabelFill))
+    choose(view, amethystFile())
+    await waitFor(() => expect(setters.fourPack).toHaveBeenCalledWith(27))
+    expect(setters.name).toHaveBeenCalledWith('Amethyst')
+    expect(setters.draftPrice).toHaveBeenCalledWith(9)
+  })
+
+  it('does not offer label filling in native bulk edit', () => {
+    docInfo.id = null
+    const view = render(createElement(LabelFill))
+    expect(view.container.innerHTML).toBe('')
   })
 
   it('shows what a changed field was before', async () => {
@@ -349,6 +671,8 @@ describe('LabelFill', () => {
       vi.fn(async (url: string) => {
         if (url.startsWith('/api/label-masters'))
           return { ok: true, json: async () => ({ docs: [] }) }
+        if (url.startsWith('/api/pricing-tiers'))
+          return { ok: true, json: async () => ({ docs: [amethystTier] }) }
         // The first pick's styles lookup stays pending until released; the second answers at once.
         if (++calls === 1) await new Promise<void>((resolve) => (finishA = resolve))
         return styles
@@ -627,6 +951,31 @@ describe('LabelFill', () => {
 
       await waitFor(() => expect(setters.name).toHaveBeenCalledWith('Amethyst'))
       expect(screen.getByText('The label has no UPC')).toBeTruthy()
+    })
+
+    it('does not apply generated images after the editor loses save permission', async () => {
+      const { promise, resolve } = Promise.withResolvers<void>()
+      let superseded!: () => boolean
+      images.generateLabelFiles.mockImplementation(
+        async (make: () => Promise<unknown>, options: { superseded: () => boolean }) => {
+          await make()
+          superseded = options.superseded
+          await promise
+          return !superseded()
+        },
+      )
+      stubStyles([{ id: 'style-uha', name: 'Ultra Hopped Ale' }], MASTERS)
+      const view = pick(amethystFile())
+      await waitFor(() => expect(superseded).toBeTypeOf('function'))
+      docInfo.hasSavePermission = false
+      view.rerender(createElement(LabelFill))
+      expect(superseded()).toBe(true)
+      await act(async () => resolve())
+      docInfo.hasSavePermission = true
+      view.rerender(createElement(LabelFill))
+
+      expect(screen.queryByText(/rendered with master/)).toBeNull()
+      expect(screen.getByRole('button', { name: 'Render images' })).toBeTruthy()
     })
 
     it('says to wait while the images render, and to save once they have', async () => {

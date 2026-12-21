@@ -2,6 +2,8 @@
 
 Date: 2026-12-12 · Branch: `feat/beer-from-label`
 
+> The fixed tier table below has since moved to [Pricing Tiers](../../../README.md#admin-editing).
+
 ## Why
 
 Every beer's can label is made in Label Lab (`~/Repos/art-files`), which saves a

@@ -1,5 +1,7 @@
 # Fill a beer from its Label Lab file — Implementation Plan
 
+> The fixed tier table below has since moved to [Pricing Tiers](../../../README.md#admin-editing).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** On the beer edit screen, picking a `.label` file fills the unsaved form (name, ABV, style, hops, UPC, draft price, 4-pack price, glassware) and lists what changed; the UPC field shows its tier.

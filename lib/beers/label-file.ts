@@ -8,7 +8,7 @@
  */
 import { strFromU8, unzipSync } from 'fflate'
 import { capitalizeName, formatPrice } from '@/lib/utils/formatters'
-import { tierForUpc, type Glass } from './tiers'
+import type { Glass, Tier } from './tiers'
 
 export interface LabelValues {
   /** As typed when mixed case; in Title Case when typed all caps or all lowercase. */
@@ -270,13 +270,17 @@ export function readLabelFile(bytes: Uint8Array, masterUpc?: string): LabelValue
  * The form fields a fill from `label` would change on a beer whose current
  * values are `current`. Equal values are skipped. `style` is the style the
  * label's style line names (null when none does, 'lookup-failed' when the
- * lookup itself could not run). Says the beer already matches
- * only when the label gave a value and nothing it gave was left unapplied.
+ * lookup itself could not run). `tier` is the editor's live catalog lookup,
+ * not a baked-in price table. Protected prices stay put; glass still follows
+ * the matched UPC. Says the beer already matches only when the label gave a
+ * value and nothing it gave was left unapplied.
  */
 export function planLabelFill(
   label: LabelValues,
   current: Partial<Record<FillPath, unknown>>,
   style: { id: string; name: string } | null | 'lookup-failed',
+  tier: Tier | null | 'lookup-failed',
+  overrideTierPricing = false,
 ): { changes: FieldChange[]; notes: string[] } {
   const changes: FieldChange[] = []
   const notes = [...label.notes]
@@ -323,15 +327,23 @@ export function planLabelFill(
   plan('upc', 'UPC', label.upc)
 
   if (label.upc) {
-    const tier = tierForUpc(label.upc)
-    if (tier) {
-      const money = (v: string | number) => formatPrice(Number(v))
-      plan('draftPrice', 'Draft price', tier.draftPrice, money)
-      plan('fourPack', '4-pack price', tier.fourPack, money)
+    if (tier && tier !== 'lookup-failed') {
+      if (overrideTierPricing) {
+        skipped = true
+        notes.push('Keep custom prices is on, so draft and 4-pack prices were not changed')
+      } else {
+        const money = (v: string | number) => formatPrice(Number(v))
+        plan('draftPrice', 'Draft price', tier.draftPrice, money)
+        plan('fourPack', '4-pack price', tier.fourPack, money)
+      }
       plan('glass', 'Glass', tier.glass, (v) => GLASS_LABELS[v as Glass] ?? String(v))
     } else {
       skipped = true
-      notes.push(`UPC ${label.upc} matches no price tier, so prices and glassware were not changed`)
+      notes.push(
+        tier === 'lookup-failed'
+          ? `Couldn't look up the price tier for UPC ${label.upc}, so prices and glassware were not changed`
+          : `UPC ${label.upc} matches no price tier, so prices and glassware were not changed`,
+      )
     }
   }
 

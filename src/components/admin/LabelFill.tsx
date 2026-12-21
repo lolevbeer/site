@@ -5,8 +5,9 @@
  * The editor picks a Label Lab `.label` file; the field reads it (see
  * lib/beers/label-file), sets the beer form's name, ABV, style, hops, UPC and
  * the UPC's tier prices and glass, and lists what changed and what it could not
- * use. The style is matched by name through the REST API, as the signed-in editor;
- * if that lookup fails the rest still fills and the style is left alone. A
+ * use. Styles and UPC tiers are matched through Payload's REST API as the
+ * signed-in editor. Failed lookups leave their fields alone and still fill
+ * the rest; Keep custom prices protects both prices, not glassware. A
  * label that stores no barcode prints its master's, so its UPC is read from
  * that master when it is uploaded.
  *
@@ -35,7 +36,7 @@
  * Another beer's form, or a new one, starts clean. Renders nothing for a viewer who cannot
  * save the beer.
  */
-import { useCallback, useSyncExternalStore } from 'react'
+import { useCallback, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 import {
   Banner,
   Button,
@@ -46,6 +47,7 @@ import {
   useField,
   useForm,
   useFormModified,
+  useOperation,
 } from '@payloadcms/ui'
 import {
   defaultMaster,
@@ -60,6 +62,12 @@ import type { LabelMaster } from '@/src/payload-types'
 import { reserveLabelRun, useGenerateLabelFiles } from './generate-label-files'
 import { labelMasterIdOf, renderLabelTextures } from './label-plate-textures'
 import { LabelFilePicker } from './LabelFilePicker'
+import {
+  canEditBeerField,
+  findPricingTier,
+  invalidateTierAutofill,
+  markLabelUpc,
+} from './pricing-tier-lookup'
 
 type Style = { id: string; name: string }
 type Master = Pick<LabelMaster, 'id' | 'name' | 'masterId' | 'url'>
@@ -156,7 +164,9 @@ async function fetchMasters(): Promise<Master[]> {
 
 /** A master's `.master` file bytes, from Payload's access-checked file URL. */
 async function fetchMasterFile(master: Master): Promise<Uint8Array> {
-  const res = master.url ? await fetch(master.url, { credentials: 'include', cache: 'no-store' }) : null
+  const res = master.url
+    ? await fetch(master.url, { credentials: 'include', cache: 'no-store' })
+    : null
   if (!res?.ok) throw new Error(`Couldn't load the master ${masterName(master)}`)
   return new Uint8Array(await res.arrayBuffer())
 }
@@ -194,8 +204,8 @@ async function renderOn(bytes: Uint8Array, master: Master, file?: Promise<Uint8A
   }
 }
 
-export function LabelFill() {
-  const { hasSavePermission } = useDocumentInfo()
+export function LabelFill({ readOnly = false }: { readOnly?: boolean }) {
+  const { hasSavePermission, id, docPermissions } = useDocumentInfo()
   const fields = {
     name: useField<string>({ path: 'name' }),
     abv: useField<number>({ path: 'abv' }),
@@ -206,9 +216,18 @@ export function LabelFill() {
     fourPack: useField<number>({ path: 'fourPack' }),
     glass: useField<string>({ path: 'glass' }),
   } satisfies Record<FillPath, unknown>
+  const override = useField<boolean>({ path: 'overrideTierPricing' })
   const generateLabelFiles = useGenerateLabelFiles()
   // The form this field sits in. Runs keep the one they started in.
-  const { dispatchFields: form, getField } = useForm()
+  const { dispatchFields: form, getField, disabled } = useForm()
+  const operation = useOperation()
+  const bulkEdit = id === null && operation === 'update'
+  const locked = Boolean(readOnly || disabled || hasSavePermission === false || bulkEdit)
+  const editor = { form, locked, fields, docPermissions, id, override: override.value }
+  const latest = useRef(editor)
+  useLayoutEffect(() => {
+    latest.current = editor
+  })
   const subscribeToForm = useCallback((listener: () => void) => subscribe(form, listener), [form])
   const state = useSyncExternalStore(
     subscribeToForm,
@@ -218,7 +237,7 @@ export function LabelFill() {
   // False once the beer is saved, when the fill is no longer waiting on a Save.
   const modified = useFormModified()
   const set = (part: Partial<FillState>) => update(form, part)
-  const isLatest = (pick: number) => stateOf(form).pick === pick
+  const isLatest = (pick: number) => latest.current.form === form && stateOf(form).pick === pick
   /** Claims the next pick number, superseding whatever is still running. */
   const nextPick = (reset: Partial<FillState> = {}) => {
     const pick = stateOf(form).pick + 1
@@ -234,7 +253,7 @@ export function LabelFill() {
     superseded = reserveLabelRun(form),
     masterFile?: Promise<Uint8Array>,
   ) => {
-    const current = () => isLatest(pick) && !superseded()
+    const current = () => isLatest(pick) && !superseded() && !latest.current.locked
     // With this form's field off screen (another tab, or the form is gone),
     // a toast says how the run ended.
     const away = () => !listeners.get(form)?.size
@@ -249,7 +268,7 @@ export function LabelFill() {
         onProgress: (progress) => current() && set({ progress }),
         // Never: the run goes on, and applies, after the tab is left.
         tabLeft: () => false,
-        superseded,
+        superseded: () => !current(),
       })
       if (!applied || !current()) return
       set({ renderedWith: masterName(master) })
@@ -261,7 +280,7 @@ export function LabelFill() {
       set({ imageError: messageOf(err) })
       if (away()) toast.error(`The label images weren't rendered: ${messageOf(err)}`)
     } finally {
-      if (isLatest(pick)) set({ progress: null, started: !superseded() })
+      if (isLatest(pick)) set({ progress: null, started: !superseded() && !latest.current.locked })
     }
   }
 
@@ -278,7 +297,7 @@ export function LabelFill() {
       const { masters, named, master, matched, file } = await lookup
       if (!isLatest(pick)) return
       set({ masters, labelMasterId: named, chosen: master?.id ?? null })
-      if (superseded() || !matched) {
+      if (superseded() || latest.current.locked || !matched) {
         set({ progress: null })
         return
       }
@@ -289,6 +308,11 @@ export function LabelFill() {
   }
 
   const onPick = async (file: File) => {
+    if (latest.current.locked) return
+    const before = Object.fromEntries(
+      Object.keys(fields).map((path) => [path, getField(path)?.value]),
+    )
+    invalidateTierAutofill(form)
     const pick = nextPick({ ...EMPTY, fileName: file.name })
     const superseded = reserveLabelRun(form)
     try {
@@ -297,32 +321,81 @@ export function LabelFill() {
       // Only an omitted barcode needs the master before filling. A lookup error
       // belongs to the image step; it must not prevent the other fields filling.
       const lookup = label.inheritsBarcode ? loadMasters(bytes, true) : undefined
-      const [style, upc] = await Promise.all([
+      const [style, upc, labelTier] = await Promise.all([
         label.style ? findStyle(label.style) : null,
-        lookup?.then(async ({ file }) => file && readMasterFile(await file).upc).catch(() => undefined),
+        lookup
+          ?.then(async ({ file }) => file && readMasterFile(await file).upc)
+          .catch(() => undefined),
+        findPricingTier(label.upc),
       ])
       if (upc) label = readLabelFile(bytes, upc)
-      if (!isLatest(pick)) return
-      // The pick's render holds the original values. The editor can keep typing
-      // (even on another tab) while style and master requests are in flight.
+      if (!isLatest(pick) || latest.current.locked) return
+      const tier = upc ? await findPricingTier(upc) : labelTier
+      if (!isLatest(pick) || latest.current.locked) return
+      // Read again after every lookup: editors may keep typing or toggle
+      // Keep custom prices while a request is in flight.
       const current = Object.fromEntries(
         Object.keys(fields).map((path) => [path, getField(path)?.value]),
       )
-      const result = planLabelFill(label, current, style)
-      const changedUpc = current.upc !== fields.upc.value && current.upc !== label.upc
+      const result = planLabelFill(
+        label,
+        current,
+        style,
+        tier,
+        getField('overrideTierPricing')?.value === true || latest.current.override,
+      )
+      const changedUpc = current.upc !== before.upc && current.upc !== label.upc
+      const canWriteUpc = canEditBeerField(
+        latest.current.docPermissions,
+        'upc',
+        Boolean(latest.current.id),
+      )
+      const upcField = getField('upc')
+      const blockedUpc =
+        label.upc !== undefined &&
+        current.upc !== label.upc &&
+        (latest.current.fields.upc.disabled ||
+          !canWriteUpc ||
+          !upcField ||
+          upcField.passesCondition === false)
+      if (changedUpc) {
+        result.notes.push(
+          'You edited the UPC during the fill, so the UPC, prices and glassware were kept',
+        )
+      } else if (blockedUpc) {
+        result.notes.push(
+          'UPC left unchanged because its control is read-only; prices and glassware were kept',
+        )
+      }
       result.changes = result.changes.filter(({ path, label }) => {
-        if (changedUpc && (path === 'draftPrice' || path === 'fourPack' || path === 'glass')) {
+        if ((changedUpc || blockedUpc) && ['upc', 'draftPrice', 'fourPack', 'glass'].includes(path))
+          return false
+        const canWrite = canEditBeerField(
+          latest.current.docPermissions,
+          path,
+          Boolean(latest.current.id),
+        )
+        const field = getField(path)
+        if (
+          latest.current.fields[path].disabled ||
+          !canWrite ||
+          !field ||
+          field.passesCondition === false
+        ) {
+          result.notes.push(`${label} left unchanged because its control is read-only`)
           return false
         }
-        if (current[path] === fields[path].value) return true
-        result.notes.push(
-          path === 'upc'
-            ? 'You edited the UPC during the fill, so the UPC, prices and glassware were kept'
-            : `${label} left unchanged because you edited it during the fill`,
-        )
+        if (current[path] === before[path]) return true
+        result.notes.push(`${label} left unchanged because you edited it during the fill`)
         return false
       })
-      for (const change of result.changes) fields[change.path].setValue(change.value as never)
+      if (result.notes.length > 1) {
+        result.notes = result.notes.filter((note) => note !== 'The beer already matches this label')
+      }
+      for (const change of result.changes) {
+        if (change.path === 'upc') markLabelUpc(form, String(change.value))
+        latest.current.fields[change.path].setValue(change.value)
+      }
       set({ result, bytes })
       // Not awaited: the image step reports in the field on its own.
       void renderFromLabel(pick, bytes, superseded, lookup ?? loadMasters(bytes, false))
@@ -332,6 +405,7 @@ export function LabelFill() {
   }
 
   const onChooseMaster = (option: unknown) => {
+    if (latest.current.locked) return
     const value = (Array.isArray(option) ? option[0] : option) as { value?: unknown } | null
     const master = state.masters?.find((m) => m.id === value?.value)
     if (!master || !state.bytes) return
@@ -346,11 +420,12 @@ export function LabelFill() {
   }
 
   const onRender = () => {
+    if (latest.current.locked) return
     const master = state.masters?.find((m) => m.id === state.chosen)
     if (master && state.bytes) void renderImages(nextPick(), state.bytes, master)
   }
 
-  if (hasSavePermission === false) return null
+  if (locked) return null
 
   const { result, masters, labelMasterId, progress } = state
   const chosenMaster = masters?.find((m) => m.id === state.chosen)

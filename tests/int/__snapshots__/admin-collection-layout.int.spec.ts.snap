@@ -130,6 +130,13 @@ exports[`persistent field contracts > beers retains its stored paths and validat
     "required": true,
     "type": "text",
   },
+  "overrideTierPricing": {
+    "access": [
+      "read",
+    ],
+    "defaultValue": false,
+    "type": "checkbox",
+  },
   "positiveReviews": {
     "access": [
       "read",
