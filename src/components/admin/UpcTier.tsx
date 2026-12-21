@@ -3,7 +3,14 @@
 /** Names the current UPC's tier. Only an editor changing the UPC applies its
  * prices and glass; loading a beer or remounting its tab never does. */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useDocumentInfo, useField, useForm, useFormModified, useOperation } from '@payloadcms/ui'
+import {
+  useAuth,
+  useDocumentInfo,
+  useField,
+  useForm,
+  useFormModified,
+  useOperation,
+} from '@payloadcms/ui'
 import { tierLabel } from '@/lib/beers/tiers'
 import { formatPrice } from '@/lib/utils/formatters'
 import {
@@ -28,11 +35,18 @@ export function UpcTier({ path, readOnly }: Props) {
   const override = useField<boolean>({ path: 'overrideTierPricing' })
   const { dispatchFields: form, getField, disabled, initializing } = useForm()
   const { hasSavePermission, id, docPermissions } = useDocumentInfo()
+  // Bartenders can open beers without access to the pricing catalog.
+  const canReadTiers = Boolean(useAuth().permissions?.collections?.['pricing-tiers']?.read)
   const modified = useFormModified()
   const operation = useOperation()
   const bulkEdit = id === null && operation === 'update'
   const locked = Boolean(
-    readOnly || upc.disabled || disabled || hasSavePermission === false || bulkEdit,
+    !canReadTiers ||
+    readOnly ||
+    upc.disabled ||
+    disabled ||
+    hasSavePermission === false ||
+    bulkEdit,
   )
   const fields = { draftPrice, fourPack, glass }
   const current = {
@@ -73,7 +87,7 @@ export function UpcTier({ path, readOnly }: Props) {
       !state.fieldInitializing &&
       state.modified
     const value = upc.value
-    if (!value?.trim()) return
+    if (!canReadTiers || !value?.trim()) return
 
     const before = Object.fromEntries(TARGETS.map((target) => [target, getField(target)?.value]))
     const revision = tierLookupRevision(form)
@@ -115,9 +129,9 @@ export function UpcTier({ path, readOnly }: Props) {
     return () => {
       visible = false
     }
-  }, [form, path, upc.value])
+  }, [canReadTiers, form, path, upc.value])
 
-  if (!upc.value?.trim()) return null
+  if (!canReadTiers || !upc.value?.trim()) return null
   let message = 'Looking up price tier…'
   if (result?.upc === upc.value) {
     const { tier } = result

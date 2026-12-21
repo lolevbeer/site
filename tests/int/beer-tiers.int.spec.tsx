@@ -14,6 +14,7 @@ const editor = vi.hoisted(() => ({
   disabledFields: new Set<string>(),
   missingFields: new Set<string>(),
   modified: false,
+  canReadTiers: true,
   operation: 'update' as 'create' | 'update',
   initializing: false,
   disabled: false,
@@ -27,6 +28,9 @@ const editor = vi.hoisted(() => ({
 }))
 
 vi.mock('@payloadcms/ui', () => ({
+  useAuth: () => ({
+    permissions: { collections: { 'pricing-tiers': editor.canReadTiers ? { read: true } : {} } },
+  }),
   useField: ({ path }: { path: string }) => ({
     value: editor.values[path],
     setValue: editor.setters[path],
@@ -78,6 +82,7 @@ beforeEach(() => {
   editor.disabledFields.clear()
   editor.missingFields.clear()
   editor.modified = false
+  editor.canReadTiers = true
   editor.operation = 'update'
   editor.initializing = false
   editor.disabled = false
@@ -109,6 +114,16 @@ describe('tier presentation', () => {
 })
 
 describe('UpcTier', () => {
+  it('does not request or display private tiers for beer readers without catalog access', () => {
+    const fetchMock = respond()
+    editor.canReadTiers = false
+    editor.doc.hasSavePermission = false
+    editor.values.upc = amethystTier.upc
+    render(<UpcTier path="upc" />)
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
   it('shows live prices without changing a saved beer or an already-modified remounted tab', async () => {
     respond({ ...amethystTier, draftPrice: 12, fourPack: 31 })
     editor.values.upc = amethystTier.upc

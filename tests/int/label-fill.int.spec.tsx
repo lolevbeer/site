@@ -53,6 +53,7 @@ vi.mock('@payloadcms/ui', () => ({
   Button: ({ children, onClick }: { children: ReactNode; onClick?: () => void }) =>
     createElement('button', { onClick, type: 'button' }, children),
   Dropzone: ({ children }: { children: ReactNode }) => createElement('div', null, children),
+  useAuth: () => ({ permissions: { collections: { 'pricing-tiers': { read: true } } } }),
   useDocumentInfo: () => docInfo,
   useForm: () => ({
     dispatchFields: form.dispatch,
