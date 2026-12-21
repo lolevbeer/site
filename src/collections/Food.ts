@@ -57,6 +57,7 @@ export const Food: CollectionConfig = {
     },
     {
       type: 'row',
+      admin: { className: 'booking-setup' },
       fields: [
         {
           name: 'vendor',
@@ -70,11 +71,6 @@ export const Food: CollectionConfig = {
           label: 'Vendor',
         },
         locationField,
-      ],
-    },
-    {
-      type: 'row',
-      fields: [
         {
           name: 'date',
           type: 'date',

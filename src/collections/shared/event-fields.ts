@@ -2,7 +2,7 @@
  * Shared event fields keep public listing content (name, summary, link, tags, image)
  * separate from access-controlled staff notes and booking contacts.
  */
-import type { Field, RowField, SelectField } from 'payload'
+import type { Field, SelectField } from 'payload'
 import {
   authenticatedFieldAccess,
   EVENT_MANAGER_ROLES,
@@ -12,7 +12,7 @@ import {
 
 export const visibilityField: SelectField = {
   name: 'visibility',
-  label: 'Event visibility',
+  label: 'Visibility',
   type: 'select',
   required: true,
   defaultValue: 'public',
@@ -21,9 +21,7 @@ export const visibilityField: SelectField = {
     { label: 'Private', value: 'private' },
   ],
   index: true,
-  admin: {
-    description: 'Private events stay in staff scheduling, off the website.',
-  },
+  admin: { isClearable: false },
 }
 
 export const organizerField: Field = {
@@ -35,24 +33,20 @@ export const organizerField: Field = {
 }
 
 /** Keep the two short time inputs together, including on phones. */
-export const timeRowField: RowField = {
-  type: 'row',
-  admin: { className: 'compact-pair' },
-  fields: [
-    {
-      name: 'startTime',
-      label: 'Start time',
-      type: 'date',
-      admin: { date: { pickerAppearance: 'timeOnly', displayFormat: 'h:mm a' } },
-    },
-    {
-      name: 'endTime',
-      label: 'End time',
-      type: 'date',
-      admin: { date: { pickerAppearance: 'timeOnly', displayFormat: 'h:mm a' } },
-    },
-  ],
-}
+export const eventTimes: Field[] = [
+  {
+    name: 'startTime',
+    label: 'Start time',
+    type: 'date',
+    admin: { date: { pickerAppearance: 'timeOnly', displayFormat: 'h:mm a' } },
+  },
+  {
+    name: 'endTime',
+    label: 'End time',
+    type: 'date',
+    admin: { date: { pickerAppearance: 'timeOnly', displayFormat: 'h:mm a' } },
+  },
+]
 
 export const locationField: Field = {
   name: 'location',
@@ -64,9 +58,6 @@ export const locationField: Field = {
   index: true,
 }
 
-/** Keep visibility beside event setup instead of in the save sidebar. */
-export const nameRowField: Field = { type: 'row', fields: [organizerField, visibilityField] }
-
 /** Event tag choices; values are icon names, labels are what staff see. */
 export const eventTagOptions = [
   { label: 'Music', value: 'music' },
@@ -77,7 +68,7 @@ export const eventTagOptions = [
   { label: 'Karaoke', value: 'mic-vocal' },
 ] as const
 
-export const summaryField: Field = {
+const summaryField: Field = {
   name: 'summary',
   label: 'Public summary',
   type: 'textarea',
@@ -90,7 +81,7 @@ export const summaryField: Field = {
   },
 }
 
-export const websiteListing: Field = {
+const websiteListing: Field = {
   type: 'collapsible',
   label: 'Website listing',
   admin: { initCollapsed: true },
@@ -128,7 +119,7 @@ export const websiteListing: Field = {
   ],
 }
 
-export const staffNotesField: Field = {
+const staffNotesField: Field = {
   name: 'description',
   label: 'Staff notes',
   type: 'textarea',
@@ -139,7 +130,7 @@ export const staffNotesField: Field = {
   },
 }
 
-export const bookingDetails: Field = {
+const bookingDetails: Field = {
   type: 'collapsible',
   label: 'Booking & contact',
   admin: {
@@ -197,8 +188,11 @@ export const bookingDetails: Field = {
 }
 
 export const eventDetailFields: Field[] = [
-  summaryField,
+  {
+    type: 'row',
+    admin: { className: 'event-notes' },
+    fields: [summaryField, staffNotesField],
+  },
   websiteListing,
-  staffNotesField,
   bookingDetails,
 ]

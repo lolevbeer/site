@@ -1,4 +1,7 @@
 @import '../../components/RecurringFoodGrid.scss';
+@import '../../components/admin/AccountAndHistory.scss';
+@import '../../components/admin/ListActions.scss';
+@import '../../components/admin/PickerDrawers.scss';
 
 // Payload uses the same width for the sidebar and the page grid. Keep the
 // full-screen menu at its own breakpoint, including in narrow preview panes.
@@ -160,7 +163,8 @@
 
 // Payload renders full-page lists as <main> and relationship drawers as <div>.
 // Keep the native table, grid, sort controls and keyboard navigation in both.
-main.collection-list {
+main.collection-list,
+.list-drawer .collection-list {
   --list-row-height: var(--spacer-5);
   margin-block: 0;
 
@@ -206,6 +210,7 @@ main.collection-list {
   .list-controls__left {
     flex: 1 1 auto;
     align-items: center;
+    min-width: 0;
   }
 
   .list-controls__spacer {
@@ -339,6 +344,60 @@ main.collection-list--recurring-events .table {
   display: none;
 }
 
+.job-summary {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--spacer-2);
+  margin-bottom: var(--spacer-2-5);
+  overflow-wrap: anywhere;
+}
+
+// Keep title and document tabs on one line when they fit. Payload measures
+// the sticky save bar itself for live preview and the scrolling sidebar.
+.doc-header {
+  padding-block: var(--spacer-1-5);
+  gap: var(--spacer-1-5);
+  flex-direction: row;
+
+  .doc-header__title {
+    flex: 1 1 12rem;
+    min-width: 0;
+    min-height: var(--text-heading-large-line-height);
+    font-size: var(--text-heading-large-font-size);
+    line-height: var(--text-heading-large-line-height);
+    letter-spacing: var(--text-heading-large-letter-spacing);
+  }
+
+  .doc-tabs {
+    width: auto;
+    max-width: 100%;
+  }
+
+  .doc-tabs__tabs {
+    padding-block: 0;
+  }
+}
+
+.doc-controls:not(.doc-controls--drawerHeaderActions) {
+  padding-block: var(--spacer-1-5);
+  gap: var(--spacer-1);
+
+  .doc-controls__controls,
+  .doc-controls__controls-wrapper {
+    gap: var(--spacer-1);
+  }
+}
+
+.document-fields__edit,
+.document-fields__sidebar-fields {
+  padding-top: var(--spacer-2-5);
+}
+
+.document-fields__fields > .tabs-field:not(:first-child) {
+  margin-top: 0;
+}
+
 // Tighten the space between fields, not the controls themselves. Leave
 // nested rows alone: Payload resets their field margin to zero.
 .collection-edit {
@@ -355,7 +414,9 @@ main.collection-list--recurring-events .table {
       .inline-checkbox,
       .menu-identity,
       .series-setup,
-      .series-notes,
+      .dated-event-setup,
+      .booking-setup,
+      .event-notes,
       .beer-pair,
       .beer-traits,
       .beer-prices
@@ -439,30 +500,48 @@ main.collection-list--recurring-events .table {
   }
 }
 
-.collection-edit--recurring-events {
+:is(.collection-edit--events, .collection-edit--recurring-events, .collection-edit--food) {
   .document-fields__fields {
     --spacing-field: var(--spacer-2-5);
   }
 
+  :is(.dated-event-setup, .booking-setup, .series-setup, .event-notes) > .row__fields > * {
+    min-width: 0;
+  }
+
+  .event-notes > .row__fields > :only-child {
+    grid-column: 1 / -1;
+  }
+
+  @container (width < 32rem) {
+    :is(.booking-setup, .dated-event-setup) > .row__fields > :is(.relationship, .text) {
+      grid-column: 1 / -1;
+    }
+
+    .event-notes > .row__fields {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @container (width >= 32rem) {
+    .dated-event-setup > .row__fields {
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.3fr) minmax(0, 1fr);
+    }
+  }
+
+  @container (width >= 52rem) {
+    .booking-setup > .row__fields {
+      grid-template-columns: 1.6fr 1.4fr 1fr 1fr;
+    }
+  }
+}
+
+.collection-edit--recurring-events {
   .series-setup > .row__fields {
     // Default to short pairs; the name, taproom and recurrence need full lines.
     > :is(.text, .relationship, .series-weekday, .series-occurrences) {
       grid-column: 1 / -1;
     }
-
-    > .field-type {
-      min-width: 0;
-    }
-  }
-
-  @container (width < 32rem) {
-    .series-notes > .row__fields {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-
-  .series-notes > .row__fields > :only-child {
-    grid-column: 1 / -1;
   }
 
   @container (width >= 32rem) {
@@ -841,18 +920,56 @@ main.collection-list--recurring-events .table {
   text-align: center;
 }
 
-// Menu items (MenuItemsField.tsx): one line per item (drag handle, number,
-// picker, price toggle, ⋯ menu), with the price fields on a line below when
-// open. A narrow form (phones, or beside the live preview) moves the toggle
-// under the picker. The picker keeps 16rem; a long toggle label is cut short.
+// Give a split-screen editor enough room for the product selector. Expanded
+// and mobile live previews still use Payload's full-width layout.
+@media (width > 1024px) {
+  .collection-edit--menus:has(
+    .live-preview-window--is-live-previewing:not(.live-preview-window--is-expanded)
+  ) {
+    .collection-edit__main--is-live-previewing,
+    .live-preview-window {
+      width: 50%;
+    }
+
+    .document-fields {
+      --gutter-h: var(--spacer-2);
+    }
+  }
+}
+
+// The board sizes its columns in viewport heights for a landscape TV. Fit
+// Payload's responsive device frame inside the pane, not the public board.
+.collection-edit--menus .live-preview-window__main {
+  container-type: size;
+  min-height: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  background: var(--color-bg-secondary);
+
+  > div {
+    max-width: calc(100cqh * 16 / 9);
+    max-height: calc(100cqw * 9 / 16);
+    overflow: auto;
+  }
+}
+
+// Keep a single line per item down to split-screen widths. Preserve the
+// picker on phones by moving just the price toggle to a second line.
 .menu-items-field {
   container-type: inline-size;
+
+  &__heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--spacer-1) var(--spacer-2);
+  }
 
   &__rows {
     display: flex;
     flex-direction: column;
-    gap: var(--spacer-2);
-    margin-block: var(--spacer-3);
+    gap: var(--spacer-1);
   }
 
   &__row {
@@ -860,13 +977,17 @@ main.collection-list--recurring-events .table {
     grid-template:
       'drag number product toggle menu' auto
       '. . extras extras extras' auto
-      / auto auto minmax(16rem, 1fr) minmax(0, max-content) auto;
+      / auto auto minmax(0, 1fr) var(--price-width, 4.5rem) auto;
     align-items: center;
-    column-gap: var(--spacer-2);
+    column-gap: var(--spacer-1);
     background: var(--theme-bg); // a dragged row covers the ones it passes
+
+    &[data-promotion] {
+      --price-width: min(30%, 9rem);
+    }
   }
 
-  @container (width < 36rem) {
+  @container (width < 25rem) {
     &__row {
       grid-template:
         'drag number product menu' auto
@@ -877,6 +998,7 @@ main.collection-list--recurring-events .table {
 
     &__toggle {
       justify-self: start;
+      max-width: 100%;
       margin-top: var(--spacer-1);
     }
   }
@@ -899,6 +1021,7 @@ main.collection-list--recurring-events .table {
 
   &__product {
     grid-area: product;
+    min-width: 0;
 
     // The item number names the row; the label stays for screen readers.
     .field-label {
@@ -913,8 +1036,10 @@ main.collection-list--recurring-events .table {
 
   &__toggle {
     grid-area: toggle;
+    min-height: var(--spacer-4);
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: var(--spacer-1);
     min-width: 0;
     padding: var(--spacer-1) var(--spacer-2);
@@ -925,10 +1050,22 @@ main.collection-list--recurring-events .table {
     font: inherit;
     cursor: pointer;
 
+    &[data-override] {
+      background: var(--color-bg-secondary);
+      font-weight: var(--text-body-medium-bold-font-weight);
+    }
+
     > span {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+  }
+
+  @media (pointer: coarse) {
+    &__drag,
+    &__toggle {
+      min-height: 2.75rem;
     }
   }
 
@@ -947,7 +1084,7 @@ main.collection-list--recurring-events .table {
 
       > .field-type {
         flex: 1 1 calc(var(--field-width) - var(--spacer-2));
-        min-width: min(100%, 14rem);
+        min-width: min(100%, 10rem);
         margin: 0;
       }
     }

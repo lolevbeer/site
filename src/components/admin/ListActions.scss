@@ -1,0 +1,219 @@
+// Full-page lists only: relationship pickers also use collection-list markup.
+main.collection-list {
+  .where-builder {
+    container: list-filters / inline-size;
+    gap: var(--spacer-1-5);
+  }
+
+  .where-builder__or-filters {
+    grid-template-columns: max-content repeat(3, minmax(0, 1fr)) auto;
+    gap: var(--spacer-1-5);
+  }
+
+  .condition__join .rs__control,
+  .condition__actions-remove,
+  .where-builder__add-or {
+    min-block-size: 2rem;
+  }
+
+  // Use the available pane width, including the sidebar, rather than the viewport.
+  @container list-filters (width < 48rem) {
+    .where-builder__or-filters {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .condition {
+      display: block;
+    }
+
+    .condition__wrap {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        'join actions'
+        'field field'
+        'operator operator'
+        'value value';
+      align-items: center;
+      gap: var(--spacer-1-5);
+      margin-top: 0;
+    }
+
+    .condition__join {
+      grid-area: join;
+      justify-self: start;
+    }
+
+    .condition__field {
+      grid-area: field;
+    }
+
+    .condition__operator {
+      grid-area: operator;
+    }
+
+    .condition__value {
+      grid-area: value;
+    }
+
+    .condition__actions {
+      grid-area: actions;
+    }
+
+    .where-builder__add-or-row {
+      grid-column: auto;
+      align-self: flex-start;
+    }
+  }
+
+  @container list-filters (22rem <= width < 48rem) {
+    .condition__wrap {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-areas:
+        'join actions'
+        'field operator'
+        'value value';
+    }
+
+    .condition__actions {
+      justify-self: end;
+    }
+  }
+
+  .list-selection {
+    flex-wrap: wrap;
+    gap: var(--spacer-1);
+  }
+
+  .list-selection__count {
+    margin-inline-end: var(--spacer-1);
+  }
+
+  .list-selection__actions {
+    flex-shrink: 1;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  .list-selection__button {
+    min-block-size: 2rem;
+    padding-inline: var(--spacer-1-5);
+  }
+
+  @media (pointer: coarse), (max-width: 768px) {
+    .condition .rs__control,
+    .condition .form-input,
+    .condition__actions-remove,
+    .where-builder__add-or,
+    .list-selection__button {
+      min-block-size: 2.75rem;
+    }
+
+    .condition__actions-remove {
+      min-inline-size: 2.75rem;
+    }
+
+    .condition .rs__indicators {
+      inset-block: 0;
+      min-height: 0;
+      align-items: center;
+    }
+  }
+}
+
+// Native modals are portaled. Unprefixed slugs belong to the collection list;
+// nested picker actions use their own modal prefix.
+body:has(main.collection-list) {
+  [data-payload-modal-slug^='edit-'] .edit-many__form {
+    .edit-many__header {
+      flex-wrap: wrap;
+      gap: var(--spacer-1-5);
+      padding: var(--spacer-1-5) var(--spacer-2-5) var(--spacer-1-5) var(--spacer-2);
+    }
+
+    .edit-many__header__close {
+      min-block-size: 2rem;
+      min-inline-size: 2rem;
+    }
+
+    .edit-many__header__actions {
+      flex-wrap: wrap;
+      gap: var(--spacer-1);
+      min-width: 0;
+    }
+
+    .edit-many__select-fields,
+    .edit-many__edit {
+      padding: var(--spacer-2-5);
+    }
+
+    .edit-many__edit > .render-fields {
+      --spacing-field: var(--spacer-2-5);
+    }
+
+    .edit-many__header__title {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    @media (pointer: coarse), (max-width: 768px) {
+      .edit-many__header .btn {
+        min-block-size: 2.75rem;
+      }
+
+      .edit-many__header__close {
+        min-inline-size: 2.75rem;
+      }
+    }
+  }
+
+  :is(
+      [data-payload-modal-slug='confirm-delete-many-docs'],
+      [data-payload-modal-slug='confirm-restore-many-docs'],
+      [data-payload-modal-slug='confirm-empty-trash'],
+      [data-payload-modal-slug^='publish-'],
+      [data-payload-modal-slug^='unpublish-']
+    )
+    > .dialog {
+    .dialog__header {
+      gap: var(--spacer-1);
+      min-height: 0;
+      padding: var(--spacer-1-5) var(--spacer-2);
+    }
+
+    .dialog__title {
+      overflow-wrap: anywhere;
+    }
+
+    .dialog__body {
+      padding: var(--spacer-2);
+    }
+
+    .confirmation-modal__body {
+      gap: var(--spacer-1-5);
+
+      > p {
+        margin: 0;
+      }
+    }
+
+    .dialog__footer {
+      flex-wrap: wrap;
+      gap: var(--spacer-1);
+      padding: var(--spacer-1-5) var(--spacer-2);
+    }
+
+    @media (pointer: coarse), (max-width: 768px) {
+      .dialog__header .btn,
+      .dialog__footer .btn {
+        min-block-size: 2.75rem;
+      }
+
+      .dialog__header .btn {
+        min-inline-size: 2.75rem;
+      }
+    }
+  }
+}

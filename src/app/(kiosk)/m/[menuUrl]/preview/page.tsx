@@ -25,5 +25,9 @@ export default async function MenuPreviewPage({
 
   if (!menu) notFound()
 
-  return <PreviewMenu initialMenu={menu} />
+  return (
+    <div data-menu-preview>
+      <PreviewMenu initialMenu={menu} />
+    </div>
+  )
 }

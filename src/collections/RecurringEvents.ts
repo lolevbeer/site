@@ -9,14 +9,11 @@ import {
 } from '@/src/utils/recurring-food'
 import { capitalizeName } from '@/lib/utils/formatters'
 import {
-  bookingDetails,
+  eventDetailFields,
+  eventTimes,
   locationField,
   organizerField,
-  staffNotesField,
-  summaryField,
-  timeRowField,
   visibilityField,
-  websiteListing,
 } from '@/src/collections/shared/event-fields'
 
 /**
@@ -65,7 +62,7 @@ export const RecurringEvents: CollectionConfig = {
       fields: [
         organizerField,
         locationField,
-        { ...visibilityField, label: 'Visibility', admin: { isClearable: false } },
+        visibilityField,
         {
           type: 'row',
           admin: { className: 'inline-checkbox' },
@@ -93,7 +90,7 @@ export const RecurringEvents: CollectionConfig = {
             },
           ],
         },
-        ...timeRowField.fields,
+        ...eventTimes,
         {
           name: 'day',
           label: 'Repeats',
@@ -141,12 +138,6 @@ export const RecurringEvents: CollectionConfig = {
         },
       ],
     },
-    {
-      type: 'row',
-      admin: { className: 'series-notes' },
-      fields: [summaryField, staffNotesField],
-    },
-    websiteListing,
-    bookingDetails,
+    ...eventDetailFields,
   ],
 }

@@ -33,6 +33,8 @@ import { UpcomingSpecialHours as UpcomingSpecialHours_12deaa9bb1f38c05c0c2a1d907
 import { DirectionsUrlMap as DirectionsUrlMap_d204807086ccd6a1c509c95df6ad69b2 } from '@/src/components/admin/DirectionsUrlMap'
 import { GooglePlaceIdCheck as GooglePlaceIdCheck_a169e8a9a12ad5ec535a9bc6038f126a } from '@/src/components/admin/GooglePlaceIdCheck'
 import { CoordinatesCheck as CoordinatesCheck_f3fc424de1064039d46d62afe3e1788e } from '@/src/components/admin/CoordinatesCheck'
+import { JobSummary as JobSummary_8e7899c760701b150c3c12d988eb0c24 } from '@/src/components/admin/JobStatus'
+import { JobStatusCell as JobStatusCell_8e7899c760701b150c3c12d988eb0c24 } from '@/src/components/admin/JobStatus'
 import { QueryPresetsHeading as QueryPresetsHeading_3817bf644402e67bfe6577f60ef982de } from '@payloadcms/ui'
 import { QueryPresetsGroupByCell as QueryPresetsGroupByCell_3817bf644402e67bfe6577f60ef982de } from '@payloadcms/ui'
 import { QueryPresetsGroupByField as QueryPresetsGroupByField_3817bf644402e67bfe6577f60ef982de } from '@payloadcms/ui'
@@ -103,6 +105,8 @@ export const importMap = {
   "@/src/components/admin/DirectionsUrlMap#DirectionsUrlMap": DirectionsUrlMap_d204807086ccd6a1c509c95df6ad69b2,
   "@/src/components/admin/GooglePlaceIdCheck#GooglePlaceIdCheck": GooglePlaceIdCheck_a169e8a9a12ad5ec535a9bc6038f126a,
   "@/src/components/admin/CoordinatesCheck#CoordinatesCheck": CoordinatesCheck_f3fc424de1064039d46d62afe3e1788e,
+  "@/src/components/admin/JobStatus#JobSummary": JobSummary_8e7899c760701b150c3c12d988eb0c24,
+  "@/src/components/admin/JobStatus#JobStatusCell": JobStatusCell_8e7899c760701b150c3c12d988eb0c24,
   "@payloadcms/ui#QueryPresetsHeading": QueryPresetsHeading_3817bf644402e67bfe6577f60ef982de,
   "@payloadcms/ui#QueryPresetsGroupByCell": QueryPresetsGroupByCell_3817bf644402e67bfe6577f60ef982de,
   "@payloadcms/ui#QueryPresetsGroupByField": QueryPresetsGroupByField_3817bf644402e67bfe6577f60ef982de,

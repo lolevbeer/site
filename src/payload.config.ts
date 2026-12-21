@@ -48,6 +48,7 @@ import {
   hideTrashFromVisitors,
   queryPresetAccess,
 } from './access/roles'
+import { backgroundJobFields } from './admin/background-jobs'
 import { defaultDashboardLayout } from './admin/dashboard-layout'
 import { checkGoogleHoursTask } from './jobs/check-google-hours'
 import { syncUntappdRatingsTask } from './jobs/sync-untappd-ratings'
@@ -156,6 +157,27 @@ export default buildConfig({
           ...defaultJobsCollection.admin,
           group: 'Administration',
           hidden: false,
+          useAsTitle: 'taskSlug',
+          defaultColumns: ['taskSlug', 'runStatus', 'totalTried', 'queue', 'updatedAt'],
+        },
+        // The UI-only status column still needs these values when staff hide
+        // the individual columns. Do not expand API or worker queries.
+        select: ({ operation, req, select }) => {
+          if (
+            operation === 'read' &&
+            req.payloadAPI === 'local' &&
+            req.user &&
+            select?.runStatus === true
+          ) {
+            return {
+              completedAt: true,
+              waitUntil: true,
+              processingUntil: true,
+              hasError: true,
+              error: true,
+              ...select,
+            }
+          }
         },
         // Payload 4 denies all job CRUD by default; open read/delete to admins.
         access: {
@@ -164,7 +186,7 @@ export default buildConfig({
           delete: adminAccess,
         },
         fields: [
-          ...defaultJobsCollection.fields,
+          ...backgroundJobFields(defaultJobsCollection.fields),
           // Rollback safety: Payload 3 claims only jobs with `processing: false`, and
           // Payload 4 dropped the field (it never reads it). This static default makes
           // the mongoose model stamp it on every job Payload 4 creates. Not indexed:

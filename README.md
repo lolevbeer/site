@@ -235,7 +235,8 @@ is the system queue, separate from hiring.
   closed **Price & promotion** toggle (**Price** on draft and other menus) whose
   label lists any value set, and the row's ⋯ menu (move, add, duplicate,
   remove). The toggle opens by itself when a save rejects its values; on narrow
-  forms (phones, or beside the live preview) it sits under the picker. Rows have
+  phones it sits under the picker. Live preview fits the board to a 16:9 TV
+  frame and shares the screen equally with the editor on desktops. Rows have
   no copy/paste. Blank item rows still represent empty taps; blank price
   overrides use catalog prices. Cans retain automatic newest-recipe ordering.
 - **Collection lists:** Status sits beside the name on beers, menus and inbox
@@ -248,6 +249,9 @@ is the system queue, separate from hiring.
   organization or event name); Dated and Recurring Events match organizer and
   summary; Distributors match name, city and address. Other lists search their
   title only. GraphQL is turned off; the API is REST only.
+- **Dated events and bookings:** The date and times sit with the taproom.
+  Dated and recurring events put Public summary next to Staff notes when
+  space allows. Private events have no public summary field.
 - **Recurring series on Events:** The Events list shows this year's and later
   recurring series above the dated rows, in the same columns, with the repeat
   pattern in the Date column ("Repeats") and times in taproom time. Rows and the
@@ -266,6 +270,10 @@ is the system queue, separate from hiring.
   five minutes of that time. It publishes whatever the latest draft is at that
   moment, as the person who scheduled it, and upcoming schedules are listed in
   the same drawer and under Background Jobs.
+- **Background Jobs:** Admins can see which tasks are queued, scheduled,
+  running, completed, failed or cancelled. Refresh for the latest status.
+  Open a job for its failure message and expand **Run data** for the full
+  error, input and task details.
 - **Rich text:** FAQ answers and job descriptions are rich text: paragraphs,
   bold, italic, links and lists. Job descriptions also take section headings
   (h2 and h3, under the page's h1; a save that skips a level is refused) and

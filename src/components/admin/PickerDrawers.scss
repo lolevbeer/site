@@ -1,0 +1,239 @@
+// Relationship pickers use the native list view inside a drawer, not <main>.
+// Keep its table scroller, selection state and sticky pagination intact.
+.list-drawer .collection-list {
+  .list-drawer__header {
+    padding-block: var(--spacer-1-5);
+  }
+
+  .list-header__title-actions {
+    flex-wrap: wrap;
+    gap: var(--spacer-1);
+  }
+
+  .collection-list__sub-header,
+  .list-drawer__select-collection-wrap {
+    padding-top: 0;
+    margin-top: var(--spacer-1-5);
+  }
+
+  .list-drawer__select-collection-wrap .field-label {
+    margin-bottom: var(--spacer-1);
+  }
+
+  .page-controls__per-page-container {
+    gap: var(--spacer-1-5);
+  }
+
+  @media (pointer: coarse), (max-width: 768px) {
+    .list-drawer__header-close,
+    .list-header__title-actions > .btn,
+    .list-controls__actions > .btn,
+    .paginator button,
+    .search-input {
+      min-block-size: 2.75rem;
+    }
+
+    .search-input__clear.btn {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+
+    .search-input__input {
+      padding-inline-end: 2.75rem;
+    }
+
+    .paginator button {
+      min-inline-size: 2.75rem;
+    }
+  }
+}
+
+// Only the drawer's own chrome: shared document headers and save controls
+// remain governed by their shared styles and Payload's measured heights.
+.doc-drawer {
+  .doc-drawer__header-bar {
+    padding-block: var(--spacer-1-5);
+    flex-wrap: wrap;
+  }
+
+  .doc-drawer__title-bar {
+    padding-block: var(--spacer-2);
+    gap: var(--spacer-1-5);
+  }
+
+  .doc-drawer__meta {
+    gap: var(--spacer-1) var(--spacer-2);
+  }
+
+  .document-fields__edit {
+    padding-block: var(--spacer-2-5);
+  }
+
+  .collection-edit__main-wrapper--has-upload-panel {
+    gap: var(--spacer-2);
+  }
+
+  @container edit-main (min-width: 1024px) {
+    .collection-edit__main-wrapper--has-upload-panel {
+      gap: 0;
+    }
+  }
+
+  @media (pointer: coarse), (max-width: 768px) {
+    .doc-drawer__header-close,
+    .doc-drawer__header-actions .btn {
+      min-block-size: 2.75rem;
+      min-inline-size: 2.75rem;
+    }
+  }
+}
+
+// Keep native media thumbnails, image ratios and preview dimensions. Tighten
+// the surrounding controls instead of replacing previews with filenames.
+.collection-list--media .file {
+  gap: var(--spacer-1-5);
+}
+
+:is(.collection-edit, .doc-drawer, .bulk-upload--file-manager) {
+  .upload__dropzoneContent {
+    padding: var(--spacer-2);
+    gap: var(--spacer-1-5);
+  }
+
+  .file-manager__upload {
+    padding-block: var(--spacer-2-5);
+    gap: var(--spacer-2);
+  }
+
+  .upload-dropzone-content__buttons,
+  .file-field__dropzoneButtons,
+  .file-toolbar__right {
+    flex-wrap: wrap;
+  }
+
+  .file-toolbar {
+    padding-block: var(--spacer-1-5);
+    gap: var(--spacer-1-5);
+  }
+
+  .file-details__main-detail {
+    min-width: min(100%, 14rem);
+    padding: var(--spacer-2);
+    padding-inline-end: calc(2.75rem + var(--spacer-2));
+  }
+
+  .file-details__remove {
+    top: var(--spacer-2);
+    right: auto;
+    inset-inline-end: var(--spacer-2);
+  }
+
+  .file-details-draggable {
+    padding: var(--spacer-1-5) var(--spacer-2);
+    flex-wrap: wrap;
+  }
+
+  @media (pointer: coarse), (max-width: 768px) {
+    .upload__dropzoneContent__buttons > .btn,
+    .upload-dropzone-content__buttons > .btn,
+    .file-field__dropzoneButtons > .btn,
+    .file-toolbar__filename-btn,
+    .file-toolbar__right > :is(a, button),
+    .file-manager__remove,
+    .file-details__remove {
+      min-block-size: 2.75rem;
+      min-inline-size: 2.75rem;
+    }
+  }
+}
+
+// Bulk upload uses native dialogs, with independently scrolling fields and a
+// responsive file carousel. Do not change that sizing or scroll chain.
+:is(.bulk-upload--add-files, .bulk-upload--file-manager) {
+  .dialog__header {
+    flex-wrap: wrap;
+    padding-block: var(--spacer-1-5);
+  }
+
+  .dialog__header-end,
+  .dialog__header-extras {
+    flex-wrap: wrap;
+  }
+
+  .upload-dropzone-content__buttons {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  @media (pointer: coarse), (max-width: 768px) {
+    .dialog__header .btn,
+    .upload-dropzone-content__buttons > .btn {
+      min-block-size: 2.75rem;
+      min-inline-size: 2.75rem;
+    }
+  }
+}
+
+.bulk-upload--add-files {
+  .bulk-upload--add-files__collectionSelect {
+    margin-block-start: var(--spacer-2);
+    margin-inline: var(--spacer-2);
+  }
+
+  .bulk-upload--add-files__body {
+    padding: var(--spacer-2);
+  }
+}
+
+.bulk-upload--file-manager {
+  .file-selections__filesContainer {
+    gap: var(--spacer-1);
+  }
+
+  .file-selections__collectionSelect .field-type__wrap,
+  .file-selections__header {
+    padding-block: var(--spacer-1-5);
+  }
+
+  .bulk-upload--actions-bar,
+  .bulk-upload--actions-bar__navigation,
+  .bulk-upload--actions-bar__multipleFiles,
+  .bulk-upload--actions-bar__buttons {
+    flex-wrap: wrap;
+    gap: var(--spacer-1-5);
+  }
+
+  .document-fields__edit {
+    padding-block: var(--spacer-2-5);
+  }
+
+  @media (pointer: coarse), (max-width: 768px) {
+    .file-selections__fileRow {
+      min-block-size: 2.75rem;
+    }
+
+    .file-selections__remove--underlay,
+    .file-selections__remove--overlay {
+      width: 2.75rem;
+      height: 2.75rem;
+      flex-shrink: 0;
+    }
+
+    .bulk-upload--actions-bar .btn {
+      min-block-size: 2.75rem;
+      min-inline-size: 2.75rem;
+    }
+
+    // Reserve a separate target for Remove beside each carousel thumbnail.
+    @media (max-width: 1024px) {
+      .file-selections__fileRow {
+        padding-inline-end: calc(2.75rem + var(--spacer-1));
+      }
+
+      .file-selections__remove--overlay {
+        top: 50%;
+        transform: translateY(-50%);
+      }
+    }
+  }
+}

@@ -328,7 +328,7 @@ export interface Menu {
   location: string | Location;
   type: 'cans' | 'draft' | 'other';
   /**
-   * Leave a tap blank if empty. Use each item once. Cans sort by newest recipe on save.
+   * Use each item once. Leave empty taps blank. Cans sort newest first on save.
    */
   items: {
     product?:
@@ -900,11 +900,8 @@ export interface LabelMaster {
 export interface Event {
   id: string;
   organizer: string;
-  /**
-   * Private events stay in staff scheduling, off the website.
-   */
-  visibility: 'public' | 'private';
   location: string | Location;
+  visibility: 'public' | 'private';
   date: string;
   startTime?: string | null;
   endTime?: string | null;
@@ -912,16 +909,16 @@ export interface Event {
    * One or two sentences for the event page and search results.
    */
   summary?: string | null;
+  /**
+   * Internal notes for signed-in staff; never shown on the website.
+   */
+  description?: string | null;
   site?: string | null;
   tags?: ('music' | 'utensils' | 'puzzle' | 'sports' | 'beer-release' | 'mic-vocal')[] | null;
   /**
    * Optional image for search results; falls back to the site social image.
    */
   image?: (string | null) | Media;
-  /**
-   * Internal notes for signed-in staff; never shown on the website.
-   */
-  description?: string | null;
   attendees?: number | null;
   pointOfContact?: string | null;
   email?: string | null;
@@ -1380,54 +1377,12 @@ export interface PayloadKv {
  */
 export interface PayloadJob {
   id: string;
-  /**
-   * Input data provided to the job
-   */
-  input?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  taskStatus?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  meta?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  completedAt?: string | null;
+  taskSlug?: ('inline' | 'syncUntappdRatings' | 'checkGoogleHours' | 'schedulePublish') | null;
   totalTried?: number | null;
-  /**
-   * If hasError is true this job will not be retried
-   */
-  hasError?: boolean | null;
-  /**
-   * If hasError is true, this is the error that caused it
-   */
-  error?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
+  queue?: string | null;
+  completedAt?: string | null;
+  waitUntil?: string | null;
+  processingUntil?: string | null;
   /**
    * Task execution log
    */
@@ -1472,10 +1427,52 @@ export interface PayloadJob {
         id?: string | null;
       }[]
     | null;
-  taskSlug?: ('inline' | 'syncUntappdRatings' | 'checkGoogleHours' | 'schedulePublish') | null;
-  queue?: string | null;
-  waitUntil?: string | null;
-  processingUntil?: string | null;
+  /**
+   * If hasError is true, this is the error that caused it
+   */
+  error?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Input data provided to the job
+   */
+  input?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  taskStatus?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  meta?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * If hasError is true this job will not be retried
+   */
+  hasError?: boolean | null;
   processingToken?: string | null;
   /**
    * Used for concurrency control. Jobs with the same key are subject to exclusive/supersedes rules.
@@ -1867,16 +1864,16 @@ export interface BeerReviewsSelect<T extends boolean = true> {
  */
 export interface EventsSelect<T extends boolean = true> {
   organizer?: T;
-  visibility?: T;
   location?: T;
+  visibility?: T;
   date?: T;
   startTime?: T;
   endTime?: T;
   summary?: T;
+  description?: T;
   site?: T;
   tags?: T;
   image?: T;
-  description?: T;
   attendees?: T;
   pointOfContact?: T;
   email?: T;
@@ -2337,13 +2334,12 @@ export interface PayloadKvSelect<T extends boolean = true> {
  * via the `definition` "payload-jobs_select".
  */
 export interface PayloadJobsSelect<T extends boolean = true> {
-  input?: T;
-  taskStatus?: T;
-  meta?: T;
-  completedAt?: T;
+  taskSlug?: T;
   totalTried?: T;
-  hasError?: T;
-  error?: T;
+  queue?: T;
+  completedAt?: T;
+  waitUntil?: T;
+  processingUntil?: T;
   log?:
     | T
     | {
@@ -2363,10 +2359,11 @@ export interface PayloadJobsSelect<T extends boolean = true> {
             };
         id?: T;
       };
-  taskSlug?: T;
-  queue?: T;
-  waitUntil?: T;
-  processingUntil?: T;
+  error?: T;
+  input?: T;
+  taskStatus?: T;
+  meta?: T;
+  hasError?: T;
   processingToken?: T;
   concurrencyKey?: T;
   processing?: T;

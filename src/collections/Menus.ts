@@ -282,7 +282,7 @@ export const Menus: CollectionConfig = {
                 // One line per item, price and promotion behind a toggle.
                 components: { Field: '@/src/components/admin/MenuItemsField#MenuItemsField' },
                 description:
-                  'Leave a tap blank if empty. Use each item once. Cans sort by newest recipe on save.',
+                  'Use each item once. Leave empty taps blank. Cans sort newest first on save.',
               },
               // MenuItemsField puts `product` on the item's line and the rest under its toggle.
               fields: [
@@ -306,7 +306,7 @@ export const Menus: CollectionConfig = {
                     placeholder: 'Catalog price',
                     width: '33%',
                   },
-                  label: 'Display price override',
+                  label: 'Price override',
                 },
                 {
                   name: 'promotion',
@@ -317,7 +317,7 @@ export const Menus: CollectionConfig = {
                     description: 'Fullscreen can menu only.',
                     width: '66%',
                   },
-                  label: 'Promotion text',
+                  label: 'Promotion',
                 },
               ],
             },
