@@ -1,0 +1,43 @@
+name: Production migration status
+
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: Check live production, review a candidate, or verify a release
+        type: choice
+        default: status
+        options: [status, preflight, verify]
+      commit:
+        description: Full release SHA (optional for preflight, required for verify)
+        type: string
+      fingerprint:
+        description: Database fingerprint from preflight (verify only)
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  status:
+    if: github.repository == 'lolevbeer/site' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      # Only run the trusted main script. Candidate commits supply filenames, not code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/production-migration-status.ts
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node scripts/production-migration-status.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PHASE: ${{ inputs.phase }}
+          RELEASE_SHA: ${{ inputs.commit }}
+          PREFLIGHT_FINGERPRINT: ${{ inputs.fingerprint }}

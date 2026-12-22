@@ -74,7 +74,7 @@ pnpm test:e2e:install    # Install Chromium for Playwright
 pnpm e2e:seed            # Seed a disposable database for the release smoke test
 pnpm test:e2e            # Run Playwright against the built server on port 3100
 pnpm migrate             # Run pending Payload migrations against DATABASE_URI
-pnpm migrate:status      # Show which migrations have run
+pnpm migrate:status      # Show migration status on a disposable local database
 pnpm generate:types      # Regenerate Payload types
 pnpm generate:importmap  # Regenerate Payload import map
 ```
@@ -120,6 +120,14 @@ production deploys still go through Vercel auto-deploy; the Vercel badge is the
 GitHub `Production` deployment status, not a preview.
 
 ## Migrations on deploy
+
+For a read-only production check, run **Actions → Production migration status →
+Run workflow** on `main` with the default `status` option, or run
+`gh workflow run migration-status.yml --ref main`. It checks the commit actually
+serving `lolev.beer`, even when `main` is ahead. The job summary lists missing
+migrations. GitHub never receives database credentials. See the
+[release checks](docs/operations/production-deploy.md#production-migration-status)
+for preflight and post-deploy verification.
 
 `pnpm build` runs `migrate:prod` first, which executes pending migrations before
 Vercel promotion only when `VERCEL_ENV=production`. Builds skip migrations only
