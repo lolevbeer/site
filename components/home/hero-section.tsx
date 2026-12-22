@@ -36,12 +36,15 @@ export function HeroSection({ beers, heroDescription, heroImageUrl }: HeroSectio
       {/* Background image */}
       <div className="absolute inset-0 z-0">
         {heroImageUrl ? (
+          // The backdrop is blurred by the overlay. Budget roughly 2x rather
+          // than 3x on dense phones; keep full density for the sharp can art.
           <Image
             src={heroImageUrl}
             alt="Interior view of Lolev Beer taproom showing bar area with craft beer taps"
             fill
             className="object-cover object-center"
-            priority
+            sizes="(max-width: 639px) and (min-resolution: 3dppx) 66vw, 100vw"
+            loading="eager"
             fetchPriority="high"
             quality={70}
           />
@@ -92,6 +95,7 @@ export function HeroSection({ beers, heroDescription, heroImageUrl }: HeroSectio
                                   alt={`${beer.name} beer can`}
                                   width={96}
                                   height={96}
+                                  fetchPriority="low"
                                   className="h-full w-full object-contain drop-shadow-sm group-hover:drop-shadow-md transition-all duration-200"
                                   onError={() => handleImageError(beer.id)}
                                 />

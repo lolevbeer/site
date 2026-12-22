@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useCallback, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 
@@ -14,13 +14,64 @@ interface LocationCardsProps {
   weeklyHours?: Record<string, WeeklyHoursDay[]>
 }
 
+function LocationPhoto({
+  src,
+  name,
+  gradient,
+}: {
+  src: string | null
+  name: string
+  gradient: string
+}) {
+  const [nearby, setNearby] = useState(false)
+  const [failed, setFailed] = useState(false)
+
+  // Native lazy loading reaches both taprooms from the top of the homepage.
+  // Use a shorter lead distance so their photos don't compete with the hero.
+  const observe = useCallback((element: HTMLDivElement | null) => {
+    if (!element) return
+    if (!window.IntersectionObserver) {
+      setNearby(true)
+      return
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return
+        observer.disconnect()
+        setNearby(true)
+      },
+      { rootMargin: '200px 0px' },
+    )
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+
+  const photo =
+    src && !failed ? (
+      <Image
+        src={src}
+        alt={`${name} location`}
+        fill
+        className="object-cover transition-transform duration-[250ms] group-hover:scale-105"
+        loading="lazy"
+        fetchPriority="low"
+        sizes="auto, (min-width: 1536px) 720px, (min-width: 1024px) calc(50vw - 48px), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)"
+        onError={() => setFailed(true)}
+      />
+    ) : null
+
+  return (
+    <div
+      ref={src ? observe : undefined}
+      className={`aspect-video relative mb-6 group overflow-hidden rounded-lg bg-gradient-to-br ${gradient}`}
+    >
+      {nearby ? photo : <noscript>{photo}</noscript>}
+    </div>
+  )
+}
+
 export function LocationCards({ weeklyHours }: LocationCardsProps) {
   const { locations } = useLocationContext()
-  const [imageErrors, setImageErrors] = useState<Set<string>>(new Set())
-
-  const handleImageError = (locationKey: string) => {
-    setImageErrors((prev) => new Set(prev).add(locationKey))
-  }
 
   // Fallback gradients by index when no image available
   const fallbackGradients = [
@@ -56,27 +107,12 @@ export function LocationCards({ weeklyHours }: LocationCardsProps) {
             className="flex flex-col relative pb-16 animate-stagger-in opacity-0"
             style={{ animationDelay: `${index * 100}ms` }}
           >
-            {/* Location Image */}
-            <div className="aspect-video relative mb-6 group overflow-hidden rounded-lg">
-              {cardImage && !imageErrors.has(locationKey) ? (
-                <Image
-                  src={cardImage}
-                  alt={`${location.name} location`}
-                  fill
-                  className="object-cover transition-transform duration-[250ms] group-hover:scale-105"
-                  priority={index === 0}
-                  fetchPriority={index === 0 ? 'high' : 'low'}
-                  quality={75}
-                  sizes="(max-width: 768px) 100vw, 50vw"
-                  onError={() => handleImageError(locationKey)}
-                />
-              ) : (
-                <div
-                  className={`h-full bg-gradient-to-br ${fallbackGradient}`}
-                  aria-hidden="true"
-                />
-              )}
-            </div>
+            <LocationPhoto
+              key={cardImage}
+              src={cardImage}
+              name={location.name}
+              gradient={fallbackGradient}
+            />
 
             {/* Location Info */}
             <div className="flex flex-col items-center text-center space-y-4">
@@ -130,11 +166,7 @@ export function LocationCards({ weeklyHours }: LocationCardsProps) {
             {/* Map Link Button - Positioned absolutely at bottom */}
             <div className="absolute bottom-0 left-0 right-0 flex justify-center">
               <Button asChild variant="default" size="default" className="w-full max-w-xs">
-                <Link
-                  href={mapUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
+                <Link href={mapUrl} target="_blank" rel="noopener noreferrer">
                   Get Directions
                 </Link>
               </Button>

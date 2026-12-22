@@ -60,8 +60,9 @@ export function BeerImage({ beer, className, priority = false, sizes }: BeerImag
           alt={`${beer.name}${beer.type ? ` - ${beer.type}` : ''}`}
           fill
           className="object-contain"
-          priority={priority}
-          sizes={sizes}
+          loading={priority ? 'eager' : 'lazy'}
+          fetchPriority={priority ? 'high' : 'auto'}
+          sizes={!priority && sizes ? `auto, ${sizes}` : sizes}
           onError={() => setImageError(true)}
           onLoad={() => setLoaded(true)}
         />

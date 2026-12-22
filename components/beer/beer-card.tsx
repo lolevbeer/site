@@ -72,11 +72,12 @@ export const BeerCard = React.memo(function BeerCard(props: BeerCardProps) {
             BeerLinkWrapper for the same pattern. */}
         <div className="group relative flex flex-col cursor-pointer transition-transform duration-200">
           <div className="relative h-44 md:h-64 w-full flex-shrink-0 mb-4 transition-transform duration-200">
-            {/* Both grids using this tile are two columns on phones. */}
+            {/* Both grids have two phone columns, 32px of page padding and
+                a 24px gap. Lazy tiles can use their actual laid-out width. */}
             <BeerImage
               beer={beer}
               className="w-full h-full"
-              sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              sizes="(min-width: 1536px) 282px, (min-width: 768px) 231px, (min-width: 640px) 292px, calc(50vw - 28px)"
               priority={priority}
             />
           </div>

@@ -8,18 +8,11 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { BeerCard } from '@/components/beer/beer-card'
 
-const imageProps = vi.hoisted(() => ({ sizes: '' }))
 vi.mock('@/components/location/location-provider', () => ({
   useLocationContext: () => ({ currentLocation: 'lawrenceville' }),
 }))
 vi.mock('@/components/motion', () => ({
   MotionCard: ({ children }: { children: React.ReactNode }) => children,
-}))
-vi.mock('@/components/beer/beer-image', () => ({
-  BeerImage: ({ sizes }: { sizes: string }) => {
-    imageProps.sizes = sizes
-    return null
-  },
 }))
 afterEach(cleanup)
 
@@ -28,7 +21,7 @@ const beer = {
   name: 'Lupula',
   type: 'Hazy IPA',
   abv: 7,
-  image: false,
+  image: '/images/beer/lupula.png',
   availability: {},
 }
 
@@ -40,7 +33,13 @@ it('shows style and ABV, with the tile as its only link', () => {
   expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/beer/lupula'])
 })
 
-it('sizes the image for the two-column phone grid', () => {
-  render(<BeerCard beer={beer} variant="minimal" />)
-  expect(imageProps.sizes).toMatch(/^\(max-width: 768px\) 50vw/)
+it('lets the browser discover a first-row image before layout and lazy-load later tiles', () => {
+  const { rerender } = render(<BeerCard beer={beer} variant="minimal" priority />)
+  const image = () => screen.getByRole('img', { name: 'Lupula - Hazy IPA' })
+  expect(image().getAttribute('loading')).toBe('eager')
+  expect(image().getAttribute('fetchpriority')).toBe('high')
+  expect(image().getAttribute('sizes')).toContain('calc(50vw - 28px)')
+  rerender(<BeerCard beer={beer} variant="minimal" />)
+  expect(image().getAttribute('loading')).toBe('lazy')
+  expect(image().getAttribute('fetchpriority')).not.toBe('high')
 })
