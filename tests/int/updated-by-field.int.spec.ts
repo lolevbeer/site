@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { updatedByField } from '@/src/collections/utils/updatedByField'
 import { Beers } from '@/src/collections/Beers'
 import { Menus } from '@/src/collections/Menus'
+import { PricingTiers } from '@/src/collections/PricingTiers'
 
 // Read access is covered with the other field-visibility rules in access-control.int.spec.ts.
 const stamp = (user: { id: string } | null, value?: string) =>
@@ -17,8 +18,8 @@ describe('updatedByField', () => {
     expect(stamp(null, 'editor')).toBe('editor')
   })
 
-  it('is on Beers and Menus', () => {
-    for (const collection of [Beers, Menus]) {
+  it('records the editor on beers, menus and pricing tiers', () => {
+    for (const collection of [Beers, Menus, PricingTiers]) {
       const field = collection.fields.find((field) => 'name' in field && field.name === 'updatedBy')
       expect(field).toMatchObject(updatedByField)
     }

@@ -2,6 +2,8 @@
 
 Date: 2026-12-12 · Branch: `feat/beer-from-label`
 
+> The fixed tier table below has since moved to [Pricing Tiers](../../../README.md#admin-editing).
+
 ## Why
 
 Every beer's can label is made in Label Lab (`~/Repos/art-files`), which saves a
@@ -40,7 +42,7 @@ Fixed list in code. "Glass" in the source sheet is the full-pour draft price.
 |---|---|---|---|---|---|
 | 1 | 850051366040 | | $7 | $14 | Stein |
 | 2 | 860009737631 | | $7 | $16 | Stein |
-| 3 | 860009737617 | | $8 | $18 | Pint |
+| 3 | 860009737617 | | $8 | $19 | Pint |
 | 4 | 850051366156 | | $8 | $22 | UHA |
 | 5 | 850051366170 | | $9 | $23 | UHA |
 | 6 | 850051366224 | Mammals | $9 | $24 | UHA |

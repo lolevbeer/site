@@ -184,4 +184,14 @@ export const migrationRecovery: readonly MigrationRecovery[] = [
     verify:
       'In Atlas, db["beer-reviews"].countDocuments({ hallOfFame: { $exists: true } }) must be 0 and db.globals.findOne({ globalType: "site-seo" }).pages must have no hallOfFame key; then confirm a beer page still lists its reviews.',
   },
+  {
+    name: '20261221_120000_seed_pricing_tiers',
+    compatibility:
+      'Only adds pricing-tiers documents through the versioned Payload Local API. No beer fields or prices change; the prior deployment ignores the collection and retains its fixed tier table.',
+    retry:
+      'Safe after a partial run: matching tier/UPC pairs are skipped with all staff customizations preserved. Duplicate or conflicting tier/UPC pairs stop before any creates; review and resolve their identity without deleting customized rows, then retry.',
+    mode: 'roll-forward',
+    verify:
+      'Confirm all eight historical tier/UPC pairs exist exactly once, newly seeded Tier 3 has a $19 four-pack, existing custom prices remain unchanged, each created tier has a version, and no beer fields or prices changed. Rollback keeps tiers and version history; down deletes nothing.',
+  },
 ]

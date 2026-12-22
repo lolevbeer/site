@@ -15,6 +15,7 @@ import { Media, mediaSharp } from './collections/Media'
 import { Styles } from './collections/Styles'
 import { Tags } from './collections/Tags'
 import { Beers } from './collections/Beers'
+import { PricingTiers } from './collections/PricingTiers'
 import { BeerReviews } from './collections/BeerReviews'
 import { Events } from './collections/Events'
 import { DonationRequests } from './collections/DonationRequests'
@@ -369,10 +370,10 @@ export default buildConfig({
     },
   },
   // Payload 4 keeps version history for every collection and global unless told
-  // not to. Only Beers and Menus want history; they set their own `versions`.
+  // not to. Collections that need history set their own `versions`.
   // Payload 4 beta also adds readable `createdBy`/`updatedBy` user stamps to
   // everything by default; off here so public docs don't expose staff IDs.
-  // Beers and Menus keep their own signed-in-only `updatedBy` (updatedByField).
+  // Versioned collections keep a signed-in-only `updatedBy` (updatedByField).
   collections: [
     // Taproom Operations
     Menus,
@@ -380,6 +381,7 @@ export default buildConfig({
     HolidayHours,
     // Beer Catalog
     Beers,
+    PricingTiers,
     LabelMasters,
     Styles,
     Tags,

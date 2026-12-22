@@ -21,7 +21,7 @@ type VersionData = {
   updatedBy?: string | null
 }
 
-// Versions list for Beers and Menus. Payload 4's version columns are fixed (its
+// Versions list with editor names. Payload 4's version columns are fixed (its
 // only hook, CreatedAtCellOverride, swaps one cell), so this mirrors its view
 // (@payloadcms/ui/dist/views/Versions, 4.0.0-beta.0) plus a "Last edited by"
 // column read from each version's `updatedBy`. Re-check it on Payload upgrades.
@@ -65,7 +65,7 @@ export async function VersionsWithEditor({
   }
 
   const [published, draft, editorNamesById] = await Promise.all([
-    hasPublishedDoc
+    draftsEnabled && hasPublishedDoc
       ? fetchLatestVersion<VersionData>({ ...query, select: latestSelect, status: 'published' })
       : null,
     draftsEnabled

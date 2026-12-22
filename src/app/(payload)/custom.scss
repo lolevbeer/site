@@ -684,6 +684,60 @@ main.collection-list--recurring-events .table {
   }
 }
 
+// Keep the UPC and glassware on full lines when only two of three fields fit.
+.collection-edit--pricing-tiers .document-fields__fields {
+  container-type: inline-size;
+
+  @container (width < 26rem) {
+    .compact-pair > .row__fields > :last-child {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+.tier-repricing {
+  display: grid;
+  gap: var(--spacer-2);
+  min-width: 0;
+  margin-top: var(--spacer-3);
+  border-top: 1px solid var(--theme-elevation-150);
+  padding-top: var(--spacer-3);
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacer-2);
+  }
+
+  h3,
+  p {
+    margin: 0;
+  }
+
+  .table {
+    overflow-x: auto;
+
+    th,
+    td {
+      // These short price columns don't need Payload's 150px list-column minimum.
+      min-width: 0;
+      height: auto;
+      padding: var(--spacer-1-5);
+      text-align: left;
+    }
+
+    td:not(:first-child) {
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  > .btn {
+    justify-self: start;
+  }
+}
+
 .weekly-hours {
   container-type: inline-size;
 

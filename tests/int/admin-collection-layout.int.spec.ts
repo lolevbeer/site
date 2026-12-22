@@ -188,6 +188,7 @@ describe('editor task hierarchy', () => {
         'hops',
         'upc',
         'draftPrice',
+        'overrideTierPricing',
         'halfPour',
         'halfPourOnly',
         'fourPack',

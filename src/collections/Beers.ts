@@ -11,6 +11,7 @@ import { logger } from '@/lib/utils/logger'
 import { syncBeerReviews, type LegacyUntappdReview } from '@/src/utils/beer-reviews'
 import { menuTag } from '@/lib/utils/cache'
 import { documentSeoField } from '@/src/fields/seo'
+import { glasswareField } from '@/src/fields/glassware'
 import { isDraftOnlySave, isTrue } from '@/src/utils/draft-save'
 import { getBaseUrl } from '@/lib/utils/get-base-url'
 
@@ -313,18 +314,7 @@ export const Beers: CollectionConfig = {
               type: 'row',
               admin: { className: 'beer-traits' },
               fields: [
-                {
-                  name: 'glass',
-                  type: 'select',
-                  required: true,
-                  options: [
-                    { label: 'Pint', value: 'pint' },
-                    { label: 'Stein', value: 'stein' },
-                    { label: 'Teku', value: 'teku' },
-                    { label: 'UHA', value: 'uha' },
-                  ],
-                  label: 'Glassware',
-                },
+                glasswareField,
                 {
                   name: 'abv',
                   label: 'ABV (%)',
@@ -391,14 +381,27 @@ export const Beers: CollectionConfig = {
               admin: { className: 'beer-pair' },
               fields: [
                 {
-                  name: 'draftPrice',
-                  type: 'number',
-                  required: true,
-                  admin: {
-                    placeholder: 'e.g. 7',
-                    step: 0.25,
-                  },
-                  label: 'Full pour ($)',
+                  type: 'row',
+                  admin: { className: 'inline-checkbox' },
+                  fields: [
+                    {
+                      name: 'draftPrice',
+                      type: 'number',
+                      required: true,
+                      admin: { placeholder: 'e.g. 7', step: 0.25 },
+                      label: 'Full pour ($)',
+                    },
+                    {
+                      name: 'overrideTierPricing',
+                      type: 'checkbox',
+                      defaultValue: false,
+                      label: 'Keep custom prices',
+                      access: { read: beerManagerFieldAccess },
+                      admin: {
+                        description: 'Keep full pour and 4-pack prices when applying a tier.',
+                      },
+                    },
+                  ],
                 },
                 {
                   type: 'row',

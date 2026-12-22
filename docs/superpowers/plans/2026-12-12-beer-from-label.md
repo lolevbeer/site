@@ -1,5 +1,7 @@
 # Fill a beer from its Label Lab file — Implementation Plan
 
+> The fixed tier table below has since moved to [Pricing Tiers](../../../README.md#admin-editing).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** On the beer edit screen, picking a `.label` file fills the unsaved form (name, ABV, style, hops, UPC, draft price, 4-pack price, glassware) and lists what changed; the UPC field shows its tier.
@@ -17,7 +19,7 @@
 - Never save the document. The fill only calls `setValue` on form fields.
 - No Payload Local API calls, so no `overrideAccess` anywhere. The style lookup is `fetch('/api/styles?…', { credentials: 'include' })`, running as the editor.
 - Tier table, verbatim from the spec (UPC → draft / 4-pack / glass, series):
-  1 `850051366040` $7 / $14 / stein · 2 `860009737631` $7 / $16 / stein · 3 `860009737617` $8 / $18 / pint · 4 `850051366156` $8 / $22 / uha · 5 `850051366170` $9 / $23 / uha · 6 `850051366224` $9 / $24 / uha, "Mammals" · 7 `860009737655` $9 / $27 / uha, "Dart frogs & minerals" · 8 `860009737600` $11 / $29 / uha.
+  1 `850051366040` $7 / $14 / stein · 2 `860009737631` $7 / $16 / stein · 3 `860009737617` $8 / $19 / pint · 4 `850051366156` $8 / $22 / uha · 5 `850051366170` $9 / $23 / uha · 6 `850051366224` $9 / $24 / uha, "Mammals" · 7 `860009737655` $9 / $27 / uha, "Dart frogs & minerals" · 8 `860009737600` $11 / $29 / uha.
 - Glass values are the beer `glass` select values: `'pint' | 'stein' | 'teku' | 'uha'`.
 - Images are out of scope: the fill ignores `texture/`, `mask/` and `custom/` in the zip.
 - `fflate` is added as a direct dependency at `^0.8.3` (already in the install tree transitively).

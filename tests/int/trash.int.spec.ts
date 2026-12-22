@@ -45,6 +45,7 @@ describe('collections', () => {
 
   const TRASH = [
     'beers',
+    'pricing-tiers',
     'menus',
     'events',
     'recurring-events',

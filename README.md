@@ -239,6 +239,17 @@ is the system queue, separate from hiring.
   frame and shares the screen equally with the editor on desktops. Rows have
   no copy/paste. Blank item rows still represent empty taps; blank price
   overrides use catalog prices. Cans retain automatic newest-recipe ordering.
+- **Pricing tiers:** Admins and beer managers manage **Beer Catalog → Pricing
+  Tiers**. Each tier has a unique number and 12-digit UPC, an optional series,
+  full pour and 4-pack prices, and glassware. Entering a matching UPC or filling
+  from a label sets those defaults in the beer form. Spaces and hyphens in the
+  UPC are ignored. Check **Keep custom prices** on a beer to protect its prices
+  from both fills and bulk updates. Opening a beer never resets its prices.
+  Saving a tier records a version without changing existing beers. Choose
+  **Preview price changes**, select the beers to change, then confirm. Published
+  prices change immediately; draft edits stay in draft. Single cans and automatic
+  half pours recalculate, but manual half pours, glassware and menu overrides
+  stay as entered. If the tier or a selected beer changes, preview again.
 - **Collection lists:** Status sits beside the name on beers, menus and inbox
   submissions. Events show both times, menus show the last editor, and stockists
   show the state or province. **Columns** still remembers your choices.
@@ -247,8 +258,9 @@ is the system queue, separate from hiring.
 - **List search:** The search box on Event Inquiries, Donations
   and Job Applications matches name, email and phone (plus company,
   organization or event name); Dated and Recurring Events match organizer and
-  summary; Distributors match name, city and address. Other lists search their
-  title only. GraphQL is turned off; the API is REST only.
+  summary; Distributors match name, city and address; Pricing Tiers match UPC
+  and series. Other lists search their title only. GraphQL is turned off; the
+  API is REST only.
 - **Dated events and bookings:** The date and times sit with the taproom.
   Dated and recurring events put Public summary next to Staff notes when
   space allows. Private events have no public summary field.

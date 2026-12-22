@@ -189,6 +189,7 @@ export interface Config {
     products: Product;
     'holiday-hours': HolidayHour;
     beers: Beer;
+    'pricing-tiers': PricingTier;
     'label-masters': LabelMaster;
     styles: Style;
     tags: Tag;
@@ -228,6 +229,7 @@ export interface Config {
     products: ProductsSelect<false> | ProductsSelect<true>;
     'holiday-hours': HolidayHoursSelect<false> | HolidayHoursSelect<true>;
     beers: BeersSelect<false> | BeersSelect<true>;
+    'pricing-tiers': PricingTiersSelect<false> | PricingTiersSelect<true>;
     'label-masters': LabelMastersSelect<false> | LabelMastersSelect<true>;
     styles: StylesSelect<false> | StylesSelect<true>;
     tags: TagsSelect<false> | TagsSelect<true>;
@@ -599,6 +601,10 @@ export interface Beer {
   upc?: string | null;
   draftPrice: number;
   /**
+   * Keep full pour and 4-pack prices when applying a tier.
+   */
+  overrideTierPricing?: boolean | null;
+  /**
    * Calculated from the full pour by default.
    */
   halfPour?: number | null;
@@ -852,6 +858,28 @@ export interface HolidayHour {
   note?: string | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * Defaults for beers with a matching UPC. Saving a tier does not change any beers.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pricing-tiers".
+ */
+export interface PricingTier {
+  id: string;
+  tier: number;
+  series?: string | null;
+  upc: string;
+  draftPrice: number;
+  fourPack: number;
+  glass: 'pint' | 'stein' | 'teku' | 'uha';
+  /**
+   * Automatic updates keep the last human editor.
+   */
+  updatedBy?: (string | null) | User;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
 }
 /**
  * Upload a Label Lab .master file (up to 50 MB). Its name and ID are read on save.
@@ -1506,6 +1534,10 @@ export interface PayloadLockedDocument {
         value: string | Beer;
       } | null)
     | ({
+        relationTo: 'pricing-tiers';
+        value: string | PricingTier;
+      } | null)
+    | ({
         relationTo: 'label-masters';
         value: string | LabelMaster;
       } | null)
@@ -1749,6 +1781,7 @@ export interface BeersSelect<T extends boolean = true> {
   hops?: T;
   upc?: T;
   draftPrice?: T;
+  overrideTierPricing?: T;
   halfPour?: T;
   halfPourOnly?: T;
   fourPack?: T;
@@ -1785,6 +1818,22 @@ export interface BeersSelect<T extends boolean = true> {
   createdAt?: T;
   deletedAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pricing-tiers_select".
+ */
+export interface PricingTiersSelect<T extends boolean = true> {
+  tier?: T;
+  series?: T;
+  upc?: T;
+  draftPrice?: T;
+  fourPack?: T;
+  glass?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3320,6 +3369,7 @@ export interface CollectionQueryWidget {
       | 'products'
       | 'holiday-hours'
       | 'beers'
+      | 'pricing-tiers'
       | 'label-masters'
       | 'styles'
       | 'tags'
@@ -3364,6 +3414,7 @@ export interface ActivityWidget {
           | 'products'
           | 'holiday-hours'
           | 'beers'
+          | 'pricing-tiers'
           | 'label-masters'
           | 'styles'
           | 'tags'

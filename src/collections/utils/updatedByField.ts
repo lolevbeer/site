@@ -1,6 +1,5 @@
 /**
- * Shared `updatedBy` ("Last edited by") field for versioned collections
- * (Beers, Menus).
+ * Shared `updatedBy` ("Last edited by") field for versioned collections.
  *
  * Payload versions record when a revision was saved but not who saved it.
  * A version is a snapshot of the document's fields, so stamping the signed-in

@@ -5,6 +5,7 @@
 import { strToU8, zipSync } from 'fflate'
 import { describe, expect, it } from 'vitest'
 import fixture from './fixtures/amethyst-label.json'
+import { amethystTier } from './fixtures/pricing-tiers'
 import {
   planLabelFill,
   readLabelFile,
@@ -120,7 +121,7 @@ describe('readLabelFile', () => {
       const result = readLabelFile(zipWith({ barcode }), '850051366224')
       expect(result.upc).toBeUndefined()
       expect(result.notes).toContain('The label has no UPC')
-      const { changes } = planLabelFill(result, {}, uha)
+      const { changes } = planLabelFill(result, {}, uha, null)
       expect(changes.map(({ path }) => path)).toEqual(['name', 'abv', 'style', 'hops'])
     },
   )
@@ -221,7 +222,7 @@ describe('readMasterFile', () => {
 
 describe('planLabelFill', () => {
   it('plans every field for a blank beer, with tier prices and glass', () => {
-    const { changes } = planLabelFill(amethyst, {}, uha)
+    const { changes } = planLabelFill(amethyst, {}, uha, amethystTier)
     expect(Object.fromEntries(changes.map((c) => [c.path, c.value]))).toEqual({
       name: 'Amethyst',
       abv: 9,
@@ -241,7 +242,12 @@ describe('planLabelFill', () => {
   })
 
   it('overwrites differing values and skips equal ones', () => {
-    const { changes } = planLabelFill(amethyst, { name: 'Amethyst', draftPrice: 8 }, null)
+    const { changes } = planLabelFill(
+      amethyst,
+      { name: 'Amethyst', draftPrice: 8 },
+      null,
+      amethystTier,
+    )
     expect(changes.find((c) => c.path === 'draftPrice')).toMatchObject({ from: '$8', to: '$9' })
     expect(changes.some((c) => c.path === 'name')).toBe(false)
   })
@@ -257,25 +263,25 @@ describe('planLabelFill', () => {
       fourPack: 27,
       glass: 'uha',
     }
-    expect(planLabelFill(amethyst, all, uha)).toEqual({
+    expect(planLabelFill(amethyst, all, uha, amethystTier)).toEqual({
       changes: [],
       notes: ['The beer already matches this label'],
     })
   })
 
   it('does not say the beer matches when the label gave nothing usable', () => {
-    const r = planLabelFill({ notes: ['The label has no name'] }, {}, null)
+    const r = planLabelFill({ notes: ['The label has no name'] }, {}, null, null)
     expect(r).toEqual({ changes: [], notes: ['The label has no name'] })
   })
 
   it('does not say the beer matches when a field was skipped', () => {
-    const r = planLabelFill({ style: 'Mystery Ale', notes: [] }, {}, null)
+    const r = planLabelFill({ style: 'Mystery Ale', notes: [] }, {}, null, null)
     expect(r.changes).toEqual([])
     expect(r.notes).toEqual(['No style is named "Mystery Ale", so the style was not changed'])
   })
 
   it('says the style lookup failed, not that no style matches, when it could not run', () => {
-    const r = planLabelFill({ style: 'Mystery Ale', notes: [] }, {}, 'lookup-failed')
+    const r = planLabelFill({ style: 'Mystery Ale', notes: [] }, {}, 'lookup-failed', null)
     expect(r.notes).toEqual([
       'Couldn\'t look up the style "Mystery Ale", so the style was not changed',
     ])
@@ -283,7 +289,7 @@ describe('planLabelFill', () => {
   })
 
   it('notes a missing style match and an unknown UPC, keeping prices and glass', () => {
-    const r = planLabelFill({ ...amethyst, upc: '123' }, {}, null)
+    const r = planLabelFill({ ...amethyst, upc: '123' }, {}, null, null)
     expect(r.notes).toEqual([
       'No style is named "Ultra Hopped Ale", so the style was not changed',
       'UPC 123 matches no price tier, so prices and glassware were not changed',
@@ -292,11 +298,55 @@ describe('planLabelFill', () => {
     expect(r.changes.map((c) => c.path)).not.toContain('glass')
   })
 
+  it('uses edited catalog prices and a newly created tier, not historical defaults', () => {
+    const tier = {
+      ...amethystTier,
+      id: 'custom',
+      tier: 15,
+      upc: '111111111111',
+      draftPrice: 12.5,
+      fourPack: 35,
+      glass: 'teku' as const,
+    }
+    const { changes } = planLabelFill({ ...amethyst, upc: tier.upc }, {}, uha, tier)
+    expect(Object.fromEntries(changes.map(({ path, value }) => [path, value]))).toMatchObject({
+      draftPrice: 12.5,
+      fourPack: 35,
+      glass: 'teku',
+    })
+  })
+
+  it('keeps both protected prices but still plans the matched glass', () => {
+    const { changes, notes } = planLabelFill(
+      amethyst,
+      { draftPrice: 4, fourPack: 11, glass: 'pint' },
+      uha,
+      amethystTier,
+      true,
+    )
+    expect(changes.map(({ path }) => path)).not.toContain('draftPrice')
+    expect(changes.map(({ path }) => path)).not.toContain('fourPack')
+    expect(changes.find(({ path }) => path === 'glass')?.value).toBe('uha')
+    expect(notes).toContain('Keep custom prices is on, so draft and 4-pack prices were not changed')
+  })
+
+  it('distinguishes a failed catalog request from an unmatched UPC and still plans details', () => {
+    const { changes, notes } = planLabelFill(amethyst, {}, uha, 'lookup-failed')
+    expect(changes.find(({ path }) => path === 'name')?.value).toBe('Amethyst')
+    expect(changes.map(({ path }) => path)).not.toContain('draftPrice')
+    expect(changes.map(({ path }) => path)).not.toContain('fourPack')
+    expect(changes.map(({ path }) => path)).not.toContain('glass')
+    expect(notes).toEqual([
+      "Couldn't look up the price tier for UPC 860009737655, so prices and glassware were not changed",
+    ])
+  })
+
   it('carries the label reader notes through', () => {
     const r = planLabelFill(
       { ...amethyst, abv: undefined, notes: ['The label has no ABV'] },
       {},
       uha,
+      amethystTier,
     )
     expect(r.notes).toEqual(['The label has no ABV'])
     expect(r.changes.map((c) => c.path)).not.toContain('abv')

@@ -8,6 +8,7 @@ import { UpcTier as UpcTier_d04e6e1ac5d2ed07dab468348604a82d } from '@/src/compo
 import { LabelTextureGenerator as LabelTextureGenerator_46efd3ef28e684ff03bb8e5d2dae8b4d } from '@/src/components/admin/LabelTextureGenerator'
 import { UntappdFetcher as UntappdFetcher_98d9a61c943279a91d72840260fe5c0b } from '@/src/components/admin/UntappdFetcher'
 import { UntappdCell as UntappdCell_e3f231507ff3636e02b69e00c6dae7e5 } from '@/src/components/admin/BeerListFillCell'
+import { TierRepricing as TierRepricing_810aae30d061cf25c6d11087fe61d4f9 } from '@/src/components/admin/TierRepricing'
 import { EventDateWarning as EventDateWarning_86d7a7ba4986bf7e4d43cf53ef110e20 } from '@/src/components/EventDateWarning'
 import { RecurringEventsPanel as RecurringEventsPanel_e7e4aea551a6872fcc74882726563207 } from '@/src/components/admin/RecurringEventsPanel'
 import { ActiveCell as ActiveCell_6f9ddd13fe4007bd60fb2aa3ee6031e3 } from '@/src/components/admin/SeriesCells'
@@ -80,6 +81,7 @@ export const importMap = {
   "@/src/components/admin/LabelTextureGenerator#LabelTextureGenerator": LabelTextureGenerator_46efd3ef28e684ff03bb8e5d2dae8b4d,
   "@/src/components/admin/UntappdFetcher#UntappdFetcher": UntappdFetcher_98d9a61c943279a91d72840260fe5c0b,
   "@/src/components/admin/BeerListFillCell#UntappdCell": UntappdCell_e3f231507ff3636e02b69e00c6dae7e5,
+  "@/src/components/admin/TierRepricing#TierRepricing": TierRepricing_810aae30d061cf25c6d11087fe61d4f9,
   "@/src/components/EventDateWarning#EventDateWarning": EventDateWarning_86d7a7ba4986bf7e4d43cf53ef110e20,
   "@/src/components/admin/RecurringEventsPanel#RecurringEventsPanel": RecurringEventsPanel_e7e4aea551a6872fcc74882726563207,
   "@/src/components/admin/SeriesCells#ActiveCell": ActiveCell_6f9ddd13fe4007bd60fb2aa3ee6031e3,

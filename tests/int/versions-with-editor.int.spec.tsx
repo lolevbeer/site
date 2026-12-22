@@ -55,7 +55,7 @@ function fixture(
   })
   const config = {
     slug,
-    versions: { drafts: true },
+    versions: { drafts: slug !== 'pricing-tiers' },
     labels: { plural: slug },
     admin: { useAsTitle: 'name', pagination: { defaultLimit: 10, limits: [10, 100] } },
   }
@@ -116,6 +116,14 @@ describe('versions with editor', () => {
         req,
       }),
     )
+  })
+
+  it('shows pricing editors without a draft status or status lookup', async () => {
+    const { props, findVersions } = fixture('pricing-tiers', ['alice'])
+    const html = renderToStaticMarkup(await VersionsWithEditor(props))
+    expect(html).toContain('Alice Editor')
+    expect(html).not.toContain('version:status')
+    expect(findVersions).toHaveBeenCalledTimes(1)
   })
 
   it('skips user queries for history without attribution', async () => {
