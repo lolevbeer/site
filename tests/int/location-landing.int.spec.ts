@@ -28,8 +28,8 @@ vi.mock('@/components/beer/draft-beer-card', () => ({
 }))
 
 vi.mock('@/components/beer/beer-card', () => ({
-  BeerCard: ({ beer, variant }: { beer: Beer; variant?: string }) =>
-    createElement('article', { 'data-can-variant': variant ?? '' }, beer.name),
+  BeerCard: ({ beer }: { beer: Beer }) =>
+    createElement('article', { 'data-beer-card': '' }, beer.name),
 }))
 
 const draftBeer: Beer = {
@@ -39,7 +39,6 @@ const draftBeer: Beer = {
   abv: 6.5,
   glass: GlassType.PINT,
   description: 'A juicy hazy IPA.',
-  glutenFree: false,
   image: false,
   hops: 'Citra',
   pricing: { draftPrice: 7 },
@@ -88,7 +87,7 @@ describe('LocationLanding beer sections', () => {
     const canCard = screen.getByText('Can Beer')
 
     expect(draftCard.getAttribute('data-draft-compact')).toBe('true')
-    expect(canCard.getAttribute('data-can-variant')).toBe('minimal')
+    expect(canCard.hasAttribute('data-beer-card')).toBe(true)
     expect(screen.queryByText('A juicy hazy IPA.')).toBeNull()
     expect(screen.getByText('5247 Butler Street')).toBeTruthy()
     expect(screen.getByRole('link', { name: '(412) 336-8965' }).getAttribute('href')).toBe(

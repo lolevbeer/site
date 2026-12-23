@@ -72,9 +72,6 @@ export function locationKeywords(locations: PayloadLocation[]): string[] {
   })
 }
 
-/** Fallback when a caller has no location docs (tests, error paths). */
-export const SITE_DESCRIPTION = siteDescription()
-
 /** TV / kiosk routes — never index even if a crawler ignores robots.txt. */
 export const NOINDEX_ROBOTS = { index: false, follow: false } as const
 

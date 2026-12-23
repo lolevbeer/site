@@ -6,59 +6,17 @@
 
 'use client'
 
-import React, { createContext, useContext, ReactNode, useEffect, useMemo, Suspense } from 'react'
+import React, { createContext, useContext, ReactNode, useEffect, Suspense } from 'react'
 import { useQueryState, parseAsString } from 'nuqs'
-import {
-  type PayloadLocation,
-  type LocationSlug,
-  type LocationInfo,
-  type Weekday,
-} from '@/lib/types/location'
-import {
-  getAllHoursForLocation,
-  getFormattedHoursForDay,
-  getNextOpeningTimeForLocation,
-  isLocationOpenNow,
-} from '@/lib/config/locations'
+import type { PayloadLocation } from '@/lib/types/location'
 import {
   publishUrlLocation,
   registerUrlLocationSetter,
   useLocationWithoutUrl,
+  type UseLocationReturn,
 } from '@/lib/hooks/use-location'
 
-interface LocationContextValue {
-  // Core location state
-  currentLocation: LocationSlug
-  currentLocationData: PayloadLocation | null
-  locationInfo: LocationInfo | null
-  locations: PayloadLocation[]
-  setLocation: (slug: LocationSlug) => void
-  cycleLocation: () => void
-
-  // Status information
-  isOpen: boolean
-  todaysHours: string
-  nextOpening: { day: string; time: string } | null
-
-  // Helper functions
-  getLocationBySlug: (slug: LocationSlug) => PayloadLocation | undefined
-  getLocationInfo: (slug: LocationSlug) => LocationInfo | null
-  isClient: boolean
-
-  // Hours management
-  hours: {
-    getHoursForDay: (day: Weekday) => string
-    getAllHours: () => Array<{
-      day: string
-      hours: string
-      isToday: boolean
-    }>
-    isOpen: boolean
-    nextOpening: { day: string; time: string } | null
-  }
-}
-
-const LocationContext = createContext<LocationContextValue | null>(null)
+const LocationContext = createContext<UseLocationReturn | null>(null)
 
 interface LocationProviderProps {
   children: ReactNode
@@ -93,28 +51,9 @@ function LocationUrlSync() {
  */
 export function LocationProvider({ children, locations }: LocationProviderProps) {
   const locationState = useLocationWithoutUrl(locations)
-  const target = locationState.currentLocationData
-  const hoursState = useMemo(
-    () => ({
-      getHoursForDay: (day: Weekday) =>
-        target ? getFormattedHoursForDay(target, day) : 'Hours unavailable',
-      getAllHours: () => (target ? getAllHoursForLocation(target) : []),
-      isOpen: target ? isLocationOpenNow(target) : false,
-      nextOpening: target ? getNextOpeningTimeForLocation(target) : null,
-    }),
-    [target],
-  )
-
-  const contextValue: LocationContextValue = useMemo(
-    () => ({
-      ...locationState,
-      hours: hoursState,
-    }),
-    [locationState, hoursState],
-  )
 
   return (
-    <LocationContext.Provider value={contextValue}>
+    <LocationContext.Provider value={locationState}>
       <Suspense fallback={null}>
         <LocationUrlSync />
       </Suspense>
@@ -127,7 +66,7 @@ export function LocationProvider({ children, locations }: LocationProviderProps)
  * Hook to use the location context
  * Throws error if used outside of LocationProvider
  */
-export function useLocationContext(): LocationContextValue {
+export function useLocationContext(): UseLocationReturn {
   const context = useContext(LocationContext)
 
   if (!context) {

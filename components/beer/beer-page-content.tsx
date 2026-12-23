@@ -312,9 +312,7 @@ function BeerListing({
                 <BeerCard
                   headingLevel="h2"
                   beer={beer}
-                  variant="minimal"
                   priority={index < 2}
-                  showLocation={false}
                 />
               </div>
             ))}

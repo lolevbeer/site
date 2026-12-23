@@ -45,5 +45,3 @@ export const SyncView: React.FC<AdminViewServerProps> = ({
     </DefaultTemplate>
   )
 }
-
-export default SyncView

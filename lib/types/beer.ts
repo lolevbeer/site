@@ -30,7 +30,6 @@ export interface BeerPricing {
   halfPourOnly?: boolean
   canSingle?: number
   fourPack?: number
-  cansSingle?: number
   salePrice?: boolean
 }
 
@@ -40,7 +39,6 @@ export interface BeerPricing {
 export interface LocationBeerAvailability {
   tap?: string
   cansAvailable?: boolean
-  singleCanAvailable?: boolean
 }
 
 /**
@@ -51,7 +49,6 @@ export interface BeerAvailability extends Record<
   LocationBeerAvailability | boolean | string | undefined
 > {
   cansAvailable?: boolean
-  singleCanAvailable?: boolean
   hideFromSite?: boolean
   tap?: string
 }
@@ -83,7 +80,6 @@ export interface Beer {
   glass: GlassType
   description: string
   upc?: string
-  glutenFree: boolean
   /** Can be a boolean (true = use local PNG), or a URL string from Payload CMS */
   image: boolean | string
   untappd?: number | string
@@ -134,43 +130,4 @@ export function getBeerBadgeLabel(
     return 'Just Released'
   }
   return null
-}
-
-/**
- * Draft beer specific interface for tap list
- */
-export interface DraftBeer extends Beer {
-  tap: string
-  price: string
-}
-
-/**
- * Canned beer specific interface
- */
-export interface CannedBeer extends Beer {
-  cansAvailable: boolean
-  cansSingle: string
-  fourPack: string
-}
-
-/**
- * Beer filtering options
- */
-export interface BeerFilters {
-  style?: BeerStyle[]
-  abvRange?: { min: number; max: number }
-  availability?: 'draft' | 'cans' | 'all'
-  glutenFree?: boolean
-  search?: string
-}
-
-/**
- * Beer sorting options
- */
-export type BeerSortBy = 'name' | 'abv' | 'type' | 'tap'
-export type BeerSortOrder = 'asc' | 'desc'
-
-export interface BeerSortOptions {
-  sortBy: BeerSortBy
-  order: BeerSortOrder
 }

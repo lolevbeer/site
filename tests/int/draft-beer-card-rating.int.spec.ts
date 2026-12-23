@@ -15,7 +15,6 @@ const beer: Beer = {
   abv: 6.5,
   glass: GlassType.PINT,
   description: 'A test beer.',
-  glutenFree: false,
   image: false,
   untappdRating: 4.25,
   hops: 'Citra',

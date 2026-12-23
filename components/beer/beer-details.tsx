@@ -505,5 +505,3 @@ export function BeerDetails({ beer, availability, className = '' }: BeerDetailsP
     </div>
   )
 }
-
-export default BeerDetails

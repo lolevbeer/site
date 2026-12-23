@@ -271,5 +271,3 @@ export const DraftBeerCard = React.memo(function DraftBeerCard({
     </BeerLinkWrapper>
   )
 })
-
-export default DraftBeerCard

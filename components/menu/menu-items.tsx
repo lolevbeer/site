@@ -5,12 +5,11 @@ import Image from 'next/image'
 import { Badge } from '@/components/ui/badge'
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription } from '@/components/ui/empty'
 import { Beer as BeerIcon, Package } from '@/components/icons'
-import { GlassIcon } from '@/lib/utils/beer-icons'
 import { BeerLinkWrapper } from '@/components/beer/beer-link-wrapper'
 import { useClockBucket } from '@/lib/hooks/use-clock-bucket'
 import { getMediaUrl, canSpriteAnimation } from '@/lib/utils/media-utils'
 import { extractBeerFromMenuItem, extractProductFromMenuItem } from '@/lib/utils/menu-item-utils'
-import type { Menu, Style } from '@/src/payload-types'
+import type { Menu } from '@/src/payload-types'
 import { getBeerBadgeLabel } from '@/lib/types/beer'
 import { TopBeerDropsLink } from '@/components/beer/top-beer-drops-link'
 import { UntappdRating } from '@/components/beer/untappd-rating'
@@ -36,12 +35,10 @@ export interface MenuItem {
   otherCategory?: OtherMenuCategory
   abv?: string
   description: string
-  glutenFree: boolean
   /** Image URL from Payload CMS Media, or undefined if no image */
   imageUrl?: string
   /** Only present on boards with label animations enabled. */
   canAnimation?: CSSProperties
-  onDraft?: boolean
   glass?: string
   fourPack?: string
   bottlePrice?: string
@@ -51,7 +48,6 @@ export interface MenuItem {
   collab?: boolean
   /** Other brewery named in the collaboration badge */
   collabBrewery?: string
-  recipe?: number
   hops?: string
   tap?: number
   pricing: {
@@ -64,8 +60,6 @@ export interface MenuItem {
   availability: {
     hideFromSite?: boolean
   }
-  slug?: string
-  style?: string | Style
   locationSlug?: string
   /** Beer creation date: drives the automatic "Just Released" badge */
   createdAt?: string
@@ -75,9 +69,8 @@ export interface MenuItem {
   promotion?: string
   /** Top Beer Drops URL */
   topBeerDrops?: string
-  /** True when this slot has no product assigned (empty tap) */
-  isEmpty?: boolean
-  [key: string]: unknown
+  /** A non-beer product, which has no rating or ABV line */
+  isProduct?: boolean
 }
 
 export function EmptyMenu({ menuType }: { menuType: MenuType }) {
@@ -131,11 +124,9 @@ export function convertMenuItems(menuData: Menu, labelVideos = false): MenuItem[
             otherCategory: prod.category || undefined,
             abv: prod.abv ? String(prod.abv) : '',
             description: String(prod.description || ''),
-            glutenFree: false,
             imageUrl: undefined,
             glass: 'pint',
             fourPack: item.price?.trim() || prod.price || undefined,
-            recipe: 0,
             hops: undefined,
             tap: index + 1,
             pricing: {
@@ -145,8 +136,6 @@ export function convertMenuItems(menuData: Menu, labelVideos = false): MenuItem[
             availability: {
               hideFromSite: false,
             },
-            slug: String(prod.id || `product-${index}`),
-            style: undefined,
             locationSlug: locationSlug ? String(locationSlug) : undefined,
             guestTap: prod.guestTap || false,
             collab: prod.collab || false,
@@ -155,20 +144,8 @@ export function convertMenuItems(menuData: Menu, labelVideos = false): MenuItem[
             isProduct: true,
           }
         }
-        // Empty slot — no product assigned (represents an empty tap)
-        return {
-          variant: `empty-${index}`,
-          name: '',
-          type: '',
-          abv: '',
-          description: '',
-          glutenFree: false,
-          glass: 'pint',
-          tap: index + 1,
-          pricing: {},
-          availability: { hideFromSite: false },
-          isEmpty: true,
-        }
+        // Empty slot: no product assigned (an empty tap).
+        return null
       }
 
       if (!beer.slug) return null
@@ -182,7 +159,6 @@ export function convertMenuItems(menuData: Menu, labelVideos = false): MenuItem[
         type: String(styleName || ''),
         abv: beer.abv ? String(beer.abv) : '',
         description: String(beer.description || ''),
-        glutenFree: false,
         imageUrl: getMediaUrl(beer.image, 'card'),
         // Gated here (not per render site) so public pages never even carry
         // the sprite-sheet URL; CanCard animates it iff present.
@@ -190,7 +166,6 @@ export function convertMenuItems(menuData: Menu, labelVideos = false): MenuItem[
         glass: String(beer.glass || 'pint'),
         fourPack: item.price?.trim() || (beer.fourPack ? String(beer.fourPack) : undefined),
         bottlePrice: beer.bottlePrice ? String(beer.bottlePrice) : undefined,
-        recipe: beer.recipe || 0,
         hops: beer.hops ? String(beer.hops) : undefined,
         tap: index + 1, // 1-based tap/draft number from position in menu
         pricing: {
@@ -202,8 +177,6 @@ export function convertMenuItems(menuData: Menu, labelVideos = false): MenuItem[
         availability: {
           hideFromSite: beer.hideFromSite || false,
         },
-        slug: String(beer.slug),
-        style: styleName, // Pass as string, not object
         locationSlug: locationSlug ? String(locationSlug) : undefined,
         // Stored for badge logic (collab overrides "just released")
         collab: beer.collab || false,
@@ -214,7 +187,7 @@ export function convertMenuItems(menuData: Menu, labelVideos = false): MenuItem[
         promotion: item.promotion || undefined,
       }
     })
-    .filter((item): item is NonNullable<typeof item> => item !== null && !item.isEmpty)
+    .filter((item): item is NonNullable<typeof item> => item !== null)
 }
 
 export function CanCard({
@@ -233,9 +206,9 @@ export function CanCard({
   const [imageError, setImageError] = useState(false)
 
   // Fallback content when no image or image failed to load
-  const renderFallback = (heightClass?: string) => (
+  const renderFallback = () => (
     <div
-      className={`flex items-center justify-center ${heightClass || 'h-full'}`}
+      className="flex h-full items-center justify-center"
       role="img"
       aria-label={`${item.name} - ${item.type || 'Craft beer'}`}
     >
@@ -247,7 +220,7 @@ export function CanCard({
   )
 
   // Shared image rendering logic
-  const renderImage = (heightClass?: string) => {
+  const renderImage = () => {
     // Baked can rotation available: animate the transparent sprite sheet
     // with CSS steps() rather than a <video> because the menu
     // TVs (Samsung Frame, Tizen browser) decode only one video at a time and
@@ -278,7 +251,7 @@ export function CanCard({
         />
       )
     }
-    return renderFallback(heightClass)
+    return renderFallback()
   }
 
   const href = `/beer/${item.variant.toLowerCase()}`
@@ -381,18 +354,6 @@ export function CanCard({
               style={{ fontSize: '1.4vh' }}
             >
               {item.promotion}
-            </Badge>
-          )}
-          {item.onDraft && (
-            <Badge
-              variant="default"
-              className="flex items-center"
-              style={{ fontSize: '1.3vh', gap: '0.3vh' }}
-            >
-              <div style={{ height: '1.5vh', width: '1.5vh' }}>
-                <GlassIcon glass={item.glass} className="w-full h-full" />
-              </div>
-              Pouring
             </Badge>
           )}
         </div>
