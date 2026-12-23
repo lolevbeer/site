@@ -1,6 +1,6 @@
 # Fill a beer from its Label Lab file — Implementation Plan
 
-> The fixed tier table below has since moved to [Pricing Tiers](../../../README.md#admin-editing).
+> The fixed tier table below has since moved to [Pricing Tiers](../../site-reference.md#admin-editing).
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 

@@ -2,7 +2,7 @@
 
 Date: 2026-12-12 · Branch: `feat/beer-from-label`
 
-> The fixed tier table below has since moved to [Pricing Tiers](../../../README.md#admin-editing).
+> The fixed tier table below has since moved to [Pricing Tiers](../../site-reference.md#admin-editing).
 
 ## Why
 
