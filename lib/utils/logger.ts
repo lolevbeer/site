@@ -50,19 +50,24 @@ class Logger {
     if (this.isDevelopment) {
       console.error(`[ERROR] ${message}`, { ...errorInfo, ...context })
     } else {
-      this.sendToMonitoring('error', message, { ...errorInfo, ...context })
+      this.sendToMonitoring('error', message, { ...errorInfo, ...context }, error)
     }
   }
 
   /**
-   * Send logs to Sentry in production
+   * Send logs to Sentry in production. Errors are reported as the original
+   * object, so Sentry shows where they were thrown rather than this file; the
+   * log message goes along as `logMessage`.
    */
-  private sendToMonitoring(level: 'warn' | 'error', message: string, context?: LogContext): void {
+  private sendToMonitoring(
+    level: 'warn' | 'error',
+    message: string,
+    context?: LogContext,
+    error: unknown = context?.error,
+  ): void {
     if (level === 'error') {
-      const errorObj = context?.error instanceof Error ? context.error : new Error(message)
-
-      captureException(errorObj, {
-        extra: context,
+      captureException(error instanceof Error ? error : new Error(message), {
+        extra: { ...context, logMessage: message },
         tags: { logLevel: level },
       })
     } else {
