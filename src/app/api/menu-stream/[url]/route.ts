@@ -15,8 +15,10 @@ import { getMenuByUrl } from '@/lib/utils/payload-api'
  *   changes. `kiosk-menus` and `menu-<url>` are hard-expired, so the first
  *   fetch after the save gets the fresh menu, including the fetch triggered by
  *   an Ably notification.
- * - The 10-minute fallback refresh bounds how long a new deployment's
- *   `deployId` (which reloads displays) takes to reach them.
+ * - The hourly fallback refresh matches getMenuByUrl's own and only covers a
+ *   missed tag expiry. A new deployment's `deployId` (which reloads displays)
+ *   does not wait for it: the deploy webhook's push sends displays to
+ *   `./fresh`. If that push is lost, this fallback is the upper bound.
  *
  * A display told to refetch by an Ably push uses the uncached `./fresh` route
  * instead; see there for why.
@@ -25,7 +27,7 @@ import { getMenuByUrl } from '@/lib/utils/payload-api'
  * cacheable: displays work out their day/night theme themselves.
  */
 export const dynamic = 'force-static'
-export const revalidate = 600
+export const revalidate = 3600
 
 /** No menus are prerendered at build; each is cached on its first request. */
 export function generateStaticParams() {
