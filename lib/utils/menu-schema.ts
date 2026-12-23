@@ -19,7 +19,6 @@ interface MenuBeer {
   halfPour?: number | null
   halfPourOnly?: boolean | null
   fourPack?: number | null
-  glutenFree?: boolean | null
 }
 
 export interface MenuItemJsonLd {
@@ -83,10 +82,6 @@ function beerToMenuItem(beer: MenuBeer): MenuItemJsonLd {
       '@type': 'NutritionInformation',
       alcoholContent: `${beer.abv}% ABV`,
     }
-  }
-
-  if (beer.glutenFree) {
-    menuItem.suitableForDiet = ['https://schema.org/GlutenFreeDiet']
   }
 
   return menuItem

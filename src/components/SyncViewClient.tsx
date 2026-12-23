@@ -425,5 +425,3 @@ function RunSummary({ title, result }: { title: string; result: RunResult | Dist
     </div>
   )
 }
-
-export default SyncViewClient

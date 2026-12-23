@@ -567,5 +567,3 @@ export function DistributorMap({
     </div>
   )
 }
-
-export default DistributorMap

@@ -5,7 +5,6 @@
 
 import { Beer } from '@/lib/types/beer'
 import type { DayOfWeek } from '@/lib/utils/payload-api'
-import { getTodayEST } from '@/lib/utils/date'
 import { countrySuffix } from '@/lib/utils/country-names'
 
 /**
@@ -253,14 +252,6 @@ export function addEstDays(ymd: string, days: number): string {
   return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10)
 }
 
-export function isToday(dateString: string): boolean {
-  return dateKey(dateString) === getTodayEST()
-}
-
-export function isTomorrow(dateString: string): boolean {
-  return dateKey(dateString) === addEstDays(getTodayEST(), 1)
-}
-
 /**
  * "Today", "Tomorrow", or the full date — the one day label used site-wide.
  * `today` comes from `useTodayEST()`; while it is `null` (server HTML and
@@ -281,15 +272,6 @@ export function isTodayOrFuture(dateString: string, today: string): boolean {
 
 export function getBeerSlug(beer: Pick<Beer, 'variant'>): string {
   return beer.variant.toLowerCase().replace(/[^a-z0-9]+/g, '-')
-}
-
-export function getBeerAvailability(beer: Beer): string {
-  const items = [
-    beer.availability.tap && `Tap ${beer.availability.tap}`,
-    beer.availability.cansAvailable && 'Cans',
-    beer.availability.singleCanAvailable && 'Singles',
-  ].filter(Boolean)
-  return items.length > 0 ? items.join(' • ') : 'Limited'
 }
 
 /**

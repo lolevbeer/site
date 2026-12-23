@@ -1,6 +1,6 @@
 /**
  * Shared Untappd rating display component.
- * Renders the Untappd icon + formatted rating, with optional overlay styling.
+ * Renders the Untappd icon + formatted rating, or nothing when there is no rating.
  */
 
 import { UntappdIcon } from '@/components/icons'
@@ -9,32 +9,17 @@ import { cn } from '@/lib/utils'
 
 interface UntappdRatingProps {
   rating: number | null | undefined
-  /** Render as a frosted-glass overlay pill (for use inside positioned containers) */
-  variant?: 'inline' | 'overlay'
   className?: string
   /** Style overrides (e.g. vh-based sizing for TV displays) */
   style?: React.CSSProperties
   /** Icon style overrides for TV displays */
   iconStyle?: React.CSSProperties
-  /**
-   * Text to show when there is no rating, rendered with the same icon and
-   * amber styling as the rating itself. If omitted, renders nothing.
-   */
-  fallbackText?: string
 }
 
-export function UntappdRating({
-  rating,
-  variant = 'inline',
-  className,
-  style,
-  iconStyle,
-  fallbackText,
-}: UntappdRatingProps) {
+export function UntappdRating({ rating, className, style, iconStyle }: UntappdRatingProps) {
   // No "/5" — the Untappd icon already states the scale, and on a TV board
   // those two glyphs cost width on every row.
-  const text = (rating ?? 0) > 0 ? formatRating(rating) : fallbackText
-  if (!text) return null
+  if (!rating || rating <= 0) return null
 
   // Normal inline flow, not flex. As a flex container with `items-end` this
   // aligned the icon by its box edge, because an SVG has no baseline for flex
@@ -45,20 +30,12 @@ export function UntappdRating({
   // surrounding text at any font size, and the small negative `vertical-align`
   // seats it so its optical centre matches the digits'.
   return (
-    <span
-      className={cn(
-        'text-highlight text-sm whitespace-nowrap',
-        variant === 'overlay' &&
-          'inline-block bg-background/80 backdrop-blur-sm rounded-md px-1.5 py-0.5',
-        className,
-      )}
-      style={style}
-    >
+    <span className={cn('text-highlight text-sm whitespace-nowrap', className)} style={style}>
       <UntappdIcon
         className="inline-block h-[1em] w-[1em] mr-[0.25em] align-[-0.14em]"
         style={iconStyle}
       />
-      <span className="font-bold">{text}</span>
+      <span className="font-bold">{formatRating(rating)}</span>
     </span>
   )
 }

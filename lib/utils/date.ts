@@ -2,7 +2,7 @@
  * Date utilities: EST/EDT timezone helpers and elapsed-time checks.
  */
 
-import { formatInTimeZone, fromZonedTime, toZonedTime, format } from 'date-fns-tz'
+import { formatInTimeZone, fromZonedTime } from 'date-fns-tz'
 
 const EST_TIMEZONE = 'America/New_York'
 
@@ -34,13 +34,6 @@ export function isRecentTimestamp(
 }
 
 /**
- * Get current date and time in EST/EDT timezone
- */
-export function getCurrentESTDateTime(): Date {
-  return toZonedTime(new Date(), EST_TIMEZONE)
-}
-
-/**
  * Get the EST/EDT calendar date (YYYY-MM-DD) of an instant, such as a stored
  * timestamp. The date part of an ISO timestamp is the UTC day, which from 8pm
  * EDT (7pm EST) is already tomorrow.
@@ -65,26 +58,11 @@ export function toESTDate(dateString: string): Date {
 }
 
 /**
- * Get day of week name for a date string in EST/EDT
- */
-export function getDayOfWeekEST(dateString: string): string {
-  return format(toESTDate(dateString), 'EEEE')
-}
-
-/**
  * UTC ISO instant of local midnight starting a YYYY-MM-DD day in EST/EDT
  * (DST-aware), for Payload `date` range filters.
  */
 export function getESTMidnightISO(date: string): string {
   return fromZonedTime(`${date}T00:00:00`, EST_TIMEZONE).toISOString()
-}
-
-/**
- * Get an ISO string representing the start of today in EST/EDT, converted to UTC.
- * Suitable for Payload CMS queries with `greater_than_equal`.
- */
-export function getTodayMidnightISO(): string {
-  return getESTMidnightISO(getTodayEST())
 }
 
 /**

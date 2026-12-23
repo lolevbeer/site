@@ -73,7 +73,6 @@ const beer: Beer = {
   abv: 7,
   glass: GlassType.PINT,
   description: 'Tropical and bright.',
-  glutenFree: false,
   image: false,
   pricing: {},
   availability: {
@@ -277,7 +276,7 @@ describe('Beer catalog projection', () => {
       availability: {
         tap: '4',
         cansAvailable: true,
-        lawrenceville: { tap: '4', cansAvailable: true, singleCanAvailable: true },
+        lawrenceville: { tap: '4', cansAvailable: true },
         zelienople: { cansAvailable: false },
       },
     })

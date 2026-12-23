@@ -20,25 +20,19 @@ import {
   ArrowUp01Icon,
   BeerIcon,
   Calendar01Icon,
-  Call02Icon,
   Cancel01Icon,
   CancelCircleIcon,
   Edit03Icon,
   EnergyIcon,
   FacebookIcon,
-  GpsIcon,
-  HelpCircleIcon,
-  InformationCircleIcon,
   InstagramIcon,
   LinkSquare02Icon,
   ListViewIcon,
   Location01Icon,
-  Mail01Icon,
   MapIcon as HugeMapIcon,
   MonitorIcon,
   Moon02Icon,
   MoreHorizontalIcon,
-  Navigation01Icon,
   PackageIcon,
   RestaurantIcon,
   Search01Icon,
@@ -63,24 +57,17 @@ export const Calendar = icon(Calendar01Icon)
 export const CircleX = icon(CancelCircleIcon)
 export const ExternalLink = icon(LinkSquare02Icon)
 export const Facebook = icon(FacebookIcon)
-export const HelpCircle = icon(HelpCircleIcon)
-export const Info = icon(InformationCircleIcon)
 export const Instagram = icon(InstagramIcon)
 export const List = icon(ListViewIcon)
-export const Locate = icon(GpsIcon)
-export const Mail = icon(Mail01Icon)
 export const Map = icon(HugeMapIcon)
 export const MapPin = icon(Location01Icon)
-export const Navigation = icon(Navigation01Icon)
 export const Package = icon(PackageIcon)
 export const Pencil = icon(Edit03Icon)
-export const Phone = icon(Call02Icon)
 export const Search = icon(Search01Icon)
 export const Share = icon(Share08Icon)
 export const Monitor = icon(MonitorIcon)
 export const Moon = icon(Moon02Icon)
 export const Sun = icon(Sun03Icon)
-export const Utensils = icon(RestaurantIcon)
 export const UtensilsCrossed = icon(RestaurantIcon)
 export const X = icon(Cancel01Icon)
 export const Zap = icon(EnergyIcon)

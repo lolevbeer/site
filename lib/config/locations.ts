@@ -11,7 +11,6 @@ import {
   WEEKDAYS,
   WEEKDAYS_FROM_SUNDAY,
 } from '@/lib/types/location'
-import { getCurrentESTDateTime } from '@/lib/utils/date'
 import { formatHoursTime } from '@/lib/utils/formatters'
 
 /**
@@ -210,36 +209,6 @@ export function formatLocationsFaqAnswer(locations: PayloadLocation[]): string {
 }
 
 /**
- * Check if a location is currently open based on current time
- */
-export function isLocationOpenNow(location: PayloadLocation, date?: Date): boolean {
-  const now = date || getCurrentESTDateTime()
-  const dayOfWeek = WEEKDAYS_FROM_SUNDAY[now.getDay()]
-
-  const dayHours = extractDayHours(location, dayOfWeek)
-
-  if (!dayHours || dayHours.closed) {
-    return false
-  }
-
-  const currentTime = now.getHours() * 100 + now.getMinutes()
-  const openTime = parseInt(dayHours.open.replace(':', ''))
-  let closeTime = parseInt(dayHours.close.replace(':', ''))
-
-  // Handle midnight closing (00:00) - treat as 24:00 (2400)
-  if (closeTime === 0) {
-    closeTime = 2400
-  }
-
-  // If closing time is less than opening time, it crosses midnight
-  if (closeTime < openTime) {
-    return currentTime >= openTime || currentTime <= closeTime
-  }
-
-  return currentTime >= openTime && currentTime < closeTime
-}
-
-/**
  * Get formatted hours string for a specific day
  */
 export function getFormattedHoursForDay(location: PayloadLocation, day: Weekday): string {
@@ -250,48 +219,6 @@ export function getFormattedHoursForDay(location: PayloadLocation, day: Weekday)
   }
 
   return `${formatHoursTime(dayHours.open)} - ${formatHoursTime(dayHours.close)}`
-}
-
-/**
- * Get next opening time for a location
- */
-export function getNextOpeningTimeForLocation(
-  location: PayloadLocation,
-): { day: string; time: string } | null {
-  const now = getCurrentESTDateTime()
-
-  for (let i = 1; i <= 7; i++) {
-    const dayIndex = (now.getDay() + i) % 7
-    const dayName = WEEKDAYS_FROM_SUNDAY[dayIndex]
-    const dayHours = extractDayHours(location, dayName)
-
-    if (dayHours && !dayHours.closed) {
-      const dayDisplayName = dayName.charAt(0).toUpperCase() + dayName.slice(1)
-      return {
-        day: i === 1 ? 'Tomorrow' : dayDisplayName,
-        time: getFormattedHoursForDay(location, dayName),
-      }
-    }
-  }
-
-  return null
-}
-
-/**
- * Get all hours for a location as an array
- */
-export function getAllHoursForLocation(location: PayloadLocation): Array<{
-  day: string
-  hours: string
-  isToday: boolean
-}> {
-  const todayName = WEEKDAYS_FROM_SUNDAY[new Date().getDay()]
-
-  return WEEKDAYS.map((day) => ({
-    day: day.charAt(0).toUpperCase() + day.slice(1),
-    hours: getFormattedHoursForDay(location, day),
-    isToday: day === todayName,
-  }))
 }
 
 /**

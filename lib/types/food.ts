@@ -5,50 +5,6 @@
 import type { LocationSlug } from './location';
 
 /**
- * Food vendor types/categories
- */
-export enum FoodVendorType {
-  FOOD_TRUCK = 'food_truck',
-  CATERING = 'catering',
-  POP_UP = 'pop_up',
-  RESTAURANT_PARTNER = 'restaurant_partner',
-  INTERNAL = 'internal',
-}
-
-/**
- * Cuisine types
- */
-export enum CuisineType {
-  AMERICAN = 'american',
-  MEXICAN = 'mexican',
-  ITALIAN = 'italian',
-  ASIAN = 'asian',
-  PIZZA = 'pizza',
-  BBQ = 'bbq',
-  DELI = 'deli',
-  SANDWICHES = 'sandwiches',
-  SEAFOOD = 'seafood',
-  VEGETARIAN = 'vegetarian',
-  VEGAN = 'vegan',
-  FUSION = 'fusion',
-  CARIBBEAN = 'caribbean',
-  MEDITERRANEAN = 'mediterranean',
-  INDIAN = 'indian',
-  THAI = 'thai',
-  CHINESE = 'chinese',
-  JAPANESE = 'japanese',
-  KOREAN = 'korean',
-  GREEK = 'greek',
-  GERMAN = 'german',
-  FRENCH = 'french',
-  SOUTHERN = 'southern',
-  COMFORT_FOOD = 'comfort_food',
-  HEALTHY = 'healthy',
-  DESSERT = 'dessert',
-  SNACKS = 'snacks',
-}
-
-/**
  * Days of the week enum
  */
 export enum DayOfWeek {
@@ -59,21 +15,6 @@ export enum DayOfWeek {
   THURSDAY = 'Thursday',
   FRIDAY = 'Friday',
   SATURDAY = 'Saturday',
-}
-
-/**
- * Dietary options enum
- */
-export enum DietaryOption {
-  VEGETARIAN = 'vegetarian',
-  VEGAN = 'vegan',
-  GLUTEN_FREE = 'gluten_free',
-  DAIRY_FREE = 'dairy_free',
-  NUT_FREE = 'nut_free',
-  KETO = 'keto',
-  LOW_CARB = 'low_carb',
-  HALAL = 'halal',
-  KOSHER = 'kosher',
 }
 
 /**

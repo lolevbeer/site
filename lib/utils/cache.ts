@@ -25,8 +25,6 @@ export const CACHE_TAGS = {
   jobs: 'jobs',
 } as const
 
-export type CacheTag = (typeof CACHE_TAGS)[keyof typeof CACHE_TAGS]
-
 // Next ignores tags longer than 256 characters. Fall back to the shared
 // tag rather than leave an unusually long slug stale after a save.
 export function reviewTag(slug: string): string {
