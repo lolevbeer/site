@@ -2,7 +2,7 @@
 
 ## Scope and accepted risk
 
-This runbook governs production releases that may run Payload migrations. Vercel production builds run `pnpm migrate` before the deployment is promoted. Vercel auto-deploy remains the accepted deployment model.
+This runbook governs production releases that may run Payload migrations. Vercel production builds run `pnpm migrate` before the deployment is promoted. Finish preflight **before starting the production build**, not just before assigning the domain.
 
 Migrations can mutate MongoDB before a build later fails. In that case, the prior deployment can remain live against a partially mutated database; the process is **not atomic**. Do not retry, roll back, or restore from memory. Use the compatibility, retry, mode, and verification evidence for every pending migration in [`src/migrations/recovery/index.ts`](../../src/migrations/recovery/index.ts), then record the decision below. Keep that manifest in its subdirectory: `payload migrate` treats every `.ts`/`.js` sibling of `src/migrations/index.ts` as a migration and calls `up()`.
 
@@ -17,8 +17,7 @@ Before merging, name one release owner responsible for this release and record t
 - release owner and a reachable escalation contact;
 - the Atlas recovery-point ID and timestamp verified for the selected production database;
 - the person authorized to request a restore and the restore owner who will execute it;
-- the commit to deploy and the pending migration names from the production-status wrapper;
-- the non-secret database target fingerprint returned by that wrapper.
+- the release commit, preflight workflow run URL, pending migration names and non-secret target fingerprint from the production migration status check.
 
 A release is blocked if the recovery-point ID, timestamp, restore authorization, restore owner, or target fingerprint is missing.
 
@@ -44,15 +43,19 @@ Release is blocked if any required command is unavailable, including `pnpm test:
 
 `VERCEL_ENV=preview` ensures `migrate:prod` skips migrations. The non-production wrapper must make a production `DATABASE_URI` unavailable to the build process in CI and local use. Record each result.
 
-## Production-status wrapper contract
+## Production migration status
 
-The release owner must supply the organization-approved production-secret-manager wrapper before release work begins. The wrapper is not a repository command and must inject the selected production `DATABASE_URI` into its child process without putting it on a command line, in shell history, or in a local `.env` file. It must run from a clean environment and return a non-secret fingerprint identifying the selected project, cluster, and database.
+Run [Production migration status](../../.github/workflows/migration-status.yml) from `main` in GitHub Actions. The workflow uses a short-lived GitHub identity to ask the **live** Vercel deployment for a read-only ledger snapshot. It compares that snapshot to the selected commit's migration filenames without checking out or running that commit's code. No GitHub database secret, local `.env`, or production `pnpm migrate:status` is needed.
 
-Use that exact wrapper invocation, with `pnpm migrate:status` as its child command, **both before and after promotion**. Do not run bare `pnpm migrate:status`, and do not substitute a URI into a shell assignment. Record the wrapper identity/version, pending-migration result, and target fingerprint each time; the pre- and post-promotion fingerprints must match. If no approved wrapper is available, the release is blocked.
+- **Status** (default): `gh workflow run migration-status.yml --ref main` checks the live commit, not the latest preview. Pending migrations fail the check.
+- **Preflight**: `gh workflow run migration-status.yml --ref main -f phase=preflight -f commit="$SHA"` checks a candidate by full Git SHA. Pending names are expected here; a successful read does not approve them. Review them before merge and repeat for the exact merged SHA before starting a production build. Omitting the commit selects the dispatched `main` revision.
+- **Verify**: `gh workflow run migration-status.yml --ref main -f phase=verify -f commit="$SHA" -f fingerprint="$FINGERPRINT"` checks that the release SHA is live, the database fingerprint matches preflight, and no release migration remains pending. Use the fingerprint from the preflight summary.
+
+Record both run URLs and results in the release record. The fingerprint identifies the Vercel project, MongoDB cluster and database without printing connection details. Logs and job summaries are public: never enter credentials, database names or recovery evidence. If the check is unavailable, the target changes, or the ledger is empty, stop and investigate. Do not substitute an app health probe or successful build log. Migration records do not prove the data invariants or replace the recovery-point checks below.
 
 ## Confirm pending migrations and recovery evidence
 
-Run the production-status wrapper before promotion and record its pending migration names and target fingerprint. For each pending migration, review its entry in [`src/migrations/recovery/index.ts`](../../src/migrations/recovery/index.ts).
+For each pending migration, review its entry in [`src/migrations/recovery/index.ts`](../../src/migrations/recovery/index.ts).
 
 For `20260826_211000_normalize_recurring_food`, record read-only counts for normalized schedules and exclusions and investigate duplicate-key errors before retrying. A retry is eligible only when both counts are at or below the migration's 10,000-row prefetch limit and no duplicate-key state remains unresolved; otherwise use a reviewed roll-forward procedure.
 
@@ -101,12 +104,12 @@ Atlas restore always starts into an isolated target for validation; do not repla
 
 ## Vercel promotion and post-deploy checks
 
-1. Merge the approved commit and identify the Vercel production deployment created by auto-deploy.
+1. Confirm the production build uses the exact commit reviewed in preflight. A Vercel preview is not a production release.
 2. Confirm the build outcome. If it fails after migrations begin, treat the database as potentially partially mutated and use the failure table before retrying.
 3. After promotion, verify `/api/health` returns its expected healthy response. The GitHub README health badge polls the same production URL through Shields.io and can lag by several minutes.
 4. Open the public routes relevant to the release and confirm they render and fetch data successfully.
 5. Complete an admin login with an authorized account and confirm the affected admin surfaces load.
-6. Run the same production-status wrapper used before promotion and confirm no intended migration remains pending and its target fingerprint matches the pre-promotion result.
+6. Run **Verify** with the release SHA and preflight fingerprint. Record the result.
 7. Confirm scheduled cron activity is visible through the approved operational surface and investigate any missed or failing job. The maintenance cron only runs from 06:00 to 07:55 UTC, so outside that window check the next one rather than treating silence as a failure.
 8. Inspect Sentry for new release-related errors and record the result. The site sends `Content-Security-Policy-Report-Only` (built in `cspReportOnly()` in `next.config.mjs`), and production violations arrive in Sentry as CSP security reports. A new blocked host there means the release loads something the policy doesn't list; add it before the policy is ever switched to enforcing.
 
@@ -114,7 +117,7 @@ Atlas restore always starts into an isolated target for validation; do not repla
 
 | Condition | Decision | Required evidence and action |
 | --- | --- | --- |
-| A manifest entry permits retry and all of its stated preconditions hold | Retry | Preserve the build and migration error, run the production-status wrapper, record its target fingerprint, and retry only through the approved production release path. Verify using the manifest evidence. |
+| A manifest entry permits retry and all of its stated preconditions hold | Retry | Preserve the build and migration error, repeat preflight for the failed SHA, confirm its target fingerprint, and retry only through the approved production release path. Verify using the manifest evidence. |
 | A pending migration partially failed and is not recorded in the migration ledger | Targeted cleanup, then resume | Use a separately reviewed targeted cleanup or controlled procedure that makes the immutable `up()` safely complete. Capture the error, target fingerprint, and ledger evidence that the failed migration is unrecorded; only then resume the normal runner. A later normal forward migration cannot run first. |
 | A failed migration is recorded, or a separately controlled procedure has explicit ledger evidence that it no longer blocks the runner | Forward migration | Prepare an explicitly reviewed forward migration compatible with the observed state. A later normal forward migration is permitted only after that ledger evidence exists; otherwise it requires separately controlled execution with ledger evidence. Do not invoke `migrate:down` or recreate removed schema or indexes contrary to the manifest. |
 | A migration is `restore` and compatibility cannot be recovered by rolling forward | Atlas restore | Obtain release-owner authorization, restore to an isolated target, validate it, then satisfy the write-quiescence, preservation/reconciliation, or explicit-loss-approval controls before any cutover. |
@@ -127,7 +130,7 @@ Copy this template into the approved release-tracking system; do not commit comp
 ```text
 Release commit:
 Release owner / escalation contact:
-Production-status wrapper identity/version:
+Preflight workflow run URL:
 Selected database target fingerprint before promotion:
 Pending migration names before promotion:
 Migration recovery modes and evidence reviewed:
@@ -150,7 +153,7 @@ Build result:
 Post-deploy /api/health result:
 Public-route result:
 Admin-login result:
-Migration-status result and target fingerprint after promotion:
+Verification workflow run URL, result and target fingerprint after promotion:
 Cron-visibility result:
 Sentry result:
 Rollback decision (retry / roll forward / Atlas restore / none):
