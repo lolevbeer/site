@@ -47,7 +47,7 @@ function toItem(schedule: FoodPageSchedule, index: number): FoodScheduleItem {
  * Then the coming week, with later dates behind a button.
  */
 export function FoodPageClient({ initialSchedules, intro }: FoodPageClientProps) {
-  const { currentLocation, locations, cycleLocation } = useLocationContext()
+  const { currentLocation, locations, setLocation } = useLocationContext()
   // The server list is already upcoming-only. Past days are dropped, and the
   // Today card appears, only once mounted, so HTML cached before midnight
   // hydrates without a mismatch.
@@ -154,7 +154,13 @@ export function FoodPageClient({ initialSchedules, intro }: FoodPageClientProps)
                 {otherLocationsWithFood.length > 0 && (
                   <>
                     {' '}
-                    <Button variant="link" className="h-auto p-0 text-base" onClick={cycleLocation}>
+                    <Button
+                      variant="link"
+                      className="h-auto p-0 text-base"
+                      onClick={() =>
+                        setLocation(otherLocationsWithFood[0].slug || otherLocationsWithFood[0].id)
+                      }
+                    >
                       Check {otherLocationsWithFood[0].name}
                     </Button>
                   </>

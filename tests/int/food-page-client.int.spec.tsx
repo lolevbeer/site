@@ -9,14 +9,17 @@ import { FoodPageClient } from '@/src/app/(frontend)/food/food-page-client'
 import { OUTSIDE_FOOD_POLICY } from '@/lib/utils/faq-schema'
 import type { FoodPageSchedule } from '@/lib/utils/public-client-payloads'
 
+const { setLocation } = vi.hoisted(() => ({ setLocation: vi.fn() }))
 vi.mock('@/components/ui/page-breadcrumbs', () => ({ PageBreadcrumbs: () => null }))
 vi.mock('@/components/location/location-provider', () => ({
   useLocationContext: () => ({
     currentLocation: 'lawrenceville',
     cycleLocation: vi.fn(),
+    setLocation,
     locations: [
       { id: '1', slug: 'lawrenceville', name: 'Lawrenceville' },
       { id: '2', slug: 'zelienople', name: 'Zelienople' },
+      { id: '3', slug: 'third', name: 'Third Taproom' },
     ],
   }),
 }))
@@ -74,4 +77,14 @@ it('keeps the nothing-booked state distinct from an empty today', () => {
   expect(screen.queryByRole('heading', { name: 'Today at Lawrenceville' })).toBeNull()
   expect(screen.getByText('No Food Trucks Scheduled')).toBeTruthy()
   expect(document.body.textContent).toContain(OUTSIDE_FOOD_POLICY)
+})
+
+it('sends "Check {taproom}" to the taproom it names, not the next one in the list', () => {
+  render(
+    <FoodPageClient
+      initialSchedules={[{ ...truck('Taco Truck', '2026-11-14'), location: 'third' }]}
+    />,
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Check Third Taproom' }))
+  expect(setLocation).toHaveBeenCalledWith('third')
 })

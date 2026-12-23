@@ -5,7 +5,7 @@
  * the public form is the only writer.
  */
 import type { CollectionConfig } from 'payload'
-import { adminAccess, eventManagerAccess } from '@/src/access/roles'
+import { adminAccess, adminFieldAccess, eventManagerAccess } from '@/src/access/roles'
 import { DONATION_MAX_ATTENDEES, DONATION_MAX_TEXT } from '@/lib/donate/donation-request'
 import { slackDiagnosticsField } from './utils/slackDiagnosticsField'
 
@@ -186,6 +186,9 @@ export const DonationRequests: CollectionConfig = {
       name: 'ipHash',
       type: 'text',
       index: true,
+      // Admin-only, as on EventInquiries: event managers read this inbox, and
+      // the public action's rate-limit query runs with overrideAccess.
+      access: { read: adminFieldAccess },
       admin: { hidden: true },
     },
   ],
