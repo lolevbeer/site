@@ -8,10 +8,7 @@
 
 import { useEffect, useCallback, useMemo, useSyncExternalStore } from 'react'
 import { useIsHydrated } from '@/lib/hooks/use-is-hydrated'
-import {
-  type PayloadLocation,
-  type LocationSlug,
-} from '@/lib/types/location'
+import { type PayloadLocation, type LocationSlug } from '@/lib/types/location'
 import {
   LOCATION_STORAGE_KEY,
   getDefaultLocationSlug,

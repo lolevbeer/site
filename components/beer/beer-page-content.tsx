@@ -309,11 +309,7 @@ function BeerListing({
                 className="motion-safe:animate-in fade-in-0 slide-in-from-bottom-2 duration-300"
                 style={{ animationDelay: `${(index % 5) * 30}ms`, animationFillMode: 'backwards' }}
               >
-                <BeerCard
-                  headingLevel="h2"
-                  beer={beer}
-                  priority={index < 2}
-                />
+                <BeerCard headingLevel="h2" beer={beer} priority={index < 2} />
               </div>
             ))}
           </div>

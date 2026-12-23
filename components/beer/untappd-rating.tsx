@@ -16,12 +16,7 @@ interface UntappdRatingProps {
   iconStyle?: React.CSSProperties
 }
 
-export function UntappdRating({
-  rating,
-  className,
-  style,
-  iconStyle,
-}: UntappdRatingProps) {
+export function UntappdRating({ rating, className, style, iconStyle }: UntappdRatingProps) {
   // No "/5" — the Untappd icon already states the scale, and on a TV board
   // those two glyphs cost width on every row.
   if (!rating || rating <= 0) return null
@@ -35,10 +30,7 @@ export function UntappdRating({
   // surrounding text at any font size, and the small negative `vertical-align`
   // seats it so its optical centre matches the digits'.
   return (
-    <span
-      className={cn('text-highlight text-sm whitespace-nowrap', className)}
-      style={style}
-    >
+    <span className={cn('text-highlight text-sm whitespace-nowrap', className)} style={style}>
       <UntappdIcon
         className="inline-block h-[1em] w-[1em] mr-[0.25em] align-[-0.14em]"
         style={iconStyle}
