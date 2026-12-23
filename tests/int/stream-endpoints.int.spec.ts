@@ -2,7 +2,8 @@
  * The /m and /e display endpoints are cached on Vercel's CDN until content
  * changes: `force-static` with no prerendered params caches each URL on its
  * first request, the fetchers' cache tags let Payload edits invalidate it, and
- * a 10-minute fallback refresh bounds how stale a deployId can get. To stay
+ * a fallback refresh covers anything the tags miss: hourly for menus, every 10
+ * minutes for events, which must also drop events that have ended. To stay
  * cacheable, a response must not depend on the clock, and a failed fetch must
  * throw (keeping the last good copy) rather than return an error to cache.
  */
@@ -32,12 +33,12 @@ beforeEach(() => {
 })
 
 describe.each([
-  ['menu-stream', menuStream],
-  ['events-stream', eventsStream],
-])('%s caching', (_name, route) => {
-  it('is cached per URL on first request, refreshed at least every 10 minutes', async () => {
+  ['menu-stream', menuStream, 3600],
+  ['events-stream', eventsStream, 600],
+])('%s caching', (_name, route, fallbackSeconds) => {
+  it(`is cached per URL on first request, refreshed at least every ${fallbackSeconds}s`, async () => {
     expect(route.dynamic).toBe('force-static')
-    expect(route.revalidate).toBe(600)
+    expect(route.revalidate).toBe(fallbackSeconds)
     expect(await route.generateStaticParams()).toEqual([])
   })
 })

@@ -63,7 +63,7 @@ Four layers sit between a Payload save and a kiosk pixel:
 |---|---|---|---|
 | 1. Mongo / Payload | source of truth | unchanged | the write itself |
 | 2. Next data cache (`unstable_cache`) | `getMenuByUrl` revalidate 60s, tags `menus` + `menu-${url}`; events helpers already tag-cached with no extra route wrapper | menu fallback 3,600s; **remove** the nested `unstable_cache` in `menu-stream` | `revalidateTag` / `revalidatePath` from `src/plugins/revalidation-plugin.ts` and `revalidateMenusForBeer` |
-| 3. Stream route cache (Vercel CDN / ISR) | `Cache-Control: s-maxage=10, stale-while-revalidate=30` | **Amended (hybrid):** route-level ISR — `dynamic = 'force-static'`, `generateStaticParams() { return [] }`, `revalidate = 600` | the same `revalidateTag` calls as layer 2: the layer-2 tags attach to the cached route response. The 600s fallback bounds `deployId` staleness |
+| 3. Stream route cache (Vercel CDN / ISR) | `Cache-Control: s-maxage=10, stale-while-revalidate=30` | **Amended (hybrid):** route-level ISR — `dynamic = 'force-static'`, `generateStaticParams() { return [] }`, `revalidate = 600` (the menu stream now uses 3,600; see its route comment) | the same `revalidateTag` calls as layer 2: the layer-2 tags attach to the cached route response. The 600s fallback bounds `deployId` staleness |
 | 4. Client poll | menu 2s / events 5s, `fetch(..., { cache: 'no-store' })`, adaptive slowdown to 5× | see [Polling state machine](#polling-state-machine); `fetch(..., { cache: 'no-cache' })` | the next poll after layer 3 has a new body |
 
 `revalidateTag(tag, 'max')` marks layers 2 and 3 stale together. The first poll after a CMS write is served the stale body and triggers a background regeneration; Next re-fetches stale `unstable_cache` data in the foreground while regenerating (`unstable-cache.js`: "When the page is revalidating and the cache entry is stale, we need to wait for fresh data"), so the regenerated body is fresh. The next poll gets it.
@@ -225,7 +225,7 @@ Events-stream already has no nested cache. Its empty-list timestamp becomes a st
 
 ```ts
 export const dynamic = 'force-static'
-export const revalidate = 600
+export const revalidate = 600 // menu stream: 3600
 export function generateStaticParams() {
   return []
 }
@@ -238,7 +238,7 @@ Acceptance conditions:
 - a content timestamp within `WARM_WINDOW_MS` keeps the client on `FAST_INTERVAL_MS`; older content does not;
 - item timestamps can supersede the menu timestamp;
 - the menu route uses one tagged data-cache layer (`getMenuByUrl` only, 3,600s fallback);
-- both stream routes are route-level ISR (`force-static`, no prerendered params, `revalidate = 600`) and return nothing clock-dependent;
+- both stream routes are route-level ISR (`force-static`, no prerendered params, `revalidate = 600` for events and `3600` for menus) and return nothing clock-dependent;
 - missing menus/locations still return 404; fetch errors throw so the last good cached response keeps serving;
 - on-demand invalidation tests cover the existing menu tags.
 
