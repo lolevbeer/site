@@ -212,18 +212,16 @@ async function resetPassword() {
     console.log(`Found user: ${user.email} (ID: ${user.id})`)
     console.log(`Current roles: ${JSON.stringify(user.roles)}`)
 
-    // Update password and ensure roles is set
+    // Password only: a reset must never change what someone can do. Use --fix
+    // to make a user an admin.
     const updated = await payload.update({
       collection: 'users',
       overrideAccess: true,
       id: user.id,
-      data: {
-        password: newPassword,
-        roles: user.roles?.length ? user.roles : ['admin'],
-      },
+      data: { password: newPassword },
     })
 
-    console.log(`Updated roles: ${JSON.stringify(updated.roles)}`)
+    console.log(`Roles: ${JSON.stringify(updated.roles)}`)
     console.log('Password reset successfully!')
     process.exit(0)
   } catch (error) {
