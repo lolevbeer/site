@@ -1,91 +1,41 @@
-/**
- * BreadcrumbList and WebPage schema generation
- * Helps with navigation display in search results
- * @see https://schema.org/BreadcrumbList
- * @see https://schema.org/WebPage
- * @see https://developers.google.com/search/docs/appearance/structured-data/breadcrumb
- */
+/** BreadcrumbList and WebPage structured data. */
+import { LOLEV_BASE_URL } from './schema-shared'
 
 export interface BreadcrumbItem {
-  label: string;
-  href: string;
+  label: string
+  href: string
 }
 
-/**
- * Schema.org BreadcrumbList type
- */
-export interface BreadcrumbListJsonLd {
-  '@context': 'https://schema.org';
-  '@type': 'BreadcrumbList';
-  itemListElement: BreadcrumbListItemJsonLd[];
-}
-
-export interface BreadcrumbListItemJsonLd {
-  '@type': 'ListItem';
-  position: number;
-  name: string;
-  item?: string;
-}
-
-/**
- * Generate BreadcrumbList JSON-LD schema
- */
 export function generateBreadcrumbSchema(
   breadcrumbs: BreadcrumbItem[],
-  baseUrl: string = 'https://lolev.beer'
-): BreadcrumbListJsonLd {
+  baseUrl: string = LOLEV_BASE_URL,
+) {
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
-    itemListElement: breadcrumbs.map((crumb, index) => {
-      const item: BreadcrumbListItemJsonLd = {
-        '@type': 'ListItem',
-        position: index + 1,
-        name: crumb.label
-      };
-
-      // Don't add 'item' property to the last breadcrumb (current page)
-      if (index < breadcrumbs.length - 1) {
-        item.item = `${baseUrl}${crumb.href}`;
-      }
-
-      return item;
-    })
-  };
-}
-
-/**
- * Schema.org WebPage type
- */
-export interface WebPageJsonLd {
-  '@context': 'https://schema.org';
-  '@type': 'WebPage';
-  '@id': string;
-  name: string;
-  description?: string;
-  url: string;
-  isPartOf?: { '@id': string };
-  about?: { '@id': string };
-  dateModified?: string;
-  inLanguage?: string;
+    itemListElement: breadcrumbs.map((crumb, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: crumb.label,
+      // The current page does not need an item URL.
+      ...(index < breadcrumbs.length - 1 && { item: `${baseUrl}${crumb.href}` }),
+    })),
+  }
 }
 
 export interface WebPageOptions {
-  name: string;
-  description?: string;
-  path: string;
-  dateModified?: string;
+  name: string
+  description?: string
+  path: string
+  dateModified?: string
 }
 
-/**
- * Generate WebPage JSON-LD schema
- */
 export function generateWebPageSchema(
   options: WebPageOptions,
-  baseUrl: string = 'https://lolev.beer'
-): WebPageJsonLd {
-  const url = `${baseUrl}${options.path}`;
-
+  baseUrl: string = LOLEV_BASE_URL,
+) {
+  const url = `${baseUrl}${options.path}`
+  const origin = baseUrl.replace(/\/$/, '')
   return {
     '@context': 'https://schema.org',
     '@type': 'WebPage',
@@ -93,9 +43,9 @@ export function generateWebPageSchema(
     name: options.name,
     description: options.description,
     url,
-    isPartOf: { '@id': `${baseUrl}#website` },
-    about: { '@id': `${baseUrl}#organization` },
+    isPartOf: { '@id': `${origin}/#website` },
+    about: { '@id': `${origin}/#org` },
     dateModified: options.dateModified,
-    inLanguage: 'en-US'
-  };
+    inLanguage: 'en-US',
+  }
 }

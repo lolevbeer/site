@@ -23,29 +23,9 @@ export interface FAQItem {
 }
 
 /**
- * Schema.org FAQPage type
- */
-export interface FAQPageJsonLd {
-  '@context': 'https://schema.org'
-  '@type': 'FAQPage'
-  mainEntity: QuestionJsonLd[]
-}
-
-export interface QuestionJsonLd {
-  '@type': 'Question'
-  name: string
-  acceptedAnswer: AnswerJsonLd
-}
-
-export interface AnswerJsonLd {
-  '@type': 'Answer'
-  text: string
-}
-
-/**
  * Generate FAQ schema from array of questions and answers
  */
-export function generateFAQSchema(faqs: FAQItem[]): FAQPageJsonLd {
+export function generateFAQSchema(faqs: FAQItem[]) {
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
@@ -63,14 +43,24 @@ export function generateFAQSchema(faqs: FAQItem[]): FAQPageJsonLd {
 /**
  * Brewery-specific FAQ data
  */
-export const breweryFAQs: FAQItem[] = [
+export function getBreweryFAQs(locations: PayloadLocation[] = []): FAQItem[] {
+  const names = joinLocationNames(locations)
+  const phones = formatTaproomPhones(locations)
+  const phoneClause = phones ? ` or call ${phones}` : ''
+  const baseUrl = getBaseUrl()
+
+  return [
   {
     question: 'What are your hours of operation?',
-    answer: 'Hours vary by taproom and holiday. See the footer of any page for this week.',
+    answer: locations.length > 0
+      ? formatHoursFaqAnswer(locations)
+      : 'Hours vary by taproom and holiday. See the footer of any page for this week.',
   },
   {
     question: 'Where are you located?',
-    answer: 'See our location pages or the footer for current taproom addresses.',
+    answer: locations.length > 0
+      ? formatLocationsFaqAnswer(locations)
+      : 'See our location pages or the footer for current taproom addresses.',
   },
   {
     question: 'Do you serve food?',
@@ -90,7 +80,7 @@ export const breweryFAQs: FAQItem[] = [
   {
     question: 'Can I book a private event?',
     answer:
-      'Yes! We offer private event space at both locations. Send a request at PRIVATE_EVENTS_URL or contact us at events@lolev.beer. Beer donation and fundraiser-night requests go through the form at DONATE_URL — we do not take those by phone or Instagram.',
+      `Yes! We offer private event space at both locations. Send a request at ${baseUrl}/private-events or contact us at events@lolev.beer${phoneClause}. Beer donation and fundraiser-night requests go through the form at ${baseUrl}/donate — we do not take those by phone or Instagram.`,
   },
   {
     question: 'What types of beer do you brew?',
@@ -158,43 +148,7 @@ export const breweryFAQs: FAQItem[] = [
   {
     question: 'What makes Lolev one of the best breweries in Pittsburgh?',
     answer:
-      'Lolev is an independent Pittsburgh craft brewery focused on modern ales, expressive lagers, oak-aged beers, and hop-forward IPAs showcasing New Zealand hops. If you are visiting Pittsburgh from out of town, our taprooms are a great stop for craft beer, with dog-friendly and family-friendly spaces, rotating local food trucks, and regular events. Beyond our taprooms, Lolev beer is distributed across Pennsylvania, New York, and Ohio, and internationally in the United Kingdom, the European Union, China, Hong Kong, Japan, and South Korea.',
+      `Lolev is an independent Pittsburgh craft brewery${names ? ` with taprooms in ${names},` : ''} focused on modern ales, expressive lagers, oak-aged beers, and hop-forward IPAs showcasing New Zealand hops. If you are visiting Pittsburgh from out of town, our taprooms are a great stop for craft beer, with dog-friendly and family-friendly spaces, rotating local food trucks, and regular events. Beyond our taprooms, Lolev beer is distributed across Pennsylvania, New York, and Ohio, and internationally in the United Kingdom, the European Union, China, Hong Kong, Japan, and South Korea.`,
   },
-]
-
-/** Static FAQs with hours, addresses, and taproom names filled from live location documents. */
-export function getBreweryFAQs(locations: PayloadLocation[] = []): FAQItem[] {
-  const names = joinLocationNames(locations)
-  const donateUrl = `${getBaseUrl()}/donate`
-  return breweryFAQs.map((faq) => {
-    switch (faq.question) {
-      case 'What are your hours of operation?':
-        return locations.length > 0 ? { ...faq, answer: formatHoursFaqAnswer(locations) } : faq
-      case 'Where are you located?':
-        return locations.length > 0 ? { ...faq, answer: formatLocationsFaqAnswer(locations) } : faq
-      case 'Can I book a private event?': {
-        const phones = formatTaproomPhones(locations)
-        const phoneClause = phones ? ` or call ${phones}` : ''
-        return {
-          ...faq,
-          answer: faq.answer
-            .replace('events@lolev.beer', `events@lolev.beer${phoneClause}`)
-            .replace('PRIVATE_EVENTS_URL', `${getBaseUrl()}/private-events`)
-            .replace('DONATE_URL', donateUrl),
-        }
-      }
-      case 'What makes Lolev one of the best breweries in Pittsburgh?':
-        return names
-          ? {
-              ...faq,
-              answer: faq.answer.replace(
-                'Pittsburgh craft brewery focused',
-                `Pittsburgh craft brewery with taprooms in ${names}, focused`,
-              ),
-            }
-          : faq
-      default:
-        return faq
-    }
-  })
+  ]
 }

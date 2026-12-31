@@ -1,100 +1,29 @@
-/**
- * SpeakableSpecification schema for voice search optimization
- * Tells search engines which content is suitable for text-to-speech
- * @see https://schema.org/SpeakableSpecification
- * @see https://developers.google.com/search/docs/appearance/structured-data/speakable
- */
+/** Speakable content for the public About and FAQ pages. */
+import { LOLEV_BASE_URL } from './schema-shared'
 
-export interface SpeakableJsonLd {
-  '@context': 'https://schema.org';
-  '@type': 'WebPage';
-  name: string;
-  url: string;
-  speakable: {
-    '@type': 'SpeakableSpecification';
-    cssSelector?: string[];
-    xpath?: string[];
-  };
-}
-
-/**
- * Generate Speakable schema for a page
- * @param name - Page title
- * @param url - Page URL
- * @param cssSelectors - CSS selectors for speakable content
- */
-function generateSpeakableSchema(
-  name: string,
-  url: string,
-  cssSelectors: string[]
-): SpeakableJsonLd {
+function generateSpeakableSchema(name: string, path: string, cssSelector: string[]) {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebPage',
     name,
-    url,
+    url: `${LOLEV_BASE_URL}${path}`,
     speakable: {
       '@type': 'SpeakableSpecification',
-      cssSelector: cssSelectors,
+      cssSelector,
     },
-  };
+  }
 }
 
-/**
- * Pre-configured speakable schemas for common pages
- */
-const speakableConfigs = {
-  home: {
-    name: 'Lolev Beer - Craft Brewery in Pittsburgh',
-    selectors: [
-      '[data-speakable="hours"]',
-      '[data-speakable="location"]',
-      '[data-speakable="description"]',
-    ],
-  },
-  faq: {
-    name: 'FAQ - Lolev Beer',
-    selectors: [
-      '[data-speakable="faq-answer"]',
-      '.accordion-content',
-    ],
-  },
-  about: {
-    name: 'About Lolev Beer',
-    selectors: [
-      '[data-speakable="philosophy"]',
-      '[data-speakable="locations"]',
-    ],
-  },
-  beer: {
-    name: 'Our Beers - Lolev Beer',
-    selectors: [
-      '[data-speakable="beer-description"]',
-    ],
-  },
-};
-
-/**
- * Generate speakable schema for FAQ page
- */
-export function generateFAQSpeakableSchema(): SpeakableJsonLd {
-  const baseUrl = 'https://lolev.beer';
-  return generateSpeakableSchema(
-    speakableConfigs.faq.name,
-    `${baseUrl}/faq`,
-    speakableConfigs.faq.selectors
-  );
+export function generateFAQSpeakableSchema() {
+  return generateSpeakableSchema('FAQ - Lolev Beer', '/faq', [
+    '[data-speakable="faq-answer"]',
+    '.accordion-content',
+  ])
 }
 
-/**
- * Generate speakable schema for About page
- */
-export function generateAboutSpeakableSchema(): SpeakableJsonLd {
-  const baseUrl = 'https://lolev.beer';
-  return generateSpeakableSchema(
-    speakableConfigs.about.name,
-    `${baseUrl}/about`,
-    speakableConfigs.about.selectors
-  );
+export function generateAboutSpeakableSchema() {
+  return generateSpeakableSchema('About Lolev Beer', '/about', [
+    '[data-speakable="philosophy"]',
+    '[data-speakable="locations"]',
+  ])
 }
-

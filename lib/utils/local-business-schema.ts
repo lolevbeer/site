@@ -8,16 +8,13 @@
 import type { PayloadLocation } from '@/lib/types/location'
 import { WEEKDAYS } from '@/lib/types/location'
 import { extractDayHours, formatHourMinute } from '@/lib/config/locations'
-import {
-  geoFromCoordinates,
-  postalAddressFromLocation,
-  type PostalAddressJsonLd,
-  type GeoCoordinatesJsonLd,
-} from './json-ld'
+import { geoFromCoordinates, postalAddressFromLocation } from './json-ld'
 import { getMediaUrl } from './media-utils'
-import { ORG_DESCRIPTION } from './seo'
 import {
-  CRAWLABLE_SAME_AS,
+  ORGANIZATION_ID,
+  WEBSITE_ID,
+  organizationSchema,
+  breweryId,
   LOLEV_BASE_URL,
   LOLEV_OG_IMAGE_URL,
   SOCIAL_PROFILE_URLS,
@@ -34,73 +31,9 @@ export interface SchemaHoursDay {
   date?: Date | string
 }
 
-/**
- * Schema.org LocalBusiness type
- */
-export interface LocalBusinessJsonLd {
-  '@context': 'https://schema.org'
-  '@type': 'Brewery'
-  '@id': string
-  name: string
-  description?: string
-  image?: string | string[]
-  logo?: string
-  url?: string
-  telephone?: string
-  email?: string
-  address: PostalAddressJsonLd
-  geo?: GeoCoordinatesJsonLd
-  hasMap?: string
-  openingHoursSpecification: OpeningHoursSpecificationJsonLd[]
-  specialOpeningHoursSpecification?: SpecialOpeningHoursSpecificationJsonLd[]
-  priceRange?: string
-  servesCuisine?: string[]
-  hasMenu?: string
-  acceptsReservations?: boolean
-  currenciesAccepted?: string
-  paymentAccepted?: string
-  amenityFeature?: AmenityFeatureJsonLd[]
-  areaServed?: AreaServedJsonLd[]
-  sameAs?: string[]
-  aggregateRating?: AggregateRatingJsonLd
-}
-
-/** schema.org Place / City / AdministrativeArea for areaServed */
-export interface AreaServedJsonLd {
-  '@type': 'AdministrativeArea' | 'City' | 'Place'
-  name: string
-}
-
-export interface OpeningHoursSpecificationJsonLd {
-  '@type': 'OpeningHoursSpecification'
-  dayOfWeek: string | string[]
-  opens: string
-  closes: string
-}
-
-export interface SpecialOpeningHoursSpecificationJsonLd {
-  '@type': 'OpeningHoursSpecification'
-  validFrom: string
-  validThrough: string
-  opens?: string
-  closes?: string
-}
-
-export interface AmenityFeatureJsonLd {
-  '@type': 'LocationFeatureSpecification'
-  name: string
-  value: boolean
-}
-
-export interface AggregateRatingJsonLd {
-  '@type': 'AggregateRating'
-  ratingValue: string
-  reviewCount: string
-}
-
 function groupOpeningHours(
   rows: { day: string; opens: string; closes: string }[],
-): OpeningHoursSpecificationJsonLd[] {
+) {
   const hoursMap = new Map<string, string[]>()
   for (const row of rows) {
     const key = `${row.opens}-${row.closes}`
@@ -126,7 +59,7 @@ function groupOpeningHours(
  * Regular weekly hours from the location document — not this week's holiday
  * overrides, which Google expects on specialOpeningHoursSpecification.
  */
-function generateOpeningHours(location: PayloadLocation): OpeningHoursSpecificationJsonLd[] {
+function generateOpeningHours(location: PayloadLocation) {
   const rows: { day: string; opens: string; closes: string }[] = []
   for (const day of WEEKDAYS) {
     const hours = extractDayHours(location, day)
@@ -148,27 +81,30 @@ function toDateKey(value: Date | string): string {
 function generateSpecialHours(
   location: PayloadLocation,
   weeklyHours?: SchemaHoursDay[],
-): SpecialOpeningHoursSpecificationJsonLd[] {
+) {
   if (!weeklyHours?.length) return []
   const timezone = location.timezone || 'America/New_York'
-  const specs: SpecialOpeningHoursSpecificationJsonLd[] = []
+  const specs = []
   for (const day of weeklyHours) {
     if (!day.holidayName || !day.date) continue
     const valid = toDateKey(day.date)
-    const spec: SpecialOpeningHoursSpecificationJsonLd = {
+    let opens: string | undefined
+    let closes: string | undefined
+    if (day.closed) {
+      opens = '00:00'
+      closes = '00:00'
+    } else if (day.open && day.close) {
+      const tz = day.timezone || timezone
+      opens = formatHourMinute(day.open, tz)
+      closes = formatHourMinute(day.close, tz)
+    }
+    specs.push({
       '@type': 'OpeningHoursSpecification',
       validFrom: valid,
       validThrough: valid,
-    }
-    if (day.closed) {
-      spec.opens = '00:00'
-      spec.closes = '00:00'
-    } else if (day.open && day.close) {
-      const tz = day.timezone || timezone
-      spec.opens = formatHourMinute(day.open, tz)
-      spec.closes = formatHourMinute(day.close, tz)
-    }
-    specs.push(spec)
+      opens,
+      closes,
+    })
   }
   return specs
 }
@@ -185,7 +121,7 @@ function locationMatchKey(location: PayloadLocation): string {
  * Local service areas for Brewery JSON-LD. Zelienople covers Butler County and
  * nearby towns; Lawrenceville covers Allegheny County / Pittsburgh.
  */
-function areaServedForLocation(location: PayloadLocation): AreaServedJsonLd[] | undefined {
+function areaServedForLocation(location: PayloadLocation) {
   const key = locationMatchKey(location)
   if (key.includes('zelienople')) {
     return [
@@ -229,7 +165,7 @@ function breweryDescription(location: PayloadLocation): string {
 export function generateLocalBusinessSchema(
   location: PayloadLocation,
   weeklyHours?: SchemaHoursDay[],
-): LocalBusinessJsonLd {
+) {
   const slug = locationKey(location)
   const pageUrl = `${LOLEV_BASE_URL}/${slug}`
 
@@ -239,10 +175,15 @@ export function generateLocalBusinessSchema(
   if (heroImage) images.push(heroImage)
   if (cardImage) images.push(cardImage)
 
-  const schema: LocalBusinessJsonLd = {
+  const areaServed = areaServedForLocation(location)
+  const geo = geoFromCoordinates(location.coordinates)
+  const specialHours = generateSpecialHours(location, weeklyHours)
+
+  return {
     '@context': 'https://schema.org',
     '@type': 'Brewery',
-    '@id': `${LOLEV_BASE_URL}#${slug}`,
+    '@id': breweryId(slug),
+    parentOrganization: { '@id': ORGANIZATION_ID },
     name: `Lolev Beer - ${location.name}`,
     description: breweryDescription(location),
     image: images,
@@ -257,33 +198,15 @@ export function generateLocalBusinessSchema(
     currenciesAccepted: 'USD',
     paymentAccepted: 'Cash, Credit Card, Debit Card',
     sameAs: SOCIAL_PROFILE_URLS,
+    ...(areaServed && { areaServed }),
+    ...(geo && {
+      geo,
+      hasMap: `https://www.google.com/maps/search/?api=1&query=${geo.latitude},${geo.longitude}`,
+    }),
+    ...(specialHours.length > 0 && { specialOpeningHoursSpecification: specialHours }),
+    ...(location.basicInfo?.phone && { telephone: location.basicInfo.phone }),
+    ...(location.basicInfo?.email && { email: location.basicInfo.email }),
   }
-
-  const areaServed = areaServedForLocation(location)
-  if (areaServed) {
-    schema.areaServed = areaServed
-  }
-
-  const geo = geoFromCoordinates(location.coordinates)
-  if (geo) {
-    schema.geo = geo
-    schema.hasMap = `https://www.google.com/maps/search/?api=1&query=${geo.latitude},${geo.longitude}`
-  }
-
-  const specialHours = generateSpecialHours(location, weeklyHours)
-  if (specialHours.length > 0) {
-    schema.specialOpeningHoursSpecification = specialHours
-  }
-
-  if (location.basicInfo?.phone) {
-    schema.telephone = location.basicInfo.phone
-  }
-
-  if (location.basicInfo?.email) {
-    schema.email = location.basicInfo.email
-  }
-
-  return schema
 }
 
 /**
@@ -292,128 +215,28 @@ export function generateLocalBusinessSchema(
 export function generateLocalBusinessSchemas(
   locations: PayloadLocation[],
   weeklyHoursBySlug?: Record<string, SchemaHoursDay[]>,
-): LocalBusinessJsonLd[] {
+) {
   return locations
     .filter((loc) => loc.active !== false)
     .map((loc) => generateLocalBusinessSchema(loc, weeklyHoursBySlug?.[locationKey(loc)]))
 }
 
-/**
- * Generate Organization schema linking all locations
- */
-export interface OrganizationJsonLd {
-  '@context': 'https://schema.org'
-  '@type': 'Organization'
-  '@id': string
-  name: string
-  alternateName?: string
-  url: string
-  logo: string
-  description?: string
-  foundingDate?: string
-  email?: string
-  telephone?: string
-  sameAs?: string[]
-  address?: PostalAddressJsonLd
-  location?: Array<{ '@id': string }>
-}
-
-export function generateOrganizationSchema(locations?: PayloadLocation[]): OrganizationJsonLd {
-  const baseSchema: OrganizationJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'Organization',
-    '@id': `${LOLEV_BASE_URL}#organization`,
-    name: 'Lolev Beer',
-    alternateName: 'Lolev Beer - A Brewery in Pittsburgh',
-    url: LOLEV_BASE_URL,
-    logo: LOLEV_OG_IMAGE_URL,
-    description:
-      'Craft brewery in Pennsylvania. Specializing in modern ales, expressive lagers, and oak-aged beer.',
-    foundingDate: '2022',
-    email: 'info@lolev.beer',
-    sameAs: SOCIAL_PROFILE_URLS,
-  }
-
-  const active = locations?.filter((loc) => loc.active !== false) ?? []
+/** Organization metadata plus references to the active taprooms. */
+export function generateOrganizationSchema(locations: PayloadLocation[] = []) {
+  const active = locations.filter((location) => location.active !== false)
   const firstLocation = active[0]
-  if (!firstLocation) return baseSchema
-
   return {
-    ...baseSchema,
-    telephone: firstLocation.basicInfo?.phone || undefined,
-    address: postalAddressFromLocation(firstLocation),
-    location: active.map((loc) => ({
-      '@id': `${LOLEV_BASE_URL}#${locationKey(loc)}`,
-    })),
+    '@context': 'https://schema.org',
+    ...organizationSchema,
+    ...(firstLocation && {
+      telephone: firstLocation.basicInfo?.phone || undefined,
+      address: postalAddressFromLocation(firstLocation),
+      location: active.map((location) => ({ '@id': breweryId(locationKey(location)) })),
+    }),
   }
 }
 
-/**
- * WebSite schema with SearchAction for Google sitelinks searchbox
- * @see https://schema.org/WebSite
- * @see https://developers.google.com/search/docs/appearance/structured-data/sitelinks-searchbox
- */
-export interface WebSiteJsonLd {
-  '@context': 'https://schema.org'
-  '@type': 'WebSite'
-  '@id': string
-  name: string
-  url: string
-  description?: string
-  publisher?: { '@id': string }
-  potentialAction?: SearchActionJsonLd
-}
-
-export interface SearchActionJsonLd {
-  '@type': 'SearchAction'
-  target: {
-    '@type': 'EntryPoint'
-    urlTemplate: string
-  }
-  'query-input': string
-}
-
-/** @id of the crawlable Organization node rendered from the root layout. */
-export const CRAWLABLE_ORG_ID = `${LOLEV_BASE_URL}/#org`
-
-export interface CrawlableOrganizationJsonLd {
-  '@type': 'Organization'
-  '@id': string
-  name: string
-  url: string
-  logo: string
-  description: string
-  foundingDate: string
-  sameAs: string[]
-}
-
-export interface CrawlablePostalAddress {
-  '@type': 'PostalAddress'
-  streetAddress?: string
-  addressLocality?: string
-  addressRegion?: string
-  postalCode?: string
-  addressCountry: 'US'
-}
-
-export interface CrawlableBreweryJsonLd {
-  '@type': 'Brewery'
-  '@id': string
-  parentOrganization: { '@id': string }
-  name: string
-  url: string
-  telephone?: string
-  address?: CrawlablePostalAddress
-  geo?: GeoCoordinatesJsonLd
-  openingHoursSpecification?: OpeningHoursSpecificationJsonLd[]
-}
-
-export interface CrawlableSiteGraph {
-  '@context': 'https://schema.org'
-  '@graph': [CrawlableOrganizationJsonLd, ...CrawlableBreweryJsonLd[]]
-}
-
-function crawlablePostalAddress(location: PayloadLocation): CrawlablePostalAddress | undefined {
+function crawlablePostalAddress(location: PayloadLocation) {
   const street = location.address?.street?.trim()
   const city = location.address?.city?.trim()
   const state = location.address?.state?.trim()
@@ -435,43 +258,26 @@ function crawlablePostalAddress(location: PayloadLocation): CrawlablePostalAddre
  * document. A phone, address line, coordinate, or hours row is included only
  * when that location record has it.
  */
-export function generateCrawlableSiteGraph(locations: PayloadLocation[]): CrawlableSiteGraph {
-  const organization: CrawlableOrganizationJsonLd = {
-    '@type': 'Organization',
-    '@id': CRAWLABLE_ORG_ID,
-    name: 'Lolev Beer',
-    url: LOLEV_BASE_URL,
-    logo: LOLEV_OG_IMAGE_URL,
-    description: ORG_DESCRIPTION,
-    foundingDate: '2022-12',
-    sameAs: [...CRAWLABLE_SAME_AS],
-  }
-
+export function generateCrawlableSiteGraph(locations: PayloadLocation[]) {
+  const organization = generateOrganizationSchema(locations)
   const breweries = locations
     .filter((location) => location.active !== false)
-    .map((location): CrawlableBreweryJsonLd => {
-      const slug = location.slug || location.id
-      const brewery: CrawlableBreweryJsonLd = {
-        '@type': 'Brewery',
-        '@id': `${LOLEV_BASE_URL}/#${slug}`,
-        parentOrganization: { '@id': CRAWLABLE_ORG_ID },
-        name: `Lolev Beer - ${location.name}`,
-        url: `${LOLEV_BASE_URL}/${slug}`,
-      }
-      const phone = location.basicInfo?.phone?.trim()
-      if (phone) brewery.telephone = phone
+    .map((location) => {
+      const schema = generateLocalBusinessSchema(location)
       const address = crawlablePostalAddress(location)
-      if (address) brewery.address = address
-      const geo = geoFromCoordinates(location.coordinates)
-      if (geo) brewery.geo = geo
-      const hours = generateOpeningHours(location)
-      if (hours.length > 0) brewery.openingHoursSpecification = hours
-      return brewery
+      const phone = location.basicInfo?.phone?.trim()
+      return {
+        ...schema,
+        telephone: phone || undefined,
+        address,
+        openingHoursSpecification:
+          schema.openingHoursSpecification.length > 0 ? schema.openingHoursSpecification : undefined,
+      }
     })
 
   return {
     '@context': 'https://schema.org',
-    '@graph': [organization, ...breweries],
+    '@graph': [organization, ...breweries] as [typeof organization, ...typeof breweries],
   }
 }
 
@@ -479,17 +285,17 @@ export function generateCrawlableSiteGraph(locations: PayloadLocation[]): Crawla
  * Generate WebSite schema for site identity
  * Links the website to the organization
  */
-export function generateWebSiteSchema(): WebSiteJsonLd {
+export function generateWebSiteSchema() {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
-    '@id': `${LOLEV_BASE_URL}#website`,
+    '@id': WEBSITE_ID,
     name: 'Lolev Beer',
     url: LOLEV_BASE_URL,
     description:
       'Craft brewery in Pittsburgh serving modern ales, expressive lagers, and oak-aged beer.',
     publisher: {
-      '@id': `${LOLEV_BASE_URL}#organization`,
+      '@id': ORGANIZATION_ID,
     },
   }
 }
