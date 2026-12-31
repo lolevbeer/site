@@ -1,3 +1,6 @@
+/* THIS FILE WAS GENERATED AUTOMATICALLY BY PAYLOAD. */
+/* DO NOT MODIFY IT BECAUSE IT COULD BE REWRITTEN AT ANY TIME. */
+
 import { MenuItemsField as MenuItemsField_e78f192010ab08af44724c3272fc7efb } from '@/src/components/admin/MenuItemsField'
 import { MarkLinesCleanedButton as MarkLinesCleanedButton_f5f2df171d50f30cf104614de4c760a1 } from '@/src/components/admin/MarkLinesCleanedButton'
 import { PreviewControls as PreviewControls_e5c0490040b43f7662876a27010d6efc } from '@/src/components/admin/PreviewControls'
@@ -51,6 +54,7 @@ import { AdminIcon as AdminIcon_3cd799f05ab0794410a063fc246d88cb } from '@/src/c
 import { AdminLogo as AdminLogo_3cd799f05ab0794410a063fc246d88cb } from '@/src/components/AdminLogo'
 import { NavShortcuts as NavShortcuts_b33fb1855bb805ba48d23b6a25602e87 } from '@/src/components/admin/NavShortcuts'
 import { AdminBrowserMarker as AdminBrowserMarker_823db5f6df4bdfeaec26474a42fa8da9 } from '@/src/components/admin/AdminBrowserMarker'
+import { VercelBlobClientUploadHandler as VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e } from '@payloadcms/storage-vercel-blob/client'
 import { SyncView as SyncView_d4a55995137be8d8e874f993f349f672 } from '@/src/components/SyncView'
 import { MCPAuthorizeView as MCPAuthorizeView_a5859e694d23fd11a46e2dcf78fce1a2 } from '@payloadcms/plugin-mcp/rsc'
 import { ScheduleHeatmap as ScheduleHeatmap_65e01fac2cc928f8fd2584422dde9786 } from '@/src/components/admin/ScheduleHeatmap'
@@ -67,7 +71,6 @@ import { ActivityWidget as ActivityWidget_ab83ff7e88da8d3530831f296ec4756a } fro
 import { CollectionFilter as CollectionFilter_3817bf644402e67bfe6577f60ef982de } from '@payloadcms/ui'
 import { UploadDropzoneWidget as UploadDropzoneWidget_ab83ff7e88da8d3530831f296ec4756a } from '@payloadcms/ui/rsc'
 import { UploadDropzoneCollectionsField as UploadDropzoneCollectionsField_3817bf644402e67bfe6577f60ef982de } from '@payloadcms/ui'
-import { VercelBlobClientUploadHandler as VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e } from '@payloadcms/storage-vercel-blob/client'
 
 /** @type import('payload').ImportMap */
 export const importMap = {
@@ -124,6 +127,7 @@ export const importMap = {
   "@/src/components/AdminLogo#AdminLogo": AdminLogo_3cd799f05ab0794410a063fc246d88cb,
   "@/src/components/admin/NavShortcuts#NavShortcuts": NavShortcuts_b33fb1855bb805ba48d23b6a25602e87,
   "@/src/components/admin/AdminBrowserMarker#AdminBrowserMarker": AdminBrowserMarker_823db5f6df4bdfeaec26474a42fa8da9,
+  "@payloadcms/storage-vercel-blob/client#VercelBlobClientUploadHandler": VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e,
   "@/src/components/SyncView#SyncView": SyncView_d4a55995137be8d8e874f993f349f672,
   "@payloadcms/plugin-mcp/rsc#MCPAuthorizeView": MCPAuthorizeView_a5859e694d23fd11a46e2dcf78fce1a2,
   "@/src/components/admin/ScheduleHeatmap#ScheduleHeatmap": ScheduleHeatmap_65e01fac2cc928f8fd2584422dde9786,
@@ -139,6 +143,5 @@ export const importMap = {
   "@payloadcms/ui/rsc#ActivityWidget": ActivityWidget_ab83ff7e88da8d3530831f296ec4756a,
   "@payloadcms/ui#CollectionFilter": CollectionFilter_3817bf644402e67bfe6577f60ef982de,
   "@payloadcms/ui/rsc#UploadDropzoneWidget": UploadDropzoneWidget_ab83ff7e88da8d3530831f296ec4756a,
-  "@payloadcms/ui#UploadDropzoneCollectionsField": UploadDropzoneCollectionsField_3817bf644402e67bfe6577f60ef982de,
-  "@payloadcms/storage-vercel-blob/client#VercelBlobClientUploadHandler": VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e
+  "@payloadcms/ui#UploadDropzoneCollectionsField": UploadDropzoneCollectionsField_3817bf644402e67bfe6577f60ef982de
 }
