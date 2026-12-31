@@ -40,5 +40,6 @@ doesn’t undo migrations. See the [deployment runbook](docs/operations/producti
 - [Admin and taproom operations](docs/site-reference.md)
 - [Slack bot](docs/site-reference.md#slack-bot)
 - [Single sign-on](docs/sso-for-other-apps.md)
+- [Connect a Payload MCP client](docs/sso-for-other-apps.md#payload-mcp)
 - [Distributor CSV import](public/distributor-csv-import.md)
 - [Live menu boards](docs/operations/ably-kiosk-realtime.md)

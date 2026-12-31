@@ -268,9 +268,8 @@ Staff can sign in to our other apps with their Lolev admin account. The app
 sends them here, they sign in and click **Allow**, and the app gets a
 short-lived token saying who they are. It is set up in `src/plugins/sso.ts` and
 uses the OAuth server built into `@payloadcms/plugin-mcp` (authorization code
-with PKCE). That plugin's MCP tools are switched off: `/api/mcp` only answers
-with a 401. The Allow page is Payload's own and mentions "MCP tools"; none are
-exposed.
+with PKCE). The same plugin serves [Payload MCP](sso-for-other-apps.md#payload-mcp)
+on a separate callback allowlist. SSO tokens cannot call tools.
 
 Nothing can sign in until both env vars are set:
 

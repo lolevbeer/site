@@ -11,6 +11,10 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const SECRET = 'sso-test-signing-secret'
 const CALLBACK = 'https://staff.example.com/auth/callback'
+const MCP_CALLBACK = 'https://client.example.com/oauth/callback'
+const count = vi.fn(async () => ({ totalDocs: 12 }))
+const create = vi.fn(async () => ({ id: 'style1' }))
+const update = vi.fn(async () => ({ id: 'style1' }))
 /** A callback that is not on the allowlist. */
 const EVIL_CALLBACK = 'https://evil.example/callback'
 const ORIGIN = 'https://lolev.test'
@@ -34,6 +38,7 @@ beforeAll(async () => {
 beforeEach(() => {
   vi.stubEnv('SSO_REDIRECT_URIS', CALLBACK)
   vi.stubEnv('SSO_TOKEN_SECRET', SECRET)
+  vi.stubEnv('MCP_REDIRECT_URIS', MCP_CALLBACK)
 })
 
 type CallInit = {
@@ -41,6 +46,7 @@ type CallInit = {
   headers?: Record<string, string>
   search?: string
   user?: typeof staff | null
+  sessionRoles?: string[]
 }
 
 /** Runs one endpoint handler the way Payload would, minus the database and real encryption. */
@@ -57,11 +63,28 @@ function call(method: 'get' | 'post', path: string, init: CallInit = {}) {
       // The plugin seals what it hands the client with these; the cipher is Payload's concern.
       payload: {
         config,
+        count,
+        collections: Object.fromEntries(config.collections.map((c) => [c.slug, { config: c }])),
+        db: { defaultIDType: 'text' },
+        create,
+        update,
+        logger: { child: () => ({ info: vi.fn(), error: vi.fn() }) },
+        authStrategies: [
+          {
+            name: 'session',
+            authenticate: ({ headers }: { headers: Headers }) => ({
+              user: headers.get('Authorization') === 'JWT session'
+                ? { ...staff, roles: init.sessionRoles ?? staff.roles }
+                : null,
+            }),
+          },
+        ],
         encrypt: (text: string) => `v1:${Buffer.from(text).toString('base64url')}`,
         decrypt: (value: string) => Buffer.from(value.slice(3), 'base64url').toString(),
       },
       user: init.user ?? null,
       context: {},
+      i18n: { language: 'en', fallbackLanguage: 'en', t: (key: string) => key },
       t: (key: string) => key,
     },
   )
@@ -108,6 +131,7 @@ function clickAllow(authorize: Response) {
   const consent = new URL(authorize.headers.get('Location')!, ORIGIN).searchParams.get('consent')!
   return call('post', '/mcp/oauth/authorize', {
     body: new URLSearchParams({ consent, decision: 'allow' }).toString(),
+    headers: { Cookie: `${config.cookiePrefix}-token=session`, 'Sec-Fetch-Site': 'same-origin' },
     user: staff,
   })
 }
@@ -150,6 +174,10 @@ describe('single sign-on for other apps', () => {
     // this one can never open the admin or the REST API.
     expect(claims).not.toHaveProperty('id')
     expect(claims).not.toHaveProperty('collection')
+    const mcp = await call('get', '/mcp', {
+      headers: { Authorization: `Bearer ${tokens.access_token}` },
+    })
+    expect(mcp.status).toBe(401)
   })
 
   it('refuses a callback URL that is not on the allowlist', async () => {
@@ -211,11 +239,84 @@ describe('single sign-on for other apps', () => {
     await expect(clickAllow(authorize)).rejects.toThrow('Single sign-on is not configured')
   })
 
-  it('offers no MCP tools, even to a signed-in user', async () => {
+  it('requires an MCP grant even for a signed-in user', async () => {
     const response = await call('post', '/mcp', {
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
       user: staff,
     })
     expect(response.status).toBe(401)
+  })
+
+  it('checks current staff permissions for MCP reads and writes', async () => {
+    const { authorize, client_id, verifier } = await startSignIn({ redirectURI: MCP_CALLBACK })
+    const back = new URL((await clickAllow(authorize)).headers.get('Location')!)
+    const exchanged = await call('post', '/mcp/oauth/token', {
+      body: new URLSearchParams({
+        grant_type: 'authorization_code',
+        client_id,
+        code: back.searchParams.get('code')!,
+        code_verifier: verifier,
+      }).toString(),
+    })
+    const { access_token } = await exchanged.json()
+    const headers = {
+      Authorization: `Bearer ${access_token}`,
+      Accept: 'application/json, text/event-stream',
+      'Content-Type': 'application/json',
+    }
+    let sessionRoles = staff.roles
+    async function rpc(name?: string, args?: Record<string, unknown>) {
+      const method = name ? 'tools/call' : 'tools/list'
+      const params = name ? { name, arguments: args } : {}
+      const response = await call('post', '/mcp', {
+        headers,
+        sessionRoles,
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+      })
+      expect(response.status).toBe(200)
+      return (await response.json()).result
+    }
+    expect((await rpc('countDocuments', { slug: 'users' })).isError).toBe(true)
+    expect(count).not.toHaveBeenCalled()
+    const beers = await rpc('countDocuments', { slug: 'beers' })
+    expect(beers.content[0].text).toContain('12 matching documents')
+    expect(count).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: 'beers',
+        overrideAccess: false,
+        req: expect.objectContaining({ user: expect.objectContaining(staff) }),
+      }),
+    )
+
+    const data = { name: 'Dark Lager' }
+    const change = { slug: 'styles', id: 'style1', data }
+    sessionRoles = ['beer-manager']
+    const { tools } = await rpc()
+    expect(tools.map(({ name }: { name: string }) => name).sort()).toEqual([
+      'countDocuments',
+      'createDocuments',
+      'findDocuments',
+      'getCollectionSchema',
+      'updateDocument',
+    ])
+    const created = await rpc('createDocuments', { slug: 'styles', documents: [{ data }] })
+    expect(created.structuredContent.errors).toEqual([])
+    expect(created.structuredContent.docs).toEqual([{ id: 'style1', index: 0 }])
+    const edited = await rpc('updateDocument', change)
+    expect(edited.content[0].text).toContain('style1')
+    const write = {
+      collection: 'styles',
+      data,
+      overrideAccess: false,
+      req: expect.objectContaining({ user: expect.objectContaining({ roles: ['beer-manager'] }) }),
+    }
+    expect(create).toHaveBeenCalledWith(expect.objectContaining(write))
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ ...write, id: 'style1' }))
+    sessionRoles = ['event-manager']
+    expect((await rpc('updateDocument', change)).isError).toBe(true)
+    expect(update).toHaveBeenCalledTimes(1)
+
+    vi.stubEnv('MCP_REDIRECT_URIS', '')
+    expect((await call('get', '/mcp', { headers })).status).toBe(401)
   })
 })

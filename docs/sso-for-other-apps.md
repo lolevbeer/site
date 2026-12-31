@@ -95,7 +95,7 @@ Redirect to `<issuer>/authorize` with these query parameters:
 | `state`                 | the random `state`                          |
 
 The user signs in here if they are not already, then sees the Allow page. It is
-Payload's own page and mentions "MCP tools"; none are exposed.
+Payload's own page and mentions "MCP tools"; SSO tokens cannot use them.
 
 ### 2. Callback: check what came back
 
@@ -229,3 +229,21 @@ export async function finishSignIn(
 | Token endpoint answers `invalid_grant`         | Code older than 60 seconds, wrong `code_verifier`, or wrong `client_id`.               |
 | Signature check fails                          | The two sides hold different `SSO_TOKEN_SECRET` values (Production versus Preview).    |
 | Signed-in staff are asked to log in again      | A browser that sends no `Sec-Fetch-Site` header. They can sign in and continue.        |
+
+## Payload MCP
+
+1. Add the trusted client's **exact OAuth callback URL** to `MCP_REDIRECT_URIS`
+   and redeploy. Separate multiple URLs with commas. Leave it empty to disable
+   access. A callback also listed in `SSO_REDIRECT_URIS` gets identity only.
+2. In the client, add `https://lolev.beer/api/mcp` as a Streamable HTTP server
+   with OAuth. Sign in to Payload and click **Allow**.
+3. Try “Count the beers” or “Find upcoming events.” Use `countDocuments` and
+   `findDocuments` for reads. For edits, check `getCollectionSchema` first,
+   then use `createDocuments` or `updateDocument`. The server lists supported
+   collection slugs in its instructions. There is no delete tool.
+
+The client acts as you, including access to nonpublic content and permission to
+publish changes where your role allows it. Only connect clients you trust with
+that access. Reconnect to upgrade from read-only access, after one hour, or when
+your Payload session ends. Removing a callback from the MCP allowlist revokes
+its access when the updated configuration takes effect.
