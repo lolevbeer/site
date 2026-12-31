@@ -16,7 +16,6 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { X } from '@/components/icons'
 import { cn } from '@/lib/utils'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { toast } from 'sonner'
 import { useGeolocation } from '@/lib/hooks/use-geolocation'
 import { useLocationSearch } from '@/lib/hooks/use-location-search'
@@ -70,9 +69,6 @@ interface GeoJSON {
 }
 
 interface DistributorMapProps {
-  className?: string
-  height?: string | number
-  showSearch?: boolean
   geoData: GeoJSON
 }
 
@@ -98,12 +94,7 @@ function pointToFeature(point: MapPoint): GeoFeature {
   }
 }
 
-export function DistributorMap({
-  className,
-  height = 600,
-  showSearch = true,
-  geoData,
-}: DistributorMapProps) {
+export function DistributorMap({ geoData }: DistributorMapProps) {
   const { getUserLocation } = useGeolocation()
   const { currentLocationData, locations, isClient } = useLocationContext()
   const taproomReference = useMemo(
@@ -373,7 +364,7 @@ export function DistributorMap({
 
   if (!MAPBOX_TOKEN) {
     return (
-      <Card className={cn('flex items-center justify-center', className)} style={{ height }}>
+      <Card className="flex h-[700px] items-center justify-center">
         <div className="text-center p-8" role="status">
           <p className="text-muted-foreground">Map token not configured</p>
         </div>
@@ -381,17 +372,13 @@ export function DistributorMap({
     )
   }
 
-  const containerHeight = typeof height === 'number' ? `${height}px` : height
   const mapStyle =
     resolvedTheme === 'dark'
       ? 'mapbox://styles/mapbox/dark-v11'
       : 'mapbox://styles/mapbox/light-v11'
 
   return (
-    <div
-      className={cn('flex flex-col', className)}
-      style={{ height: containerHeight, width: '100%' }}
-    >
+    <div className="flex h-[700px] w-full flex-col">
       <MapControls
         searchTerm={searchTerm}
         onSearchChange={setSearchTerm}
@@ -418,7 +405,6 @@ export function DistributorMap({
         }}
         mobileView={mobileView}
         onMobileViewChange={setMobileView}
-        showSearch={showSearch}
         distanceFromLabel={referenceLocation?.label || null}
       />
 
@@ -515,7 +501,7 @@ export function DistributorMap({
             mobileView === 'list' ? 'w-full opacity-100' : 'hidden md:block md:opacity-100',
           )}
         >
-          <ScrollArea className="h-full">
+          <div className="h-full overflow-y-auto">
             <div className="py-4 md:pt-0 md:px-4">
               {listLocations.length > 0 ? (
                 <>
@@ -561,7 +547,7 @@ export function DistributorMap({
                 </div>
               )}
             </div>
-          </ScrollArea>
+          </div>
         </div>
       </div>
     </div>

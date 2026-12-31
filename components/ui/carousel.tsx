@@ -7,26 +7,17 @@ import { ArrowLeft, ArrowRight } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 
-type CarouselApi = UseEmblaCarouselType[1]
-type UseCarouselParameters = Parameters<typeof useEmblaCarousel>
-type CarouselOptions = UseCarouselParameters[0]
-type CarouselPlugin = UseCarouselParameters[1]
-
 type CarouselProps = {
-  opts?: CarouselOptions
-  plugins?: CarouselPlugin
-  orientation?: 'horizontal' | 'vertical'
-  setApi?: (api: CarouselApi) => void
+  opts?: Parameters<typeof useEmblaCarousel>[0]
 }
 
 type CarouselContextProps = {
-  carouselRef: ReturnType<typeof useEmblaCarousel>[0]
-  api: ReturnType<typeof useEmblaCarousel>[1]
+  carouselRef: UseEmblaCarouselType[0]
   scrollPrev: () => void
   scrollNext: () => void
   canScrollPrev: boolean
   canScrollNext: boolean
-} & CarouselProps
+}
 
 const CarouselContext = React.createContext<CarouselContextProps | null>(null)
 
@@ -41,21 +32,12 @@ function useCarousel() {
 }
 
 function Carousel({
-  orientation = 'horizontal',
   opts,
-  setApi,
-  plugins,
   className,
   children,
   ...props
 }: React.ComponentProps<'div'> & CarouselProps) {
-  const [carouselRef, api] = useEmblaCarousel(
-    {
-      ...opts,
-      axis: orientation === 'horizontal' ? 'x' : 'y',
-    },
-    plugins,
-  )
+  const [carouselRef, api] = useEmblaCarousel({ ...opts, axis: 'x' })
   // Embla owns this state, so read it through useSyncExternalStore instead of
   // mirroring it into React state. The mirror needed a priming call inside an
   // effect to catch the pre-subscription value, which is the
@@ -105,18 +87,10 @@ function Carousel({
     [scrollPrev, scrollNext],
   )
 
-  React.useEffect(() => {
-    if (!api || !setApi) return
-    setApi(api)
-  }, [api, setApi])
-
   return (
     <CarouselContext.Provider
       value={{
         carouselRef,
-        api: api,
-        opts,
-        orientation: orientation || (opts?.axis === 'y' ? 'vertical' : 'horizontal'),
         scrollPrev,
         scrollNext,
         canScrollPrev,
@@ -138,7 +112,7 @@ function Carousel({
 }
 
 function CarouselContent({ className, ...props }: React.ComponentProps<'div'>) {
-  const { carouselRef, orientation } = useCarousel()
+  const { carouselRef } = useCarousel()
 
   return (
     <div
@@ -146,27 +120,18 @@ function CarouselContent({ className, ...props }: React.ComponentProps<'div'>) {
       className="overflow-x-hidden overflow-y-visible"
       data-slot="carousel-content"
     >
-      <div
-        className={cn('flex', orientation === 'horizontal' ? '-ml-4' : '-mt-4 flex-col', className)}
-        {...props}
-      />
+      <div className={cn('flex -ml-4', className)} {...props} />
     </div>
   )
 }
 
 function CarouselItem({ className, ...props }: React.ComponentProps<'div'>) {
-  const { orientation } = useCarousel()
-
   return (
     <div
       role="group"
       aria-roledescription="slide"
       data-slot="carousel-item"
-      className={cn(
-        'min-w-0 shrink-0 grow-0 basis-full',
-        orientation === 'horizontal' ? 'pl-4' : 'pt-4',
-        className,
-      )}
+      className={cn('min-w-0 shrink-0 grow-0 basis-full pl-4', className)}
       {...props}
     />
   )
@@ -179,7 +144,7 @@ function CarouselPrevious({
   hideWhenDisabled = false,
   ...props
 }: React.ComponentProps<typeof Button> & { hideWhenDisabled?: boolean }) {
-  const { orientation, scrollPrev, canScrollPrev } = useCarousel()
+  const { scrollPrev, canScrollPrev } = useCarousel()
 
   if (hideWhenDisabled && !canScrollPrev) return null
 
@@ -190,9 +155,7 @@ function CarouselPrevious({
       size={size}
       className={cn(
         'absolute size-8 rounded-full', // 32x32px ✅ WCAG 2.2 (24px minimum)
-        orientation === 'horizontal'
-          ? 'top-1/2 -left-12 !-translate-y-1/2 hover:!-translate-y-1/2'
-          : '-top-12 left-1/2 !-translate-x-1/2 hover:!-translate-x-1/2 rotate-90',
+        'top-1/2 -left-12 !-translate-y-1/2 hover:!-translate-y-1/2',
         className,
       )}
       disabled={!canScrollPrev}
@@ -212,7 +175,7 @@ function CarouselNext({
   hideWhenDisabled = false,
   ...props
 }: React.ComponentProps<typeof Button> & { hideWhenDisabled?: boolean }) {
-  const { orientation, scrollNext, canScrollNext } = useCarousel()
+  const { scrollNext, canScrollNext } = useCarousel()
 
   if (hideWhenDisabled && !canScrollNext) return null
 
@@ -223,9 +186,7 @@ function CarouselNext({
       size={size}
       className={cn(
         'absolute size-8 rounded-full', // 32x32px ✅ WCAG 2.2 (24px minimum)
-        orientation === 'horizontal'
-          ? 'top-1/2 -right-12 !-translate-y-1/2 hover:!-translate-y-1/2'
-          : '-bottom-12 left-1/2 !-translate-x-1/2 hover:!-translate-x-1/2 rotate-90',
+        'top-1/2 -right-12 !-translate-y-1/2 hover:!-translate-y-1/2',
         className,
       )}
       disabled={!canScrollNext}
@@ -238,4 +199,4 @@ function CarouselNext({
   )
 }
 
-export { type CarouselApi, Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext }
+export { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext }
