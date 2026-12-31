@@ -18,5 +18,5 @@ const DistributorMap = dynamic(
 )
 
 export function DistributorMapLoader({ geoData }: { geoData: DistributorGeoJSON }) {
-  return <DistributorMap height={700} geoData={geoData} />
+  return <DistributorMap geoData={geoData} />
 }

@@ -27,7 +27,6 @@ interface MapControlsProps {
   onNearbyLocationClick: (location: NearbyLocation) => void
   mobileView: 'map' | 'list'
   onMobileViewChange: (view: 'map' | 'list') => void
-  showSearch?: boolean
   distanceFromLabel?: string | null
 }
 
@@ -45,7 +44,6 @@ export function MapControls({
   onNearbyLocationClick,
   mobileView,
   onMobileViewChange,
-  showSearch = true,
   distanceFromLabel,
 }: MapControlsProps) {
   const countLabel =
@@ -57,18 +55,16 @@ export function MapControls({
     <div className="flex-shrink-0 p-1 pb-4">
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          {showSearch && (
-            <MapSearchField
-              className="w-full md:w-auto md:flex-1 md:max-w-sm order-1"
-              value={searchTerm}
-              onValueChange={onSearchChange}
-              isSearching={isSearching}
-              suggestions={suggestions}
-              onSelect={onSelectSuggestion}
-              onCommit={onCommitSearch}
-              inputClassName="h-10 md:h-9"
-            />
-          )}
+          <MapSearchField
+            className="w-full md:w-auto md:flex-1 md:max-w-sm order-1"
+            value={searchTerm}
+            onValueChange={onSearchChange}
+            isSearching={isSearching}
+            suggestions={suggestions}
+            onSelect={onSelectSuggestion}
+            onCommit={onCommitSearch}
+            inputClassName="h-10 md:h-9"
+          />
           <Button
             type="button"
             variant="default"

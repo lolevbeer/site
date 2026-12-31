@@ -55,7 +55,7 @@ export function Footer({ taprooms }: FooterProps) {
               style={{ mask: `url("${logo.src}") center / contain no-repeat` }}
             />
 
-            <SocialLinks size="sm" className="mt-auto w-full" />
+            <SocialLinks className="mt-auto w-full" />
           </div>
         </div>
 

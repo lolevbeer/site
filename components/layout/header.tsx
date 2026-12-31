@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import * as Dialog from '@radix-ui/react-dialog'
+import { Dialog } from 'radix-ui'
 import Link from 'next/link'
 import { Navigation } from './navigation'
 import { MobileMenu } from './mobile-menu'

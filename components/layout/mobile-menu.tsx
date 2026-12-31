@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import * as Dialog from '@radix-ui/react-dialog'
+import { Dialog } from 'radix-ui'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
@@ -97,7 +97,7 @@ export function MobileMenu({ onClose, isScrolled = false }: MobileMenuProps) {
             }}
           >
             <div className="flex justify-center">
-              <SocialLinks size="sm" />
+              <SocialLinks />
             </div>
           </div>
         </div>
