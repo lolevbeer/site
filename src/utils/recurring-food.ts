@@ -1,16 +1,7 @@
 import type { Payload, Where } from 'payload'
 import type { RecurringFoodExclusion, User } from '@/src/payload-types'
 import { relationshipId } from '@/src/utils/relationship-id'
-
-export const recurringDays = [
-  'sunday',
-  'monday',
-  'tuesday',
-  'wednesday',
-  'thursday',
-  'friday',
-  'saturday',
-] as const
+import { WEEKDAYS_FROM_SUNDAY, type Weekday } from '@/lib/types/location'
 
 export const recurringOccurrences = ['first', 'second', 'third', 'fourth', 'fifth'] as const
 export const weekOrdinals = ['1st', '2nd', '3rd', '4th', '5th'] as const
@@ -39,12 +30,9 @@ export function scheduleYearFilter(year: number | number[]): Where {
   return includesLegacy ? { or: [match, { year: { exists: false } }] } : match
 }
 
-/**
- * The `recurringDays` entry for a date. Lives here because the value only means
- * anything against that array's ordering.
- */
-export function recurringDayName(date: Date): (typeof recurringDays)[number] {
-  return recurringDays[date.getDay()]
+/** Sunday-first weekday key for a local calendar date. */
+export function recurringDayName(date: Date): Weekday {
+  return WEEKDAYS_FROM_SUNDAY[date.getDay()]
 }
 
 /** Which occurrence of its weekday a date is within its month (1-5). */

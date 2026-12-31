@@ -3,18 +3,12 @@
  *
  * Every Local API call inside the custom admin endpoints must pass
  * `overrideAccess: false` plus the resolved `user`, so collection and field
- * access rules decide what the call may do. The user comes from `req.user`
- * or, when Payload did not populate it (some SSE requests on Vercel), from
- * `getUserFromRequest` — so the tests cover both sources.
+ * access rules decide what the call may do. Payload authenticates the request
+ * before invoking these endpoints; an absent `req.user` is anonymous.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PayloadHandler, PayloadRequest } from 'payload'
 import type { User } from '@/src/payload-types'
-
-const getUserFromRequest = vi.fn()
-vi.mock('@/src/endpoints/auth-helper', () => ({
-  getUserFromRequest: (...args: unknown[]) => getUserFromRequest(...args),
-}))
 
 const geocodeDistributor = vi.fn(async () => [-80, 40.5] as [number, number] | null)
 vi.mock('@/src/endpoints/geocode', () => ({
@@ -35,7 +29,7 @@ const admin: User = {
 }
 
 type Calls = Record<
-  'find' | 'findGlobal' | 'update' | 'create' | 'updateGlobal',
+  'find' | 'findGlobal' | 'update' | 'create',
   ReturnType<typeof vi.fn>
 >
 
@@ -47,7 +41,6 @@ function mockPayload(findDocs: unknown[]): Calls {
     })),
     update: vi.fn(async () => ({})),
     create: vi.fn(async (args: { data: Record<string, unknown> }) => ({ id: 'new', ...args.data })),
-    updateGlobal: vi.fn(async () => ({})),
   }
 }
 
@@ -122,20 +115,6 @@ const cases: Case[] = [
     ops: ['find', 'update'],
   },
   {
-    name: 'update-distributor-urls',
-    load: async () =>
-      (await import('@/src/endpoints/update-distributor-urls')).updateDistributorUrls,
-    findDocs: [],
-    url: 'http://localhost/api/urls',
-    extra: {
-      json: async () => ({
-        distributorPaUrl: 'https://sarenecraftdist.com/QuickLink?QuickKey=example',
-        distributorOhUrl: 'https://sixthcity.encompass8.com/oh',
-      }),
-    } as Partial<PayloadRequest>,
-    ops: ['updateGlobal'],
-  },
-  {
     name: 'import-distributors',
     load: async () => (await import('@/src/endpoints/import-distributors')).importDistributors,
     // Existing "Store" in OH with an old address → update; "New Place" → create.
@@ -190,7 +169,6 @@ const cases: Case[] = [
 
 describe.each(cases)('$name acts as the authorized user', (c) => {
   beforeEach(() => {
-    getUserFromRequest.mockReset()
     vi.unstubAllGlobals()
     c.setup?.()
   })
@@ -199,18 +177,14 @@ describe.each(cases)('$name acts as the authorized user', (c) => {
     const payload = mockPayload(c.findDocs)
     const res = await run(await c.load(), makeReq(payload, admin, c.url, c.extra))
     expect(res.status).toBe(200)
-    expect(getUserFromRequest).not.toHaveBeenCalled()
     expectActsAs(payload, admin, c.ops)
   })
 
-  it('passes the fallback user when req.user is null', async () => {
-    const fallbackAdmin = { ...admin, id: 'fallback-admin' }
-    getUserFromRequest.mockResolvedValue(fallbackAdmin)
+  it('rejects anonymous requests without making Local API calls', async () => {
     const payload = mockPayload(c.findDocs)
     const res = await run(await c.load(), makeReq(payload, null, c.url, c.extra))
-    expect(res.status).toBe(200)
-    expect(getUserFromRequest).toHaveBeenCalled()
-    expectActsAs(payload, fallbackAdmin, c.ops)
+    expect(res.status).toBe(401)
+    expect(localApiCalls(payload)).toEqual([])
   })
 })
 

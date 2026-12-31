@@ -12,13 +12,13 @@ import {
   type Role,
 } from '@/src/access/roles'
 import type { FoodVendor, User } from '@/src/payload-types'
+import { WEEKDAYS_FROM_SUNDAY } from '@/lib/types/location'
 import {
   dayBounds,
   exclusionTimestamp,
   getRecurringFoodState,
   RECURRING_YEAR_MAX,
   RECURRING_YEAR_MIN,
-  recurringDays,
   recurringOccurrences,
   scheduleYearFilter,
 } from '@/src/utils/recurring-food'
@@ -290,7 +290,7 @@ export async function setRecurringFoodSchedule(
   const { payload, user } = await getAuthorizedPayload(FOOD_MANAGER_ROLES)
   const validYear = requireYear(year)
   const validLocationId = requireIdentifier(locationId, 'location ID')
-  const validDay = requireOneOf(day, recurringDays, 'recurring day')
+  const validDay = requireOneOf(day, WEEKDAYS_FROM_SUNDAY, 'recurring day')
   const validOccurrence = requireOneOf(occurrence, recurringOccurrences, 'recurring occurrence')
   const validVendorId = vendorId === null ? null : requireIdentifier(vendorId, 'vendor ID')
   await requireNormalizedRecurringFood({ payload, user })
@@ -403,7 +403,15 @@ export async function getFoodOnDate(
   date: string,
   locationId: string,
 ): Promise<{ id: string; vendorId: string; vendorName: string }[]> {
-  const { payload, user } = await getAuthorizedPayload(FOOD_MANAGER_ROLES)
+  return readFoodOnDate(date, locationId, FOOD_MANAGER_ROLES)
+}
+
+async function readFoodOnDate(
+  date: string,
+  locationId: string,
+  allowedRoles: Role[],
+): Promise<{ id: string; vendorId: string; vendorName: string }[]> {
+  const { payload, user } = await getAuthorizedPayload(allowedRoles)
   const { start: startOfDay, end: endOfDay } = dayBounds(requireDateOnly(date))
   const validLocationId = requireIdentifier(locationId, 'location ID')
 
@@ -507,36 +515,10 @@ export async function getFoodOnDateRange(
   dateStr: string,
   locationId: string,
 ): Promise<FoodOnDateWithType[]> {
-  const { payload, user } = await getAuthorizedPayload(EVENT_MANAGER_ROLES)
-  const validLocationId = requireIdentifier(locationId, 'location ID')
-
-  const { start: startOfDay, end: endOfDay } = dayBounds(requireDateOnly(dateStr))
-
-  const result = await payload.find({
-    collection: 'food',
-    where: {
-      and: [
-        { date: { greater_than_equal: startOfDay } },
-        { date: { less_than_equal: endOfDay } },
-        { location: { equals: validLocationId } },
-      ],
-    },
-    depth: 1,
-    limit: 100,
-    overrideAccess: false,
-    user,
-  })
-
-  return result.docs.map((doc) => {
-    const { name: vendorName } = extractVendorData(
-      doc.vendor as FoodVendor | string,
-      doc.vendorName,
-    )
-
-    return {
-      id: doc.id,
-      vendorName,
-      type: 'individual' as const,
-    }
-  })
+  const food = await readFoodOnDate(dateStr, locationId, EVENT_MANAGER_ROLES)
+  return food.map(({ id, vendorName }) => ({
+    id,
+    vendorName,
+    type: 'individual',
+  }))
 }

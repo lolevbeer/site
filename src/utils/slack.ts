@@ -7,6 +7,7 @@
  */
 
 import crypto from 'crypto'
+import { clip, escapeMrkdwn } from '@/lib/slack/mrkdwn'
 import type { Menu, Beer, Product } from '@/src/payload-types'
 import {
   extractBeerFromMenuItem,
@@ -109,24 +110,6 @@ export function verifySlackSignature(args: {
   return a.length === b.length && crypto.timingSafeEqual(a, b)
 }
 
-/** Slack limits: option text/value max 75 chars, modal title max 24. */
-function truncate(text: string, max: number): string {
-  // Count by code points (Array.from) so a surrogate pair — emoji, etc. — is
-  // never split down the middle into an invalid string.
-  const chars = Array.from(text)
-  return chars.length <= max ? text : `${chars.slice(0, max - 1).join('')}…`
-}
-
-/**
- * Escape user text interpolated into an mrkdwn field. Slack's mrkdwn treats
- * `&`, `<`, `>` as control characters (entities, link syntax), so names and
- * labels must be escaped; plain_text fields are literal and need no escaping.
- * https://api.slack.com/reference/surfaces/formatting#escaping
- */
-function escapeSlackText(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-}
-
 /** Encode a menu item's polymorphic product relationship as an option value. */
 export function encodeProductValue(relationTo: 'beers' | 'products', id: string): string {
   return `${relationTo}|${id}`
@@ -151,7 +134,10 @@ export const EMPTY_TAP_VALUE = 'empty-tap'
 
 /** The option that clears a row, and the initial_option an already-clear row shows. */
 const EMPTY_TAP_OPTION: SlackOption = Object.freeze({
-  text: Object.freeze({ type: 'plain_text' as const, text: `${EMPTY_TAP_LABEL} — no beer on this line` }),
+  text: Object.freeze({
+    type: 'plain_text' as const,
+    text: `${EMPTY_TAP_LABEL} — no beer on this line`,
+  }),
   value: EMPTY_TAP_VALUE,
 })
 
@@ -363,7 +349,7 @@ export function buildMenuListMessage(menus: Menu[]): Record<string, unknown> {
       type: 'section',
       text: {
         type: 'mrkdwn',
-        text: `*${escapeSlackText(menuLabel(menu))}*  ·  ${menu.items?.length ?? 0} items  ·  <${SITE_URL}/m/${menu.url}|view>`,
+        text: `*${escapeMrkdwn(menuLabel(menu))}*  ·  ${menu.items?.length ?? 0} items  ·  <${SITE_URL}/m/${menu.url}|view>`,
       },
       accessory: {
         type: 'button',
@@ -436,7 +422,7 @@ export function buildEditModalView(menu: Menu): Record<string, unknown> {
         // the row already had.
         initial_option: ref
           ? {
-              text: { type: 'plain_text', text: truncate(productName(item), 75) },
+              text: { type: 'plain_text', text: clip(productName(item), 75) },
               value: encodeProductValue(ref.relationTo, ref.id),
             }
           : EMPTY_TAP_OPTION,
@@ -468,7 +454,7 @@ export function buildEditModalView(menu: Menu): Record<string, unknown> {
         action_id: SLACK_IDS.actionRemoveItems,
         placeholder: { type: 'plain_text', text: 'Pick items to remove…' },
         options: items.map((item, i) => ({
-          text: { type: 'plain_text', text: truncate(`${i + 1}. ${productName(item)}`, 75) },
+          text: { type: 'plain_text', text: clip(`${i + 1}. ${productName(item)}`, 75) },
           value: itemKey(item, i),
         })),
       },
@@ -479,7 +465,7 @@ export function buildEditModalView(menu: Menu): Record<string, unknown> {
     type: 'modal',
     callback_id: SLACK_IDS.callbackMenuEdit,
     private_metadata: encodeMenuMetadata(menu),
-    title: { type: 'plain_text', text: truncate(menuLabel(menu), 24) },
+    title: { type: 'plain_text', text: clip(menuLabel(menu), 24) },
     submit: { type: 'plain_text', text: 'Publish' },
     close: { type: 'plain_text', text: 'Cancel' },
     blocks,
@@ -564,7 +550,7 @@ export function buildPublishedView(menu: Menu, itemCount: number): Record<string
         type: 'section',
         text: {
           type: 'mrkdwn',
-          text: `*${escapeSlackText(menuLabel(menu))}* is live with ${itemCount} items. Displays refresh on their next poll — <${SITE_URL}/m/${menu.url}|view menu>.`,
+          text: `*${escapeMrkdwn(menuLabel(menu))}* is live with ${itemCount} items. Displays refresh on their next poll — <${SITE_URL}/m/${menu.url}|view menu>.`,
         },
       },
     ],
@@ -580,7 +566,7 @@ export function buildPublishingView(label: string): Record<string, unknown> {
     blocks: [
       {
         type: 'section',
-        text: { type: 'mrkdwn', text: `Working on ${escapeSlackText(label)} — hang tight.` },
+        text: { type: 'mrkdwn', text: `Working on ${escapeMrkdwn(label)} — hang tight.` },
       },
     ],
   }
@@ -601,7 +587,7 @@ export function buildModalErrorView(
     blocks: [
       {
         type: 'section',
-        text: { type: 'mrkdwn', text: escapeSlackText(message) },
+        text: { type: 'mrkdwn', text: escapeMrkdwn(message) },
       },
     ],
   }
@@ -621,7 +607,7 @@ export function buildProductOptionGroups(
   includeEmptyTap = false,
 ): Record<string, unknown> {
   const toOption = (relationTo: 'beers' | 'products', doc: { id: string; name: string }) => ({
-    text: { type: 'plain_text', text: truncate(doc.name, 75) },
+    text: { type: 'plain_text', text: clip(doc.name, 75) },
     value: encodeProductValue(relationTo, String(doc.id)),
   })
   const groups = []

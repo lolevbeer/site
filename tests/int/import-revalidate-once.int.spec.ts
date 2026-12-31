@@ -13,7 +13,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PayloadHandler, PayloadRequest } from 'payload'
 import type { User } from '@/src/payload-types'
 
-vi.mock('@/src/endpoints/auth-helper', () => ({ getUserFromRequest: vi.fn() }))
 vi.mock('@/src/endpoints/geocode', () => ({
   geocodeDistributor: vi.fn(async () => [-80, 40.5]),
   resolveDistributor: vi.fn(async () => ({

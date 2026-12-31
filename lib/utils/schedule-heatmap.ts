@@ -3,7 +3,8 @@
  * grid). Days are YYYY-MM-DD strings in EST (America/New_York).
  */
 import type { RecurringFoodState } from '@/src/utils/recurring-food'
-import { recurringDays, recurringOccurrences } from '@/src/utils/recurring-food'
+import { recurringOccurrences } from '@/src/utils/recurring-food'
+import { WEEKDAYS_FROM_SUNDAY } from '@/lib/types/location'
 import { getDatesForSlotInYear, toDateKey } from './food-dates'
 
 // The current page starts on this week's Sunday: 8 pages back keep ~4 years of
@@ -125,7 +126,7 @@ export function openNightsWithoutFood(
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 /** Short weekday names, Sunday first (index = dayOfWeek). */
-export const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+export const DAY_NAMES = WEEKDAYS_FROM_SUNDAY.map((day) => day[0].toUpperCase() + day.slice(1, 3))
 
 /** Short month name of a YYYY-MM-DD date. */
 export const monthName = (date: string) => MONTHS[Number(date.slice(5, 7)) - 1]
@@ -209,7 +210,7 @@ export function expandRecurringFood(
           const name = vendor && vendorNames.get(vendor)
           if (!name) continue
           const dates = slotDatesInRange(
-            recurringDays.indexOf(day as (typeof recurringDays)[number]),
+            WEEKDAYS_FROM_SUNDAY.indexOf(day as (typeof WEEKDAYS_FROM_SUNDAY)[number]),
             recurringOccurrences.indexOf(week as (typeof recurringOccurrences)[number]) + 1,
             state.year,
             from,

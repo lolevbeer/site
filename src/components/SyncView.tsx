@@ -38,7 +38,7 @@ export const SyncView: React.FC<AdminViewServerProps> = ({
       payload={initPageResult.req.payload}
       permissions={initPageResult.permissions}
       searchParams={searchParams}
-      user={user || undefined}
+      user={user}
       visibleEntities={initPageResult.visibleEntities}
     >
       <SyncViewClient />

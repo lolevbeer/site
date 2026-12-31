@@ -26,10 +26,10 @@ import {
   type SimpleLocation,
 } from '@/src/actions/admin-data'
 import { isFoodManager } from '@/src/access/roles'
+import { WEEKDAYS_FROM_SUNDAY as days } from '@/lib/types/location'
 import {
   RECURRING_YEAR_MAX,
   RECURRING_YEAR_MIN,
-  recurringDays as days,
   recurringOccurrences as weeks,
   weekOrdinals,
 } from '@/src/utils/recurring-food'

@@ -1,12 +1,9 @@
 import type { PayloadHandler } from 'payload'
-import type { SiteContent } from '@/src/payload-types'
-import { getUserFromRequest } from './auth-helper'
 import { geocodeDistributor } from './geocode'
 import { createSSEResponse } from '@/src/utils/sse-response'
 import { revalidateForCollectionAfterResponse } from '@/src/plugins/revalidation-plugin'
-import { distributorImportPatch, indexDocsByName } from '@/lib/distributors/import-patch'
-import { applyExistingDistributorPatch } from '@/lib/distributors/upsert-existing'
-import type { Distributor } from '@/src/payload-types'
+import { indexDocsByName } from '@/lib/distributors/import-patch'
+import { saveDistributorImportRow } from '@/lib/distributors/save-import-row'
 import {
   DISTRIBUTOR_IMPORT_URL_ERROR,
   isDistributorImportUrl,
@@ -135,8 +132,7 @@ async function fetchDistributors(url: string): Promise<FetchResult> {
 }
 
 export const importDistributors: PayloadHandler = async (req) => {
-  const { payload } = req
-  const user = req.user ?? (await getUserFromRequest(req, payload))
+  const { payload, user } = req
 
   if (!user || !user.roles?.includes('admin')) {
     return Response.json({ error: 'Unauthorized' }, { status: 401 })
@@ -159,8 +155,8 @@ export const importDistributors: PayloadHandler = async (req) => {
   })
   const jsonUrl =
     region === 'pa'
-      ? (siteContent as SiteContent).distributorPaUrl
-      : (siteContent as SiteContent).distributorOhUrl
+      ? siteContent.distributorPaUrl
+      : siteContent.distributorOhUrl
 
   if (!jsonUrl) {
     return Response.json({ error: `No URL configured for ${regionUpper}` }, { status: 400 })
@@ -223,91 +219,55 @@ export const importDistributors: PayloadHandler = async (req) => {
       }
 
       const matches = byName.get(row.CustomerName) ?? []
-      if (matches.length > 1) {
-        const msg = `Error: "${row.CustomerName}" matches ${matches.length} existing rows in ${regionUpper}; skipped`
-        details.push(msg)
-        send('item', { type: 'error', message: msg })
-        errors++
-        continue
-      }
-
-      if (matches.length === 1) {
-        const current = matches[0]
-        const patch = distributorImportPatch(current, {
-          address: parsed.street,
-          city: parsed.city,
-          state: parsed.state,
-          zip: parsed.zip,
-          region: regionUpper,
-        })
-        if (!patch) {
-          skipped++
-          continue
-        }
-        try {
-          const result = await applyExistingDistributorPatch({
-            payload,
-            user,
-            current,
-            patch,
-            name: row.CustomerName,
-            geocode: geocodeDistributor,
-          })
-          byName.set(row.CustomerName, [{ ...current, ...patch } as Distributor])
-          const msg = `Updated: "${row.CustomerName}" (${Object.keys(patch).join(', ')})`
-          details.push(msg)
-          if (result.warning) details.push(result.warning)
-          send('item', { type: 'success', message: msg })
-          updated++
-        } catch (error: unknown) {
-          const message = error instanceof Error ? error.message : 'Unknown error'
-          const msg = `Error: Failed to update "${row.CustomerName}" - ${message}`
-          details.push(msg)
-          send('item', { type: 'error', message: msg })
-          errors++
-        }
-        continue
-      }
-
-      const location = await geocodeDistributor({
-        address: parsed.street,
-        city: parsed.city,
-        state: parsed.state,
-        zip: parsed.zip,
-      })
-      if (!location) {
-        const message = `Error: Could not geocode "${row.CustomerName}"; not created`
-        details.push(message)
-        send('item', { type: 'error', message })
-        errors++
-        continue
-      }
-
       try {
-        const created = await payload.create({
-          collection: 'distributors',
-          data: {
+        const result = await saveDistributorImportRow({
+          payload,
+          user,
+          row: {
             name: row.CustomerName,
             address: parsed.street,
             city: parsed.city,
             state: parsed.state,
             zip: parsed.zip,
             region: regionUpper,
-            location,
-            active: true,
           },
-          overrideAccess: false,
-          user,
-          context: { skipRevalidate: true },
+          matches,
+          geocode: geocodeDistributor,
+          onWrite: () => {
+            wrote = true
+          },
         })
-        byName.set(row.CustomerName, [created])
-        const msg = `Imported: ${row.CustomerName}`
-        details.push(msg)
-        send('item', { type: 'success', message: msg })
-        imported++
+        if (result.action === 'skipped') {
+          skipped++
+          continue
+        }
+        if (result.action === 'error') {
+          const message =
+            result.reason === 'ambiguous'
+              ? `Error: "${row.CustomerName}" matches ${result.count} existing rows in ${regionUpper}; skipped`
+              : `Error: Could not geocode "${row.CustomerName}"; not created`
+          details.push(message)
+          send('item', { type: 'error', message })
+          errors++
+          continue
+        }
+        if (result.doc) byName.set(row.CustomerName, [result.doc])
+        else if (result.patch) {
+          byName.set(row.CustomerName, [{ ...matches[0], ...result.patch }])
+        }
+        const message =
+          result.action === 'updated'
+            ? `Updated: "${row.CustomerName}" (${result.changed})`
+            : `Imported: ${row.CustomerName}`
+        details.push(message)
+        if (result.warning) details.push(result.warning)
+        send('item', { type: 'success', message })
+        if (result.action === 'updated') updated++
+        else imported++
       } catch (error: unknown) {
         const message = error instanceof Error ? error.message : 'Unknown error'
-        const msg = `Error: Failed to import "${row.CustomerName}" - ${message}`
+        const action = matches.length === 1 ? 'update' : 'import'
+        const msg = `Error: Failed to ${action} "${row.CustomerName}" - ${message}`
         details.push(msg)
         send('item', { type: 'error', message: msg })
         errors++
@@ -320,7 +280,6 @@ export const importDistributors: PayloadHandler = async (req) => {
       send('item', { type: 'skip', message: msg })
     }
 
-    wrote = imported + updated > 0
     send('complete', { imported, updated, skipped, errors, details })
   })
 }

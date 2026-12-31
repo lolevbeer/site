@@ -2,12 +2,12 @@ import type { MigrateDownArgs, MigrateUpArgs } from '@payloadcms/db-mongodb'
 import {
   exclusionTimestamp,
   legacyObject,
-  recurringDays,
   recurringOccurrences,
   type RecurringFoodExclusionsData,
   type RecurringFoodSchedulesData,
 } from '@/src/utils/recurring-food'
 import { relationshipId } from '@/src/utils/relationship-id'
+import { WEEKDAYS_FROM_SUNDAY } from '@/lib/types/location'
 
 export async function up({ payload, req }: MigrateUpArgs): Promise<void> {
   const legacy = await payload.findGlobal({
@@ -47,7 +47,7 @@ export async function up({ payload, req }: MigrateUpArgs): Promise<void> {
   )
 
   for (const [locationId, locationSchedule] of Object.entries(schedules)) {
-    for (const day of recurringDays) {
+    for (const day of WEEKDAYS_FROM_SUNDAY) {
       for (const occurrence of recurringOccurrences) {
         const vendorId = locationSchedule?.[day]?.[occurrence]
         if (!vendorId) continue

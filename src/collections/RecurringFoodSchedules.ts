@@ -1,10 +1,10 @@
 import type { CollectionConfig } from 'payload'
 import { foodManagerAccess } from '@/src/access/roles'
 import { readRecurringFood } from '@/src/access/schedules'
+import { WEEKDAYS_FROM_SUNDAY } from '@/lib/types/location'
 import {
   RECURRING_YEAR_MAX,
   RECURRING_YEAR_MIN,
-  recurringDays,
   recurringOccurrences,
 } from '@/src/utils/recurring-food'
 import { capitalizeName } from '@/lib/utils/formatters'
@@ -55,7 +55,7 @@ export const RecurringFoodSchedules: CollectionConfig = {
           name: 'day',
           type: 'select',
           required: true,
-          options: recurringDays.map((day) => ({ label: capitalizeName(day), value: day })),
+          options: WEEKDAYS_FROM_SUNDAY.map((day) => ({ label: capitalizeName(day), value: day })),
           index: true,
           label: 'Weekday',
         },

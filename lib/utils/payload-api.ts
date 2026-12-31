@@ -26,7 +26,6 @@ import config from '@/src/payload.config'
 import { unstable_cache } from 'next/cache'
 import {
   getRecurringFoodState,
-  recurringDays,
   recurringOccurrences,
   scheduleYearFilter,
   type RecurringFoodState,
@@ -44,7 +43,7 @@ import type {
 } from '@/src/payload-types'
 
 export type PayloadMenu = Menu
-import type { LocationSlug } from '@/lib/types/location'
+import { WEEKDAYS_FROM_SUNDAY, type LocationSlug } from '@/lib/types/location'
 import { BreweryEvent, EventType, EventStatus } from '@/lib/types/event'
 import { logger } from '@/lib/utils/logger'
 import { CACHE_TAGS, menuTag, reviewTag } from '@/lib/utils/cache'
@@ -54,6 +53,20 @@ import { getTodayEST } from './date'
 import { getUpcomingDatesForSlot, toDateKey } from './food-dates'
 import { formatAddress } from './formatters'
 import { expandRecurringEvents, mergeScheduledEvents } from '@/src/utils/recurring-events'
+
+async function cachedRead<T>(
+  read: () => Promise<T>,
+  keys: string[],
+  tags: string[],
+  errorMessage: string,
+): Promise<T> {
+  try {
+    return await unstable_cache(read, keys, { tags, revalidate: 3600 })()
+  } catch (error) {
+    logger.error(errorMessage, error)
+    throw error
+  }
+}
 
 /**
  * On a cold page render, menus, events and both food readers share one
@@ -123,36 +136,32 @@ export type CatalogBeer = Pick<PayloadBeer, 'id' | keyof typeof BEERS_LIST_SELEC
  * Cached until 'beers' tag is invalidated
  */
 export const getAllBeersFromPayload = async (): Promise<CatalogBeer[]> => {
-  try {
-    return await unstable_cache(
-      async (): Promise<CatalogBeer[]> => {
-        const payload = await getPayload({ config })
+  return cachedRead(
+    async (): Promise<CatalogBeer[]> => {
+      const payload = await getPayload({ config })
 
-        const result = await payload.find({
-          collection: 'beers',
-          overrideAccess: false,
-          limit: 1000,
-          pagination: false,
-          where: {
-            hideFromSite: {
-              not_equals: true,
-            },
+      const result = await payload.find({
+        collection: 'beers',
+        overrideAccess: false,
+        limit: 1000,
+        pagination: false,
+        where: {
+          hideFromSite: {
+            not_equals: true,
           },
-          depth: 1,
-          select: BEERS_LIST_SELECT,
-          populate: BEERS_LIST_POPULATE,
-          joins: false,
-        })
+        },
+        depth: 1,
+        select: BEERS_LIST_SELECT,
+        populate: BEERS_LIST_POPULATE,
+        joins: false,
+      })
 
-        return result.docs as CatalogBeer[]
-      },
-      ['all-beers'],
-      { tags: [CACHE_TAGS.beers], revalidate: 3600 }, // 1 hour fallback
-    )()
-  } catch (error) {
-    logger.error('Error fetching beers from Payload', error)
-    throw error
-  }
+      return result.docs as CatalogBeer[]
+    },
+    ['all-beers'],
+    [CACHE_TAGS.beers],
+    'Error fetching beers from Payload',
+  )
 }
 
 /**
@@ -206,56 +215,52 @@ export const getBeerBySlug = cache(async (slug: string): Promise<PayloadBeer | n
  * Cached until 'menus' or 'locations' tags are invalidated
  */
 export const getMenusByLocation = async (locationSlug: string): Promise<PayloadMenu[]> => {
-  try {
-    return await unstable_cache(
-      async (): Promise<PayloadMenu[]> => {
-        const payload = await getPayload({ config })
+  return cachedRead(
+    async (): Promise<PayloadMenu[]> => {
+      const payload = await getPayload({ config })
 
-        // First get the location by slug
-        const location = await findLocationBySlug(payload, locationSlug)
+      // First get the location by slug
+      const location = await findLocationBySlug(payload, locationSlug)
 
-        if (!location) {
-          // Location not found is a valid cacheable result (not an error)
-          return []
-        }
+      if (!location) {
+        // Location not found is a valid cacheable result (not an error)
+        return []
+      }
 
-        const locationId = location.id
+      const locationId = location.id
 
-        // Then get menus for that location
-        const menusResult = await payload.find({
-          collection: 'menus',
-          overrideAccess: false,
-          where: {
-            and: [
-              {
-                location: {
-                  equals: locationId,
-                },
+      // Then get menus for that location
+      const menusResult = await payload.find({
+        collection: 'menus',
+        overrideAccess: false,
+        where: {
+          and: [
+            {
+              location: {
+                equals: locationId,
               },
-              {
-                _status: {
-                  equals: 'published',
-                },
+            },
+            {
+              _status: {
+                equals: 'published',
               },
-            ],
-          },
-          depth: 3, // Include location, beers, and beer relations (style, image)
-          populate: CATALOG_MENU_POPULATE,
-          limit: 100,
-          pagination: false,
-        })
+            },
+          ],
+        },
+        depth: 3, // Include location, beers, and beer relations (style, image)
+        populate: CATALOG_MENU_POPULATE,
+        limit: 100,
+        pagination: false,
+      })
 
-        return menusResult.docs
-      },
-      [`menus-location-${locationSlug}`],
-      // 'beers' keeps homepage featured menus fresh on beer edits now that the
-      // revalidation plugin no longer fires the broad 'menus' tag for beers.
-      { tags: [CACHE_TAGS.menus, CACHE_TAGS.locations, CACHE_TAGS.beers], revalidate: 3600 }, // 1 hour fallback
-    )()
-  } catch (error) {
-    logger.error(`Error fetching menus for location: ${locationSlug}`, error)
-    throw error
-  }
+      return menusResult.docs
+    },
+    [`menus-location-${locationSlug}`],
+    // 'beers' keeps homepage featured menus fresh on beer edits now that the
+    // revalidation plugin no longer fires the broad 'menus' tag for beers.
+    [CACHE_TAGS.menus, CACHE_TAGS.locations, CACHE_TAGS.beers],
+    `Error fetching menus for location: ${locationSlug}`,
+  )
 }
 
 type WebsiteMenuType = 'draft' | 'cans'
@@ -454,24 +459,17 @@ async function findMenuByUrl(url: string): Promise<PayloadMenu | null> {
  * initial HTML and the cached /api/menu-stream/[url] route.
  */
 export const getMenuByUrl = async (url: string): Promise<PayloadMenu | null> => {
-  try {
-    return await unstable_cache(
-      () => findMenuByUrl(url),
-      [`menu-url-${url}`],
-      // menu-${url} lets beer edits invalidate only the menus that contain the
-      // beer (see revalidateMenusForBeer in src/collections/Beers.ts) instead
-      // of nuking every menu via the broad 'menus' tag. CACHE_TAGS.kioskMenus
-      // explains 'kiosk-menus'. Edits reach this cache through those tags, so
-      // the time-based fallback can be long.
-      {
-        tags: [CACHE_TAGS.kioskMenus, menuTag(url)],
-        revalidate: 3600, // 1 hour fallback
-      },
-    )()
-  } catch (error) {
-    logger.error(`Error fetching menu by URL: ${url}`, error)
-    throw error
-  }
+  return cachedRead(
+    () => findMenuByUrl(url),
+    [`menu-url-${url}`],
+    // menu-${url} lets beer edits invalidate only the menus that contain the
+    // beer (see revalidateMenusForBeer in src/collections/Beers.ts) instead
+    // of nuking every menu via the broad 'menus' tag. CACHE_TAGS.kioskMenus
+    // explains 'kiosk-menus'. Edits reach this cache through those tags, so
+    // the time-based fallback can be long.
+    [CACHE_TAGS.kioskMenus, menuTag(url)],
+    `Error fetching menu by URL: ${url}`,
+  )
 }
 
 /**
@@ -528,34 +526,30 @@ export async function getDraftMenuForViewer(
  * in-flight calls on a cold miss (same reason as getBeerBySlug above).
  */
 export const getAllLocations = cache(async () => {
-  try {
-    return await unstable_cache(
-      async () => {
-        const payload = await getPayload({ config })
+  return cachedRead(
+    async () => {
+      const payload = await getPayload({ config })
 
-        const result = await payload.find({
-          collection: 'locations',
-          overrideAccess: false,
-          where: {
-            active: {
-              equals: true,
-            },
+      const result = await payload.find({
+        collection: 'locations',
+        overrideAccess: false,
+        where: {
+          active: {
+            equals: true,
           },
-          sort: 'name',
-          // Every active location: the default page size is 10, and callers
-          // (the TV boards, the sitemap) look locations up in this list.
-          pagination: false,
-        })
+        },
+        sort: 'name',
+        // Every active location: the default page size is 10, and callers
+        // (the TV boards, the sitemap) look locations up in this list.
+        pagination: false,
+      })
 
-        return result.docs
-      },
-      ['all-locations'],
-      { tags: [CACHE_TAGS.locations], revalidate: 3600 },
-    )()
-  } catch (error) {
-    logger.error('Error fetching locations from Payload', error)
-    throw error
-  }
+      return result.docs
+    },
+    ['all-locations'],
+    [CACHE_TAGS.locations],
+    'Error fetching locations from Payload',
+  )
 })
 
 /**
@@ -620,26 +614,22 @@ export function extractVendorInfo(
  * Cached until 'coming-soon' tag is invalidated
  */
 export const getComingSoonBeers = async () => {
-  try {
-    return await unstable_cache(
-      async () => {
-        const payload = await getPayload({ config })
+  return cachedRead(
+    async () => {
+      const payload = await getPayload({ config })
 
-        const result = await payload.findGlobal({
-          slug: 'coming-soon',
-          overrideAccess: false,
-          depth: 2, // Include beer and style relations
-        })
+      const result = await payload.findGlobal({
+        slug: 'coming-soon',
+        overrideAccess: false,
+        depth: 2, // Include beer and style relations
+      })
 
-        return result.beers || []
-      },
-      ['coming-soon-beers'],
-      { tags: [CACHE_TAGS.comingSoon], revalidate: 3600 },
-    )()
-  } catch (error) {
-    logger.error('Error fetching coming soon beers', error)
-    throw error
-  }
+      return result.beers || []
+    },
+    ['coming-soon-beers'],
+    [CACHE_TAGS.comingSoon],
+    'Error fetching coming soon beers',
+  )
 }
 
 /** Cache tag per global; anything else falls back to the site-content tag. */
@@ -655,26 +645,22 @@ const GLOBAL_TAGS: Record<string, string> = {
 export const fetchGlobal = async (slug: string, depth: number = 0) => {
   const tag = GLOBAL_TAGS[slug] ?? CACHE_TAGS.siteContent
 
-  try {
-    return await unstable_cache(
-      async () => {
-        const payload = await getPayload({ config })
-        const result = await payload.findGlobal({
-          slug: slug as 'coming-soon' | 'site-content' | 'site-seo',
-          overrideAccess: false,
-          depth,
-        })
-        return result
-      },
-      [`global-${slug}`],
-      // Hourly, not shorter: the root layout reads this, and Next caps every page
-      // at its shortest read. Saves refresh through the tag.
-      { tags: [tag], revalidate: 3600 },
-    )()
-  } catch (error) {
-    logger.error(`Error fetching global: ${slug}`, error)
-    throw error
-  }
+  return cachedRead(
+    async () => {
+      const payload = await getPayload({ config })
+      const result = await payload.findGlobal({
+        slug: slug as 'coming-soon' | 'site-content' | 'site-seo',
+        overrideAccess: false,
+        depth,
+      })
+      return result
+    },
+    [`global-${slug}`],
+    // Hourly, not shorter: the root layout reads this, and Next caps every page
+    // at its shortest read. Saves refresh through the tag.
+    [tag],
+    `Error fetching global: ${slug}`,
+  )
 }
 
 export type DayOfWeek =
@@ -710,160 +696,156 @@ export const getWeeklyHoursWithHolidays = cache(
     const nextMonday = new Date(year, month - 1, day + mondayOffset + 7)
     const weekKey = toDateKey(monday)
 
-    try {
-      return await unstable_cache(
-        async (): Promise<WeeklyHoursDay[]> => {
-          const payload = await getPayload({ config })
+    return cachedRead(
+      async (): Promise<WeeklyHoursDay[]> => {
+        const payload = await getPayload({ config })
 
-          // Get the location
-          const locationResult = await payload.find({
-            collection: 'locations',
-            overrideAccess: false,
-            where: {
-              id: {
-                equals: locationId,
+        // Get the location
+        const locationResult = await payload.find({
+          collection: 'locations',
+          overrideAccess: false,
+          where: {
+            id: {
+              equals: locationId,
+            },
+          },
+          limit: 1,
+          pagination: false,
+          depth: 0,
+          select: {
+            timezone: true,
+            monday: true,
+            tuesday: true,
+            wednesday: true,
+            thursday: true,
+            friday: true,
+            saturday: true,
+            sunday: true,
+          },
+        })
+
+        const location = locationResult.docs[0]
+        if (!location) {
+          // Location not found is a valid cacheable result
+          return []
+        }
+
+        // Holiday dates are stored at noon UTC, so bound the week with the
+        // next Monday (exclusive): a bare Sunday key would compare as Sunday
+        // midnight and drop Sunday's override.
+        const startDateStr = weekKey
+        const endDateStr = toDateKey(nextMonday)
+
+        // Get all holiday hours for this location within this week
+        const holidayResult = await payload.find({
+          collection: 'holiday-hours',
+          overrideAccess: false,
+          where: {
+            and: [
+              {
+                locations: {
+                  contains: locationId,
+                },
               },
-            },
-            limit: 1,
-            pagination: false,
-            depth: 0,
-            select: {
-              timezone: true,
-              monday: true,
-              tuesday: true,
-              wednesday: true,
-              thursday: true,
-              friday: true,
-              saturday: true,
-              sunday: true,
-            },
-          })
-
-          const location = locationResult.docs[0]
-          if (!location) {
-            // Location not found is a valid cacheable result
-            return []
-          }
-
-          // Holiday dates are stored at noon UTC, so bound the week with the
-          // next Monday (exclusive): a bare Sunday key would compare as Sunday
-          // midnight and drop Sunday's override.
-          const startDateStr = weekKey
-          const endDateStr = toDateKey(nextMonday)
-
-          // Get all holiday hours for this location within this week
-          const holidayResult = await payload.find({
-            collection: 'holiday-hours',
-            overrideAccess: false,
-            where: {
-              and: [
-                {
-                  locations: {
-                    contains: locationId,
-                  },
+              {
+                date: {
+                  greater_than_equal: startDateStr,
                 },
-                {
-                  date: {
-                    greater_than_equal: startDateStr,
-                  },
+              },
+              {
+                date: {
+                  less_than: endDateStr,
                 },
-                {
-                  date: {
-                    less_than: endDateStr,
-                  },
-                },
-              ],
-            },
-            limit: 7,
-            pagination: false,
-            depth: 0,
-          })
+              },
+            ],
+          },
+          limit: 7,
+          pagination: false,
+          depth: 0,
+        })
 
-          // Create a map of holiday overrides by date string
-          const holidayMap = new Map<string, HolidayHour>()
-          for (const holiday of holidayResult.docs) {
-            const holidayDateStr = holiday.date.split('T')[0]
-            holidayMap.set(holidayDateStr, holiday)
-          }
+        // Create a map of holiday overrides by date string
+        const holidayMap = new Map<string, HolidayHour>()
+        for (const holiday of holidayResult.docs) {
+          const holidayDateStr = holiday.date.split('T')[0]
+          holidayMap.set(holidayDateStr, holiday)
+        }
 
-          // Build the weekly hours array
-          const days: DayOfWeek[] = [
-            'monday',
-            'tuesday',
-            'wednesday',
-            'thursday',
-            'friday',
-            'saturday',
-            'sunday',
-          ]
-          const weeklyHours: WeeklyHoursDay[] = []
+        // Build the weekly hours array
+        const days: DayOfWeek[] = [
+          'monday',
+          'tuesday',
+          'wednesday',
+          'thursday',
+          'friday',
+          'saturday',
+          'sunday',
+        ]
+        const weeklyHours: WeeklyHoursDay[] = []
 
-          for (let i = 0; i < 7; i++) {
-            const date = new Date(monday)
-            date.setDate(monday.getDate() + i)
-            const dateStr = toDateKey(date)
-            const dayName = days[i]
+        for (let i = 0; i < 7; i++) {
+          const date = new Date(monday)
+          date.setDate(monday.getDate() + i)
+          const dateStr = toDateKey(date)
+          const dayName = days[i]
 
-            // Check if there's a holiday override for this day
-            const holiday = holidayMap.get(dateStr)
-            const timezone = location.timezone || 'America/New_York'
+          // Check if there's a holiday override for this day
+          const holiday = holidayMap.get(dateStr)
+          const timezone = location.timezone || 'America/New_York'
 
-            if (holiday) {
-              // Use holiday hours
-              if (holiday.type === 'closed') {
-                weeklyHours.push({
-                  day: dayName,
-                  date,
-                  open: null,
-                  close: null,
-                  closed: true,
-                  holidayName: holiday.name,
-                  note: holiday.note || undefined,
-                  timezone,
-                })
-              } else {
-                // Modified hours
-                weeklyHours.push({
-                  day: dayName,
-                  date,
-                  open: holiday.hours?.open || null,
-                  close: holiday.hours?.close || null,
-                  closed: false,
-                  holidayName: holiday.name,
-                  note: holiday.note || undefined,
-                  timezone,
-                })
-              }
-            } else {
-              // Use regular hours from location
-              const regularHours = location[dayName] as
-                { open?: string | null; close?: string | null } | undefined
-              const hasHours = regularHours?.open && regularHours?.close
-
+          if (holiday) {
+            // Use holiday hours
+            if (holiday.type === 'closed') {
               weeklyHours.push({
                 day: dayName,
                 date,
-                open: regularHours?.open || null,
-                close: regularHours?.close || null,
-                closed: !hasHours,
+                open: null,
+                close: null,
+                closed: true,
+                holidayName: holiday.name,
+                note: holiday.note || undefined,
+                timezone,
+              })
+            } else {
+              // Modified hours
+              weeklyHours.push({
+                day: dayName,
+                date,
+                open: holiday.hours?.open || null,
+                close: holiday.hours?.close || null,
+                closed: false,
+                holidayName: holiday.name,
+                note: holiday.note || undefined,
                 timezone,
               })
             }
-          }
+          } else {
+            // Use regular hours from location
+            const regularHours = location[dayName] as
+              { open?: string | null; close?: string | null } | undefined
+            const hasHours = regularHours?.open && regularHours?.close
 
-          return weeklyHours
-        },
-        [`weekly-hours-${locationId}-${weekKey}`],
-        // Hourly, not shorter: the footer on every page reads this, and Next caps a
-        // page at its shortest read. Saves refresh through the tags and the week is
-        // in the data-cache key, but a page's ISR entry can embed last week's hours
-        // for up to an hour after Sunday midnight.
-        { tags: [CACHE_TAGS.locations, CACHE_TAGS.holidayHours], revalidate: 3600 },
-      )()
-    } catch (error) {
-      logger.error(`Error fetching weekly hours with holidays for location ${locationId}`, error)
-      throw error
-    }
+            weeklyHours.push({
+              day: dayName,
+              date,
+              open: regularHours?.open || null,
+              close: regularHours?.close || null,
+              closed: !hasHours,
+              timezone,
+            })
+          }
+        }
+
+        return weeklyHours
+      },
+      [`weekly-hours-${locationId}-${weekKey}`],
+      // Hourly, not shorter: the footer on every page reads this, and Next caps a
+      // page at its shortest read. Saves refresh through the tags and the week is
+      // in the data-cache key, but a page's ISR entry can embed last week's hours
+      // for up to an hour after Sunday midnight.
+      [CACHE_TAGS.locations, CACHE_TAGS.holidayHours],
+      `Error fetching weekly hours with holidays for location ${locationId}`,
+    )
   },
 )
 
@@ -950,28 +932,24 @@ export const getUpcomingEventsFromPayload = async (
 ): Promise<PayloadEvent[]> => {
   const todayKey = getTodayEST()
 
-  try {
-    return await unstable_cache(
-      async (): Promise<PayloadEvent[]> => {
-        const payload = await getPayload({ config })
+  return cachedRead(
+    async (): Promise<PayloadEvent[]> => {
+      const payload = await getPayload({ config })
 
-        // Get location ID from slug
-        const location = await findLocationBySlug(payload, locationSlug)
+      // Get location ID from slug
+      const location = await findLocationBySlug(payload, locationSlug)
 
-        if (!location) {
-          // Location not found is a valid cacheable result
-          return []
-        }
+      if (!location) {
+        // Location not found is a valid cacheable result
+        return []
+      }
 
-        return findUpcomingPublicEvents(payload, limit, location.id)
-      },
-      [`events-${locationSlug}-${limit}-${todayKey}`],
-      { tags: [CACHE_TAGS.events, CACHE_TAGS.locations], revalidate: 3600 },
-    )()
-  } catch (error) {
-    logger.error(`Error fetching events for location: ${locationSlug}`, error)
-    throw error
-  }
+      return findUpcomingPublicEvents(payload, limit, location.id)
+    },
+    [`events-${locationSlug}-${limit}-${todayKey}`],
+    [CACHE_TAGS.events, CACHE_TAGS.locations],
+    `Error fetching events for location: ${locationSlug}`,
+  )
 }
 
 /** Get upcoming one-off and recurring public events across all locations. */
@@ -980,19 +958,15 @@ export const getAllUpcomingEventsFromPayload = async (
 ): Promise<PayloadEvent[]> => {
   const todayKey = getTodayEST()
 
-  try {
-    return await unstable_cache(
-      async () => {
-        const payload = await getPayload({ config })
-        return findUpcomingPublicEvents(payload, limit)
-      },
-      [`events-all-${limit}-${todayKey}`],
-      { tags: [CACHE_TAGS.events, CACHE_TAGS.locations], revalidate: 3600 },
-    )()
-  } catch (error) {
-    logger.error('Error fetching upcoming events', error)
-    throw error
-  }
+  return cachedRead(
+    async () => {
+      const payload = await getPayload({ config })
+      return findUpcomingPublicEvents(payload, limit)
+    },
+    [`events-all-${limit}-${todayKey}`],
+    [CACHE_TAGS.events, CACHE_TAGS.locations],
+    'Error fetching upcoming events',
+  )
 }
 
 /** Mongo ObjectId, the id format for events and recurring-events docs. */
@@ -1072,16 +1046,12 @@ export const getPublicEventById = async (id: string): Promise<PayloadEvent | nul
   if (!ONE_OFF_EVENT_ID.test(id) && !RECURRING_EVENT_ID.test(id)) return null
   const todayKey = getTodayEST()
 
-  try {
-    return await unstable_cache(
-      async () => findPublicEventById(await getPayload({ config }), id),
-      [`event-${id}-${todayKey}`],
-      { tags: [CACHE_TAGS.events, CACHE_TAGS.locations], revalidate: 3600 },
-    )()
-  } catch (error) {
-    logger.error(`Error fetching event: ${id}`, error)
-    throw error
-  }
+  return cachedRead(
+    async () => findPublicEventById(await getPayload({ config }), id),
+    [`event-${id}-${todayKey}`],
+    [CACHE_TAGS.events, CACHE_TAGS.locations],
+    `Error fetching event: ${id}`,
+  )
 }
 
 /**
@@ -1095,51 +1065,47 @@ export const getUpcomingFoodFromPayload = async (
 ): Promise<PayloadFood[]> => {
   const todayKey = getTodayEST()
 
-  try {
-    return await unstable_cache(
-      async (): Promise<PayloadFood[]> => {
-        const payload = await getPayload({ config })
+  return cachedRead(
+    async (): Promise<PayloadFood[]> => {
+      const payload = await getPayload({ config })
 
-        // Get location ID from slug
-        const location = await findLocationBySlug(payload, locationSlug)
+      // Get location ID from slug
+      const location = await findLocationBySlug(payload, locationSlug)
 
-        if (!location) {
-          // Location not found is a valid cacheable result
-          return []
-        }
+      if (!location) {
+        // Location not found is a valid cacheable result
+        return []
+      }
 
-        const locationId = location.id
+      const locationId = location.id
 
-        const todayStr = `${todayKey}T00:00:00.000Z`
+      const todayStr = `${todayKey}T00:00:00.000Z`
 
-        const result = await payload.find({
-          collection: 'food',
-          overrideAccess: false,
-          where: {
-            and: [
-              {
-                location: { equals: locationId },
-              },
-              {
-                date: { greater_than_equal: todayStr },
-              },
-            ],
-          },
-          sort: 'date',
-          limit,
-          pagination: false,
-          depth: 2,
-        })
+      const result = await payload.find({
+        collection: 'food',
+        overrideAccess: false,
+        where: {
+          and: [
+            {
+              location: { equals: locationId },
+            },
+            {
+              date: { greater_than_equal: todayStr },
+            },
+          ],
+        },
+        sort: 'date',
+        limit,
+        pagination: false,
+        depth: 2,
+      })
 
-        return result.docs
-      },
-      [`food-${locationSlug}-${limit}-${todayKey}`],
-      { tags: [CACHE_TAGS.food, CACHE_TAGS.locations], revalidate: 3600 },
-    )()
-  } catch (error) {
-    logger.error(`Error fetching food for location: ${locationSlug}`, error)
-    throw error
-  }
+      return result.docs
+    },
+    [`food-${locationSlug}-${limit}-${todayKey}`],
+    [CACHE_TAGS.food, CACHE_TAGS.locations],
+    `Error fetching food for location: ${locationSlug}`,
+  )
 }
 
 // ============ RECURRING FOOD ============
@@ -1157,20 +1123,16 @@ export const getUpcomingFoodFromPayload = async (
  * to that tag in the revalidation plugin).
  */
 const getRecurringFoodGlobal = async (year: number): Promise<RecurringFoodState> => {
-  try {
-    return await unstable_cache(
-      async (): Promise<RecurringFoodState> => {
-        const payload = await getPayload({ config })
-        // Anonymous: the global, active schedules, and exclusions are public.
-        return getRecurringFoodState(payload, { overrideAccess: false, year })
-      },
-      [`recurring-food-global-${year}`],
-      { tags: [CACHE_TAGS.food], revalidate: 3600 },
-    )()
-  } catch (error) {
-    logger.error('Error fetching recurring food schedules', error)
-    throw error
-  }
+  return cachedRead(
+    async (): Promise<RecurringFoodState> => {
+      const payload = await getPayload({ config })
+      // Anonymous: the global, active schedules, and exclusions are public.
+      return getRecurringFoodState(payload, { overrideAccess: false, year })
+    },
+    [`recurring-food-global-${year}`],
+    [CACHE_TAGS.food],
+    'Error fetching recurring food schedules',
+  )
 }
 
 export interface RecurringFoodEntry {
@@ -1195,131 +1157,124 @@ export interface RecurringFoodEntry {
  * Cached until 'food' tag is invalidated
  */
 const getUpcomingRecurringFood = async (
-  locationSlug: string,
-  limit: number = 10,
+  location: string | { id: string },
+  limit: number | null = 10,
   monthsAhead: number = 3,
 ): Promise<RecurringFoodEntry[]> => {
   const todayKey = getTodayEST()
+  const key = typeof location === 'string' ? `slug:${location}` : `id:${location.id}`
 
-  try {
-    return await unstable_cache(
-      async (): Promise<RecurringFoodEntry[]> => {
-        const payload = await getPayload({ config })
+  return cachedRead(
+    async (): Promise<RecurringFoodEntry[]> => {
+      const payload = await getPayload({ config })
 
-        // Get location ID from slug
-        const location = await findLocationBySlug(payload, locationSlug)
+      const locationId =
+        typeof location === 'string'
+          ? (await findLocationBySlug(payload, location))?.id
+          : location.id
+      if (!locationId) return []
 
-        if (!location) {
-          // Location not found is a valid cacheable result
-          return []
-        }
+      // Load schedule years from the same Pittsburgh calendar used by occurrence expansion.
+      const now = new Date(`${todayKey}T12:00:00`)
+      const lastMonth = new Date(now.getFullYear(), now.getMonth() + monthsAhead - 1, 1)
+      const years = [...new Set([now.getFullYear(), lastMonth.getFullYear()])]
+      const recurringFoodByYear = new Map(
+        (await Promise.all(years.map((year) => getRecurringFoodGlobal(year)))).map((state) => [
+          state.year,
+          state,
+        ]),
+      )
 
-        const locationId = location.id
-
-        // Load schedule years from the same Pittsburgh calendar used by occurrence expansion.
-        const now = new Date(`${todayKey}T12:00:00`)
-        const lastMonth = new Date(now.getFullYear(), now.getMonth() + monthsAhead - 1, 1)
-        const years = [...new Set([now.getFullYear(), lastMonth.getFullYear()])]
-        const recurringFoodByYear = new Map(
-          (await Promise.all(years.map((year) => getRecurringFoodGlobal(year)))).map((state) => [
-            state.year,
-            state,
-          ]),
-        )
-
-        // Collect all vendor IDs to fetch in batch
-        const vendorIds = new Set<string>()
-        for (const recurringFood of recurringFoodByYear.values()) {
-          const locationSchedule = recurringFood.schedules[locationId] || {}
-          for (const day of recurringDays) {
-            for (const week of recurringOccurrences) {
-              const vendorId = locationSchedule[day]?.[week]
-              if (vendorId) vendorIds.add(vendorId)
-            }
+      // Collect all vendor IDs to fetch in batch
+      const vendorIds = new Set<string>()
+      for (const recurringFood of recurringFoodByYear.values()) {
+        const locationSchedule = recurringFood.schedules[locationId] || {}
+        for (const day of WEEKDAYS_FROM_SUNDAY) {
+          for (const week of recurringOccurrences) {
+            const vendorId = locationSchedule[day]?.[week]
+            if (vendorId) vendorIds.add(vendorId)
           }
         }
+      }
 
-        // Fetch all vendors in one request
-        const vendorMap: Record<
-          string,
-          {
-            id: string
-            name: string
-            site?: string | null
-            logo?: string | { url?: string } | null
-          }
-        > = {}
-        if (vendorIds.size > 0) {
-          const vendorResult = await payload.find({
-            collection: 'food-vendors',
-            overrideAccess: false,
-            where: {
-              id: { in: Array.from(vendorIds) },
-            },
-            limit: vendorIds.size,
-            pagination: false,
-            depth: 1,
-            select: { name: true, site: true, logo: true },
-          })
-          for (const vendor of vendorResult.docs) {
-            vendorMap[vendor.id] = {
-              id: vendor.id,
-              name: vendor.name,
-              site: vendor.site,
-              logo: vendor.logo as string | { url?: string } | null | undefined,
-            }
+      // Fetch all vendors in one request
+      const vendorMap: Record<
+        string,
+        {
+          id: string
+          name: string
+          site?: string | null
+          logo?: string | { url?: string } | null
+        }
+      > = {}
+      if (vendorIds.size > 0) {
+        const vendorResult = await payload.find({
+          collection: 'food-vendors',
+          overrideAccess: false,
+          where: {
+            id: { in: Array.from(vendorIds) },
+          },
+          limit: vendorIds.size,
+          pagination: false,
+          depth: 1,
+          select: { name: true, site: true, logo: true },
+        })
+        for (const vendor of vendorResult.docs) {
+          vendorMap[vendor.id] = {
+            id: vendor.id,
+            name: vendor.name,
+            site: vendor.site,
+            logo: vendor.logo as string | { url?: string } | null | undefined,
           }
         }
+      }
 
-        // Generate upcoming dates for each scheduled slot
-        const entries: RecurringFoodEntry[] = []
+      // Generate upcoming dates for each scheduled slot
+      const entries: RecurringFoodEntry[] = []
 
-        for (const [dayIndex, day] of recurringDays.entries()) {
-          for (const [weekIndex, week] of recurringOccurrences.entries()) {
-            const slotHasVendor = [...recurringFoodByYear.values()].some(
-              (state) => state.schedules[locationId]?.[day]?.[week],
-            )
-            if (!slotHasVendor) continue
+      for (const [dayIndex, day] of WEEKDAYS_FROM_SUNDAY.entries()) {
+        for (const [weekIndex, week] of recurringOccurrences.entries()) {
+          const slotHasVendor = [...recurringFoodByYear.values()].some(
+            (state) => state.schedules[locationId]?.[day]?.[week],
+          )
+          if (!slotHasVendor) continue
 
-            for (const date of getUpcomingDatesForSlot(dayIndex, weekIndex + 1, monthsAhead)) {
-              const recurringFood = recurringFoodByYear.get(date.getFullYear())
-              if (!recurringFood) continue
-              const vendorId = recurringFood.schedules[locationId]?.[day]?.[week]
-              const vendor = vendorId ? vendorMap[vendorId] : undefined
-              if (!vendor) continue
-              const dateKey = toDateKey(date)
-              const locationExclusions = recurringFood.exclusions[locationId] || []
-              if (locationExclusions.includes(dateKey)) continue
+          for (const date of getUpcomingDatesForSlot(dayIndex, weekIndex + 1, monthsAhead)) {
+            const recurringFood = recurringFoodByYear.get(date.getFullYear())
+            if (!recurringFood) continue
+            const vendorId = recurringFood.schedules[locationId]?.[day]?.[week]
+            const vendor = vendorId ? vendorMap[vendorId] : undefined
+            if (!vendor) continue
+            const dateKey = toDateKey(date)
+            const locationExclusions = recurringFood.exclusions[locationId] || []
+            if (locationExclusions.includes(dateKey)) continue
 
-              entries.push({
-                id: `recurring-${locationId}-${day}-${week}-${dateKey}`,
-                vendor,
-                date: dateKey,
-                location: locationId,
-                isRecurring: true,
-                dayOfWeek: day,
-                weekOfMonth: week,
-              })
-            }
+            entries.push({
+              id: `recurring-${locationId}-${day}-${week}-${dateKey}`,
+              vendor,
+              date: dateKey,
+              location: locationId,
+              isRecurring: true,
+              dayOfWeek: day,
+              weekOfMonth: week,
+            })
           }
         }
+      }
 
-        // Sort by date and limit
-        entries.sort((a, b) => a.date.localeCompare(b.date))
-        return entries.slice(0, limit)
-      },
-      [`recurring-food-${locationSlug}-${limit}-${monthsAhead}-${todayKey}`],
-      { tags: [CACHE_TAGS.food, CACHE_TAGS.locations], revalidate: 3600 },
-    )()
-  } catch (error) {
-    logger.error(`Error fetching recurring food for location: ${locationSlug}`, error)
-    throw error
-  }
+      // Sort by date and limit
+      entries.sort((a, b) => a.date.localeCompare(b.date))
+      return limit === null ? entries : entries.slice(0, limit)
+    },
+    [`recurring-food-${key}-${limit}-${monthsAhead}-${todayKey}`],
+    [CACHE_TAGS.food, CACHE_TAGS.locations],
+    `Error fetching recurring food for location: ${key}`,
+  )
 }
 
 /**
- * Get combined food (individual + recurring) for a location
- * Merges and deduplicates by date
+ * Get combined food (individual + recurring) for a location.
+ * Suppress recurring duplicates of the same location, date, and vendor.
  */
 export const getCombinedUpcomingFood = async (
   locationSlug: string,
@@ -1330,6 +1285,40 @@ export const getCombinedUpcomingFood = async (
     getUpcomingRecurringFood(locationSlug, limit),
   ])
 
+  return mergeUpcomingFood(individual, recurring).slice(0, limit)
+}
+
+/** The food hub keeps 100 individual bookings and every recurring occurrence. */
+export async function getAllUpcomingFood(
+  locations: { id: string }[],
+): Promise<(PayloadFood | RecurringFoodEntry)[]> {
+  const todayKey = getTodayEST()
+  return cachedRead(
+    async () => {
+      const payload = await getPayload({ config })
+      const [individual, recurring] = await Promise.all([
+        payload.find({
+          collection: 'food',
+          where: { date: { greater_than_equal: `${todayKey}T00:00:00.000Z` } },
+          sort: 'date',
+          limit: 100,
+          depth: 2,
+          overrideAccess: false,
+        }),
+        Promise.all(locations.map((location) => getUpcomingRecurringFood(location, null))),
+      ])
+      return mergeUpcomingFood(individual.docs, recurring.flat())
+    },
+    [`food-page-${todayKey}`, ...locations.map((location) => location.id)],
+    [CACHE_TAGS.food, CACHE_TAGS.locations],
+    'Failed to fetch food data',
+  )
+}
+
+function mergeUpcomingFood(
+  individual: PayloadFood[],
+  recurring: RecurringFoodEntry[],
+): (PayloadFood | RecurringFoodEntry)[] {
   // Build a set of date+vendor keys from individual entries so we only suppress
   // a recurring entry when the same vendor already has an individual entry that day.
   // This allows two different vendors on the same date (e.g. GS Sando + Cookey).
@@ -1337,13 +1326,13 @@ export const getCombinedUpcomingFood = async (
     individual.map((f) => {
       const date = typeof f.date === 'string' ? f.date.split('T')[0] : ''
       const vendorId = typeof f.vendor === 'object' ? f.vendor?.id || '' : f.vendor || ''
-      return `${date}::${vendorId}`
+      return `${relationshipId(f.location)}::${date}::${vendorId}`
     }),
   )
 
   // Filter out recurring entries only when the same vendor has an individual entry on that date
   const filteredRecurring = recurring.filter(
-    (r) => !individualDateVendors.has(`${r.date}::${r.vendor.id}`),
+    (r) => !individualDateVendors.has(`${r.location}::${r.date}::${r.vendor.id}`),
   )
 
   // Combine and sort
@@ -1356,7 +1345,7 @@ export const getCombinedUpcomingFood = async (
     return dateA.localeCompare(dateB)
   })
 
-  return combined.slice(0, limit)
+  return combined
 }
 
 // ============ DISTRIBUTOR DATA ============
@@ -1389,68 +1378,64 @@ export interface DistributorGeoJSON {
  * Cached for 1 hour (distributors don't change frequently)
  */
 export const getAllDistributorsGeoJSON = async (): Promise<DistributorGeoJSON> => {
-  try {
-    return await unstable_cache(
-      async (): Promise<DistributorGeoJSON> => {
-        const payload = await getPayload({ config })
+  return cachedRead(
+    async (): Promise<DistributorGeoJSON> => {
+      const payload = await getPayload({ config })
 
-        const result = await payload.find({
-          collection: 'distributors',
-          overrideAccess: false,
-          limit: 2000,
-          pagination: false,
-          select: {
-            name: true,
-            location: true,
-            customerType: true,
-            address: true,
-            city: true,
-            state: true,
-            zip: true,
-            country: true,
+      const result = await payload.find({
+        collection: 'distributors',
+        overrideAccess: false,
+        limit: 2000,
+        pagination: false,
+        select: {
+          name: true,
+          location: true,
+          customerType: true,
+          address: true,
+          city: true,
+          state: true,
+          zip: true,
+          country: true,
+        },
+        where: {
+          active: {
+            equals: true,
           },
-          where: {
-            active: {
-              equals: true,
-            },
-          },
-          depth: 0,
+        },
+        depth: 0,
+      })
+
+      const features: DistributorGeoFeature[] = result.docs
+        .filter((dist) => {
+          // Filter out distributors without valid coordinates
+          if (!dist.location) return false
+          if (Array.isArray(dist.location) && dist.location.length === 2) return true
+          return false
         })
+        .map((dist, index) => ({
+          type: 'Feature' as const,
+          geometry: {
+            type: 'Point' as const,
+            coordinates: dist.location as [number, number],
+          },
+          properties: {
+            id: index,
+            Name: dist.name,
+            address: formatAddress(dist),
+            customerType: dist.customerType || '',
+            uniqueId: dist.id,
+          },
+        }))
 
-        const features: DistributorGeoFeature[] = result.docs
-          .filter((dist) => {
-            // Filter out distributors without valid coordinates
-            if (!dist.location) return false
-            if (Array.isArray(dist.location) && dist.location.length === 2) return true
-            return false
-          })
-          .map((dist, index) => ({
-            type: 'Feature' as const,
-            geometry: {
-              type: 'Point' as const,
-              coordinates: dist.location as [number, number],
-            },
-            properties: {
-              id: index,
-              Name: dist.name,
-              address: formatAddress(dist),
-              customerType: dist.customerType || '',
-              uniqueId: dist.id,
-            },
-          }))
-
-        return {
-          type: 'FeatureCollection',
-          features,
-        }
-      },
-      ['all-distributors-geojson'],
-      { tags: [CACHE_TAGS.distributors], revalidate: 3600 },
-    )()
-  } catch (error) {
-    logger.error('Error fetching distributors from Payload', error)
-    throw error
-  }
+      return {
+        type: 'FeatureCollection',
+        features,
+      }
+    },
+    ['all-distributors-geojson'],
+    [CACHE_TAGS.distributors],
+    'Error fetching distributors from Payload',
+  )
 }
 
 // ============ FAQ DATA ============
@@ -1460,30 +1445,26 @@ export const getAllDistributorsGeoJSON = async (): Promise<DistributorGeoJSON> =
  * Cached until 'faqs' tag is invalidated
  */
 export const getActiveFAQs = async (): Promise<Faq[]> => {
-  try {
-    return await unstable_cache(
-      async (): Promise<Faq[]> => {
-        const payload = await getPayload({ config })
+  return cachedRead(
+    async (): Promise<Faq[]> => {
+      const payload = await getPayload({ config })
 
-        const result = await payload.find({
-          collection: 'faqs',
-          overrideAccess: false,
-          where: {
-            active: {
-              equals: true,
-            },
+      const result = await payload.find({
+        collection: 'faqs',
+        overrideAccess: false,
+        where: {
+          active: {
+            equals: true,
           },
-          sort: 'order',
-          limit: 100,
-        })
+        },
+        sort: 'order',
+        limit: 100,
+      })
 
-        return result.docs
-      },
-      ['active-faqs'],
-      { tags: [CACHE_TAGS.faqs], revalidate: 3600 },
-    )()
-  } catch (error) {
-    logger.error('Error fetching FAQs from Payload', error)
-    throw error
-  }
+      return result.docs
+    },
+    ['active-faqs'],
+    [CACHE_TAGS.faqs],
+    'Error fetching FAQs from Payload',
+  )
 }

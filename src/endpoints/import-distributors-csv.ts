@@ -22,13 +22,12 @@
  */
 import type { PayloadHandler, Where } from 'payload'
 import type { Distributor } from '@/src/payload-types'
-import { getUserFromRequest } from './auth-helper'
 import { isAdmin } from '@/src/access/roles'
 import { geocodeDistributor, resolveDistributor, reverseDistributor } from './geocode'
 import { createSSEResponse } from '@/src/utils/sse-response'
 import { revalidateForCollectionAfterResponse } from '@/src/plugins/revalidation-plugin'
-import { distributorImportPatch, indexDocsByName } from '@/lib/distributors/import-patch'
-import { applyExistingDistributorPatch } from '@/lib/distributors/upsert-existing'
+import { indexDocsByName } from '@/lib/distributors/import-patch'
+import { saveDistributorImportRow } from '@/lib/distributors/save-import-row'
 import {
   parseDistributorsCsv,
   type DistributorCsvRow,
@@ -68,8 +67,7 @@ type EnrichedRow = DistributorCsvRow & {
 }
 
 export const importDistributorsCsv: PayloadHandler = async (req) => {
-  const { payload } = req
-  const user = req.user ?? (await getUserFromRequest(req, payload))
+  const { payload, user } = req
 
   if (!user || !isAdmin(user)) {
     return Response.json({ error: 'Unauthorized' }, { status: 401 })
@@ -199,75 +197,48 @@ export const importDistributorsCsv: PayloadHandler = async (req) => {
       const row = ready[i]
       progress(i, ready.length, row.name, dryRun ? 'Checking' : 'Saving')
       const matches = byGroup.get(groupKey(row))?.get(row.name) ?? []
-      if (matches.length > 1) {
-        report(
-          'error',
-          `Error: "${row.name}" matches ${matches.length} existing rows in ${row.region ?? row.country}; skipped`,
-        )
-        errors++
-        continue
-      }
-
-      // Everything but bookkeeping is a distributor field
       const { line, name, location, csvLocation, note, ...fields } = row
       const at = `${formatAddress(row)}${note}`
 
       try {
-        if (matches.length === 1) {
-          const current = matches[0]
-          let patch = distributorImportPatch(current, fields)
-          if (csvLocation && csvLocation.join() !== current.location?.join()) {
-            patch = { ...patch, location: csvLocation }
-          }
-          if (!patch) {
-            skipped++
-            continue
-          }
-          const changed = Object.keys(patch).join(', ')
-          if (dryRun) {
-            report('success', `Would update: "${name}" (${changed}) — ${at}`)
-            updated++
-            continue
-          }
-          const result = await applyExistingDistributorPatch({
-            payload,
-            user,
-            current,
-            patch,
-            name,
-            // Reuse the pin found while enriching instead of geocoding twice
-            geocode: location ? async () => location : geocodeDistributor,
-          })
-          wrote = true
-          report('success', `Updated: "${name}" (${changed}) — ${at}`)
-          if (result.warning) details.push(result.warning)
-          updated++
+        const result = await saveDistributorImportRow({
+          payload,
+          user,
+          row: { ...fields, name },
+          matches,
+          dryRun,
+          location,
+          suppliedLocation: csvLocation,
+          geocode: geocodeDistributor,
+          onWrite: () => {
+            wrote = true
+          },
+        })
+        if (result.action === 'skipped') {
+          skipped++
           continue
         }
-
-        if (dryRun) {
-          report('success', `Would import: ${name} — ${at}`)
-          imported++
-          continue
-        }
-
-        const pin = location ?? (await geocodeDistributor(row))
-        if (!pin) {
-          report('error', `Error: Could not geocode "${name}" (line ${line}); not created`)
+        if (result.action === 'error') {
+          report(
+            'error',
+            result.reason === 'ambiguous'
+              ? `Error: "${name}" matches ${result.count} existing rows in ${row.region ?? row.country}; skipped`
+              : `Error: Could not geocode "${name}" (line ${line}); not created`,
+          )
           errors++
           continue
         }
-
-        await payload.create({
-          collection: 'distributors',
-          data: { ...fields, name, location: pin, active: fields.active ?? true },
-          overrideAccess: false,
-          user,
-          context: { skipRevalidate: true },
-        })
-        wrote = true
-        report('success', `Imported: ${name} — ${at}`)
-        imported++
+        if (result.action === 'updated') {
+          report(
+            'success',
+            `${dryRun ? 'Would update' : 'Updated'}: "${name}" (${result.changed}) — ${at}`,
+          )
+          updated++
+        } else {
+          report('success', `${dryRun ? 'Would import' : 'Imported'}: ${name} — ${at}`)
+          imported++
+        }
+        if (result.warning) details.push(result.warning)
       } catch (error: unknown) {
         const message = error instanceof Error ? error.message : 'Unknown error'
         report('error', `Error: Failed to import "${name}" - ${message}`)
