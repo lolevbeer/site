@@ -21,74 +21,35 @@ interface MenuBeer {
   fourPack?: number | null
 }
 
-export interface MenuItemJsonLd {
-  '@type': 'MenuItem'
-  name: string
-  description?: string
-  offers?: {
-    '@type': 'Offer'
-    price: string
-    priceCurrency: string
-  }
-  nutrition?: {
-    '@type': 'NutritionInformation'
-    alcoholContent?: string
-  }
-  suitableForDiet?: string[]
-}
-
-export interface MenuSectionJsonLd {
-  '@type': 'MenuSection'
-  name: string
-  description?: string
-  hasMenuItem: MenuItemJsonLd[]
-}
-
-export interface MenuJsonLd {
-  '@context': 'https://schema.org'
-  '@type': 'Menu'
-  name: string
-  description?: string
-  url?: string
-  hasMenuSection?: MenuSectionJsonLd[]
-  hasMenuItem?: MenuItemJsonLd[]
-  inLanguage?: string
-  mainEntityOfPage?: string
-}
-
 /**
  * Convert a beer to a MenuItem
  */
-function beerToMenuItem(beer: MenuBeer): MenuItemJsonLd {
+function beerToMenuItem(beer: MenuBeer) {
   const styleName = relationshipName(beer.style) ?? 'Beer'
 
-  const menuItem: MenuItemJsonLd = {
+  const draftPrice = getShownDraftPrice(beer)
+  return {
     '@type': 'MenuItem',
     name: beer.name,
     description: beer.description || `${styleName} - ${beer.abv}% ABV`,
+    ...(draftPrice && {
+      offers: {
+        '@type': 'Offer',
+        price: draftPrice.toString(),
+        priceCurrency: 'USD',
+      },
+    }),
+    ...(beer.abv && {
+      nutrition: {
+        '@type': 'NutritionInformation',
+        alcoholContent: `${beer.abv}% ABV`,
+      },
+    }),
   }
-
-  const draftPrice = getShownDraftPrice(beer)
-  if (draftPrice) {
-    menuItem.offers = {
-      '@type': 'Offer',
-      price: draftPrice.toString(),
-      priceCurrency: 'USD',
-    }
-  }
-
-  if (beer.abv) {
-    menuItem.nutrition = {
-      '@type': 'NutritionInformation',
-      alcoholContent: `${beer.abv}% ABV`,
-    }
-  }
-
-  return menuItem
 }
 
 /** MenuItem with the four-pack price in place of the draft pour. */
-function beerToCanMenuItem(beer: MenuBeer): MenuItemJsonLd {
+function beerToCanMenuItem(beer: MenuBeer) {
   const menuItem = beerToMenuItem(beer)
   if (beer.fourPack) {
     menuItem.offers = {
@@ -100,7 +61,7 @@ function beerToCanMenuItem(beer: MenuBeer): MenuItemJsonLd {
   return menuItem
 }
 
-function buildOnTapSection(beers: MenuBeer[]): MenuSectionJsonLd {
+function buildOnTapSection(beers: MenuBeer[]) {
   return {
     '@type': 'MenuSection',
     name: 'On Tap',
@@ -109,7 +70,7 @@ function buildOnTapSection(beers: MenuBeer[]): MenuSectionJsonLd {
   }
 }
 
-function buildCansToGoSection(beers: MenuBeer[]): MenuSectionJsonLd {
+function buildCansToGoSection(beers: MenuBeer[]) {
   return {
     '@type': 'MenuSection',
     name: 'Cans To-Go',
@@ -126,10 +87,10 @@ export function generateLocationMenuSchema(args: {
   locationSlug: string
   draftBeers: MenuBeer[]
   canBeers: MenuBeer[]
-}): MenuJsonLd {
+}) {
   const { locationName, locationSlug, draftBeers, canBeers } = args
   const pageUrl = `${LOLEV_BASE_URL}/${locationSlug}`
-  const sections: MenuSectionJsonLd[] = []
+  const sections: ReturnType<typeof buildOnTapSection>[] = []
   if (draftBeers.length > 0) sections.push(buildOnTapSection(draftBeers))
   if (canBeers.length > 0) sections.push(buildCansToGoSection(canBeers))
 

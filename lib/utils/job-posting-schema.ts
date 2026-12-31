@@ -4,28 +4,9 @@
  */
 
 import type { PublicJob } from '@/lib/jobs/payload'
-import { postalAddressFromLocation, type PostalAddressJsonLd } from './json-ld'
+import { postalAddressFromLocation } from './json-ld'
 import { escapeHtml } from './escape-html'
-import { LOLEV_BASE_URL, LOLEV_OG_IMAGE_URL } from './schema-shared'
-
-export interface JobPostingJsonLd {
-  '@context': 'https://schema.org'
-  '@type': 'JobPosting'
-  title: string
-  description: string
-  datePosted: string
-  validThrough?: string
-  employmentType: string
-  url: string
-  directApply: true
-  hiringOrganization: {
-    '@type': 'Organization'
-    name: string
-    sameAs: string
-    logo: string
-  }
-  jobLocation: { '@type': 'Place'; address: PostalAddressJsonLd }
-}
+import { LOLEV_BASE_URL, organizationSchema } from './schema-shared'
 
 /** Schema.org enum for our select values; Google has no "seasonal", so it is TEMPORARY. */
 const EMPLOYMENT_TYPES: Record<string, string> = {
@@ -50,7 +31,7 @@ function paragraphsToHtml(text: string): string {
  * an editor unticks Active, but the expired posting must not keep being advertised).
  */
 // ponytail: no baseSalary; the CMS has no pay fields. Google recommends it, so add pay fields to Jobs when wanted.
-export function generateJobPostingSchema(job: PublicJob): JobPostingJsonLd | null {
+export function generateJobPostingSchema(job: PublicJob) {
   const address = job.locationAddress
   if (!address?.street || !address.city) return null
   if (job.closesOn && job.closesOn.slice(0, 10) < new Date().toISOString().slice(0, 10)) return null
@@ -65,12 +46,7 @@ export function generateJobPostingSchema(job: PublicJob): JobPostingJsonLd | nul
     employmentType: EMPLOYMENT_TYPES[job.employmentType] ?? 'OTHER',
     url: `${LOLEV_BASE_URL}/jobs/${job.slug}`,
     directApply: true,
-    hiringOrganization: {
-      '@type': 'Organization',
-      name: 'Lolev Beer',
-      sameAs: LOLEV_BASE_URL,
-      logo: LOLEV_OG_IMAGE_URL,
-    },
+    hiringOrganization: organizationSchema,
     jobLocation: {
       '@type': 'Place',
       address: postalAddressFromLocation({ address }),

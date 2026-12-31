@@ -8,76 +8,10 @@
 import type { Beer as PayloadBeer } from '@/src/payload-types'
 import { Beer } from '@/lib/types/beer'
 import { getBeerImageUrl } from '@/lib/utils/media-utils'
-import { LOLEV_BASE_URL, LOLEV_OG_IMAGE_URL } from '@/lib/utils/schema-shared'
+import { LOLEV_BASE_URL, LOLEV_OG_IMAGE_URL, organizationSchema } from '@/lib/utils/schema-shared'
 import { relationshipName } from '@/lib/utils/relationship-name'
 import { getShownDraftPrice } from '@/lib/utils/packaging-utils'
 import { fallbackBeerDescription } from '@/lib/seo/beer-description'
-
-/**
- * Schema.org Product type
- */
-export interface ReviewJsonLd {
-  '@type': 'Review'
-  author: {
-    '@type': 'Person'
-    name: string
-  }
-  reviewRating: {
-    '@type': 'Rating'
-    ratingValue: string
-    bestRating: string
-    worstRating: string
-  }
-  reviewBody: string
-  datePublished?: string
-  url?: string
-}
-
-export interface ProductJsonLd {
-  '@context': 'https://schema.org'
-  '@type': 'Product'
-  name: string
-  description?: string
-  image?: string | string[]
-  brand: BrandJsonLd
-  category?: string
-  offers?: OfferJsonLd | OfferJsonLd[]
-  review?: ReviewJsonLd[]
-  additionalProperty?: PropertyValueJsonLd[]
-  sku?: string
-  gtin?: string
-}
-
-export interface BrandJsonLd {
-  '@type': 'Brand'
-  name: string
-  logo?: string
-  url?: string
-}
-
-export interface OfferJsonLd {
-  '@type': 'Offer'
-  name?: string
-  price?: string
-  priceCurrency?: string
-  availability: string
-  url?: string
-  seller?: OrganizationJsonLd
-  priceValidUntil?: string
-  itemCondition?: string
-}
-
-export interface OrganizationJsonLd {
-  '@type': 'Organization'
-  name: string
-  url?: string
-}
-
-export interface PropertyValueJsonLd {
-  '@type': 'PropertyValue'
-  name: string
-  value: string | number
-}
 
 /**
  * Input type for product schema generation.
@@ -121,9 +55,7 @@ function productUrlSlug(beer: ProductSchemaInput) {
 /**
  * Generate offers array for a beer
  */
-function generateOffers(beer: ProductSchemaInput, inStock?: boolean): OfferJsonLd[] {
-  const offers: OfferJsonLd[] = []
-
+function generateOffers(beer: ProductSchemaInput, inStock?: boolean) {
   // Rolling 90-day validity so Google doesn't warn about missing priceValidUntil.
   const validUntil = new Date()
   validUntil.setDate(validUntil.getDate() + 90)
@@ -137,7 +69,7 @@ function generateOffers(beer: ProductSchemaInput, inStock?: boolean): OfferJsonL
     ('fourPack' in beer ? beer.fourPack : undefined) ||
     ('pricing' in beer ? beer.pricing?.fourPack : undefined)
 
-  const buildOffer = (price: number, name: string): OfferJsonLd => ({
+  const buildOffer = (price: number, name: string) => ({
     '@type': 'Offer',
     name,
     price: price.toString(),
@@ -146,12 +78,10 @@ function generateOffers(beer: ProductSchemaInput, inStock?: boolean): OfferJsonL
     itemCondition: 'https://schema.org/NewCondition',
     priceValidUntil,
     url: `${LOLEV_BASE_URL}/beer/${beerSlug}`,
-    seller: {
-      '@type': 'Organization',
-      name: 'Lolev Beer',
-      url: LOLEV_BASE_URL,
-    },
+    seller: organizationSchema,
   })
+
+  const offers: ReturnType<typeof buildOffer>[] = []
 
   // A Half Pour Only beer offers its half pour, never the full price the site hides.
   const shownDraftPrice = getShownDraftPrice({ draftPrice, halfPour, halfPourOnly })
@@ -169,40 +99,29 @@ function generateOffers(beer: ProductSchemaInput, inStock?: boolean): OfferJsonL
 /**
  * Generate additional properties for beer characteristics
  */
-function generateAdditionalProperties(beer: ProductSchemaInput): PropertyValueJsonLd[] {
-  const properties: PropertyValueJsonLd[] = []
+function generateAdditionalProperties(beer: ProductSchemaInput) {
+  const property = (name: string, value: string | number) => ({
+    '@type': 'PropertyValue',
+    name,
+    value,
+  })
+  const properties: ReturnType<typeof property>[] = []
 
   if (beer.abv) {
-    properties.push({
-      '@type': 'PropertyValue',
-      name: 'Alcohol By Volume',
-      value: `${beer.abv}%`,
-    })
+    properties.push(property('Alcohol By Volume', `${beer.abv}%`))
   }
 
   const styleName = getBeerStyleName(beer)
   if (styleName && styleName !== 'Beer') {
-    properties.push({
-      '@type': 'PropertyValue',
-      name: 'Beer Style',
-      value: styleName,
-    })
+    properties.push(property('Beer Style', styleName))
   }
 
   if (beer.recipe) {
-    properties.push({
-      '@type': 'PropertyValue',
-      name: 'Recipe Number',
-      value: beer.recipe,
-    })
+    properties.push(property('Recipe Number', beer.recipe))
   }
 
   if (beer.hops) {
-    properties.push({
-      '@type': 'PropertyValue',
-      name: 'Hops',
-      value: beer.hops,
-    })
+    properties.push(property('Hops', beer.hops))
   }
 
   return properties
@@ -214,11 +133,11 @@ function generateAdditionalProperties(beer: ProductSchemaInput): PropertyValueJs
 export function generateProductSchema(
   beer: ProductSchemaInput,
   options: ProductSchemaOptions = {},
-): ProductJsonLd {
+) {
   const styleName = getBeerStyleName(beer)
   const beerSlug = productUrlSlug(beer)
 
-  const product: ProductJsonLd = {
+  const product = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: beer.name,
@@ -243,41 +162,18 @@ export function generateProductSchema(
     typeof beerSlug === 'string' ? beerSlug : undefined,
     'detail',
   )
-  if (imageUrl) {
-    product.image = imageUrl.startsWith('/') ? `${LOLEV_BASE_URL}${imageUrl}` : imageUrl
-  }
-
   const offers = generateOffers(beer, options.inStock)
-  if (offers.length > 0) {
-    product.offers = offers
-  }
 
   // No aggregateRating: the Untappd scores are third-party ratings, which
   // Google's review-snippet policy disallows republishing as our own markup.
   // The rating stays visible on the page (Untappd button).
-  return product
-}
-
-/**
- * ItemList schema for beer collection page
- * @see https://schema.org/ItemList
- * @see https://developers.google.com/search/docs/appearance/structured-data/carousel
- */
-export interface ItemListJsonLd {
-  '@context': 'https://schema.org'
-  '@type': 'ItemList'
-  name: string
-  description: string
-  numberOfItems: number
-  itemListElement: ItemListElementJsonLd[]
-}
-
-export interface ItemListElementJsonLd {
-  '@type': 'ListItem'
-  position: number
-  name?: string
-  url?: string
-  item?: ProductJsonLd
+  return {
+    ...product,
+    ...(imageUrl && {
+      image: imageUrl.startsWith('/') ? `${LOLEV_BASE_URL}${imageUrl}` : imageUrl,
+    }),
+    ...(offers.length > 0 && { offers }),
+  }
 }
 
 /**
@@ -285,7 +181,7 @@ export interface ItemListElementJsonLd {
  * Elements are URLs (not nested Product graphs) so the catalog HTML stays small
  * and availability claims live only on each beer page.
  */
-export function generateBeerListSchema(beers: ProductSchemaInput[]): ItemListJsonLd {
+export function generateBeerListSchema(beers: ProductSchemaInput[]) {
   return {
     '@context': 'https://schema.org',
     '@type': 'ItemList',

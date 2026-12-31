@@ -87,7 +87,7 @@ describe('generateProductSchema offers and reviews', () => {
       ],
     }))
     expect(schema).not.toHaveProperty('aggregateRating')
-    expect(schema.review).toBeUndefined()
+    expect(schema).not.toHaveProperty('review')
   })
 })
 

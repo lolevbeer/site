@@ -3,6 +3,8 @@
  * the JSON-LD generators.
  */
 
+import { ORG_DESCRIPTION } from './seo'
+
 /** Canonical public origin used to build absolute URLs in JSON-LD output. */
 export const LOLEV_BASE_URL = 'https://lolev.beer'
 
@@ -37,6 +39,32 @@ export const CRAWLABLE_SAME_AS = [
   INSTAGRAM_PROFILE_URL,
   X_PROFILE_URL,
 ]
+
+/** Shared identity for the organization node and all references to it. */
+export const ORGANIZATION_ID = `${LOLEV_BASE_URL}/#org`
+export const WEBSITE_ID = `${LOLEV_BASE_URL}/#website`
+
+/** Rich organization metadata shared by page and root-layout graphs. */
+export const organizationSchema = {
+  '@type': 'Organization',
+  '@id': ORGANIZATION_ID,
+  name: 'Lolev Beer',
+  alternateName: 'Lolev Beer - A Brewery in Pittsburgh',
+  url: LOLEV_BASE_URL,
+  logo: LOLEV_OG_IMAGE_URL,
+  description: ORG_DESCRIPTION,
+  foundingDate: '2022-12',
+  email: 'info@lolev.beer',
+  sameAs: [
+    ...CRAWLABLE_SAME_AS,
+    'https://www.threads.net/@lolevbeer',
+    'https://www.tiktok.com/@lolevbeer',
+  ],
+}
+
+export function breweryId(slug: string): string {
+  return `${LOLEV_BASE_URL}/#${slug}`
+}
 
 /**
  * Payload `point` fields arrive as `[lng, lat]` or GeoJSON `{ type, coordinates }`.

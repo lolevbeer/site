@@ -8,8 +8,10 @@ import {
   generateLocalBusinessSchema,
   generateLocalBusinessSchemas,
   generateOrganizationSchema,
+  generateWebSiteSchema,
 } from '@/lib/utils/local-business-schema'
 import { serializeJsonLd } from '@/lib/utils/json-ld'
+import { generateWebPageSchema } from '@/lib/utils/breadcrumb-schema'
 import type { PayloadLocation } from '@/lib/types/location'
 
 /** 4pm–10pm America/New_York on 2000-01-01 (EST, UTC−5) stored the way Payload time fields arrive. */
@@ -175,6 +177,8 @@ describe('generateCrawlableSiteGraph', () => {
         'https://www.facebook.com/lolevbeer/',
         'https://www.instagram.com/lolevbeer',
         'https://x.com/lolevbeer',
+        'https://www.threads.net/@lolevbeer',
+        'https://www.tiktok.com/@lolevbeer',
       ],
     })
   })
@@ -221,6 +225,14 @@ describe('generateOrganizationSchema', () => {
     expect(schema.telephone).toBe('(412) 336-8965')
     expect(schema.sameAs).toContain('https://x.com/lolevbeer')
     expect(schema.sameAs).not.toContain('https://twitter.com/lolevbeer')
-    expect(schema.location).toEqual([{ '@id': 'https://lolev.beer#lawrenceville' }])
+    expect(schema.location).toEqual([{ '@id': 'https://lolev.beer/#lawrenceville' }])
+    const graph = generateCrawlableSiteGraph([lawrenceville])
+    const website = generateWebSiteSchema()
+    const webpage = generateWebPageSchema({ name: 'About', path: '/about' })
+    expect(schema['@id']).toBe(graph['@graph'][0]['@id'])
+    expect(schema.location?.[0]['@id']).toBe(graph['@graph'][1]['@id'])
+    expect(website.publisher['@id']).toBe(schema['@id'])
+    expect(webpage.about['@id']).toBe(schema['@id'])
+    expect(webpage.isPartOf['@id']).toBe(website['@id'])
   })
 })

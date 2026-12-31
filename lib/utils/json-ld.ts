@@ -15,104 +15,14 @@ import { safeHttpUrl } from './url-utils'
 import {
   LOLEV_BASE_URL,
   LOLEV_OG_IMAGE_URL,
-  SOCIAL_PROFILE_URLS,
+  organizationSchema,
   normalizeLngLat,
 } from './schema-shared'
-
-/**
- * Schema.org Event type
- * @see https://schema.org/Event
- */
-export interface EventJsonLd {
-  '@context': 'https://schema.org'
-  '@type': 'Event'
-  name: string
-  description?: string
-  startDate: string
-  endDate?: string
-  eventStatus: string
-  eventAttendanceMode: string
-  location: PlaceJsonLd
-  organizer: OrganizationJsonLd
-  offers?: OfferJsonLd
-  image?: string | string[]
-  performer?: PersonOrOrganizationJsonLd
-  url?: string
-}
-
-/**
- * Schema.org Place type
- * @see https://schema.org/Place
- */
-export interface PlaceJsonLd {
-  '@type': 'Place'
-  name: string
-  address: PostalAddressJsonLd
-  geo?: GeoCoordinatesJsonLd
-  telephone?: string
-}
-
-/**
- * Schema.org PostalAddress type
- * @see https://schema.org/PostalAddress
- */
-export interface PostalAddressJsonLd {
-  '@type': 'PostalAddress'
-  streetAddress: string
-  addressLocality: string
-  addressRegion: string
-  postalCode: string
-  addressCountry: string
-}
-
-/**
- * Schema.org GeoCoordinates type
- * @see https://schema.org/GeoCoordinates
- */
-export interface GeoCoordinatesJsonLd {
-  '@type': 'GeoCoordinates'
-  latitude: number
-  longitude: number
-}
-
-/**
- * Schema.org Organization type
- * @see https://schema.org/Organization
- */
-export interface OrganizationJsonLd {
-  '@type': 'Organization'
-  name: string
-  url?: string
-  logo?: string
-  sameAs?: string[]
-}
-
-/**
- * Schema.org Person or Organization type
- */
-export interface PersonOrOrganizationJsonLd {
-  '@type': 'Person' | 'Organization'
-  name: string
-  url?: string
-}
-
-/**
- * Schema.org Offer type
- * @see https://schema.org/Offer
- */
-export interface OfferJsonLd {
-  '@type': 'Offer'
-  url?: string
-  price?: string
-  priceCurrency?: string
-  availability?: string
-  validFrom?: string
-}
 
 /** NAP address shared by Event Place, LocalBusiness, and Organization. */
 export function postalAddressFromLocation(
   location: Pick<PayloadLocation, 'address'>,
-): PostalAddressJsonLd {
+) {
   return {
     '@type': 'PostalAddress',
     streetAddress: location.address?.street || '',
@@ -123,7 +33,7 @@ export function postalAddressFromLocation(
   }
 }
 
-export function geoFromCoordinates(coordinates: unknown): GeoCoordinatesJsonLd | undefined {
+export function geoFromCoordinates(coordinates: unknown) {
   const lngLat = normalizeLngLat(coordinates)
   if (!lngLat) return undefined
   const [lng, lat] = lngLat
@@ -145,24 +55,18 @@ function locationSlugFromRelation(location: unknown): LocationSlug | undefined {
 /**
  * Get location Place data for JSON-LD from PayloadLocation
  */
-function getLocationPlaceFromPayload(location: PayloadLocation): PlaceJsonLd {
-  const place: PlaceJsonLd = {
+function getLocationPlaceFromPayload(location: PayloadLocation) {
+  const geo = geoFromCoordinates(location.coordinates)
+  return {
     '@type': 'Place',
     name: `Lolev Beer - ${location.name}`,
     address: postalAddressFromLocation(location),
+    ...(geo && { geo }),
+    ...(location.basicInfo?.phone && { telephone: location.basicInfo.phone }),
   }
-
-  const geo = geoFromCoordinates(location.coordinates)
-  if (geo) place.geo = geo
-
-  if (location.basicInfo?.phone) {
-    place.telephone = location.basicInfo.phone
-  }
-
-  return place
 }
 
-function getDefaultPlace(): PlaceJsonLd {
+function getDefaultPlace() {
   return {
     '@type': 'Place',
     name: 'Lolev Beer',
@@ -170,18 +74,8 @@ function getDefaultPlace(): PlaceJsonLd {
   }
 }
 
-function getOrganizer(): OrganizationJsonLd {
-  return {
-    '@type': 'Organization',
-    name: 'Lolev Beer',
-    url: LOLEV_BASE_URL,
-    logo: LOLEV_OG_IMAGE_URL,
-    sameAs: SOCIAL_PROFILE_URLS,
-  }
-}
-
 /** Free-entry offer; `url` is the event's own ticket or info site, if any. */
-function complimentaryOffer(url?: string): OfferJsonLd {
+function complimentaryOffer(url?: string) {
   return {
     '@type': 'Offer',
     price: '0',
@@ -208,7 +102,7 @@ function resolveEventImage(...candidates: Array<string | null | undefined>): str
   return LOLEV_OG_IMAGE_URL
 }
 
-function organizationPerformer(name: string, url?: string): PersonOrOrganizationJsonLd {
+function organizationPerformer(name: string, url?: string) {
   return url ? { '@type': 'Organization', name, url } : { '@type': 'Organization', name }
 }
 
@@ -314,7 +208,7 @@ function createBaseEventJsonLd(
   locationLookup: LocationLookup,
   startDate = new Date().toISOString(),
   eventId?: string | number,
-): EventJsonLd {
+) {
   const location = locationSlug ? locationLookup.get(locationSlug) : undefined
   const place = location ? getLocationPlaceFromPayload(location) : getDefaultPlace()
 
@@ -326,7 +220,7 @@ function createBaseEventJsonLd(
     eventStatus: 'https://schema.org/EventScheduled',
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     location: place,
-    organizer: getOrganizer(),
+    organizer: organizationSchema,
     url: eventPageUrl(eventId),
     image: LOLEV_OG_IMAGE_URL,
   }
@@ -340,17 +234,12 @@ function createBaseEventJsonLd(
 export function generateEventJsonLd(
   event: BreweryEvent | PayloadCmsEvent,
   locationLookup: LocationLookup = new Map(),
-): EventJsonLd {
+) {
   // Check if it's a Payload event (has organizer field instead of title)
   const isPayloadEvent = 'organizer' in event && !('title' in event)
 
   if (isPayloadEvent) {
     const payloadEvent = event as PayloadCmsEvent
-    if (!payloadEvent.organizer || !payloadEvent.date) {
-      console.warn('Invalid Payload event data for JSON-LD generation', event)
-      return createBaseEventJsonLd('Event at Lolev Beer', undefined, locationLookup)
-    }
-
     const locationSlug = locationSlugFromRelation(payloadEvent.location)
     const { startDate, endDate } = toISO8601(
       payloadEvent.date,
@@ -366,23 +255,19 @@ export function generateEventJsonLd(
       payloadEvent.id,
     )
 
-    if (endDate) jsonLd.endDate = endDate
     // The CMS description is internal (staff-only read): describe by the
     // public summary, else the title.
-    jsonLd.description = payloadEvent.summary?.trim() || payloadEvent.organizer.trim()
-    jsonLd.image = resolveEventImage(getMediaUrl(payloadEvent.image))
-    jsonLd.offers = complimentaryOffer(safeHttpUrl(payloadEvent.site))
-
-    return jsonLd
+    return {
+      ...jsonLd,
+      ...(endDate && { endDate }),
+      description: payloadEvent.summary?.trim() || payloadEvent.organizer.trim(),
+      image: resolveEventImage(getMediaUrl(payloadEvent.image)),
+      offers: complimentaryOffer(safeHttpUrl(payloadEvent.site)),
+    }
   }
 
   // BreweryEvent handling
   const breweryEvent = event as BreweryEvent
-  if (!breweryEvent || !breweryEvent.title || !breweryEvent.date) {
-    console.warn('Invalid event data for JSON-LD generation', event)
-    return createBaseEventJsonLd('Event at Lolev Beer', undefined, locationLookup)
-  }
-
   const { startDate, endDate } = toISO8601(
     breweryEvent.date,
     breweryEvent.time,
@@ -396,41 +281,41 @@ export function generateEventJsonLd(
     breweryEvent.id,
   )
 
-  jsonLd.description = breweryEvent.summary?.trim() || breweryEvent.title.trim()
-  jsonLd.eventStatus = getEventStatus(breweryEvent.status)
-  if (endDate) jsonLd.endDate = endDate
-  jsonLd.image = resolveEventImage(breweryEvent.image)
   const site = safeHttpUrl(breweryEvent.site)
+  const priceMatch = breweryEvent.price?.match(/\$?(\d+(?:\.\d{2})?)/)
+  const offers = breweryEvent.price
+    ? {
+        '@type': 'Offer',
+        price: priceMatch ? priceMatch[1] : '0',
+        priceCurrency: 'USD',
+        availability:
+          breweryEvent.status === EventStatus.SOLD_OUT
+            ? 'https://schema.org/SoldOut'
+            : 'https://schema.org/InStock',
+        validFrom: new Date().toISOString(),
+        ...(site && { url: site }),
+      }
+    : complimentaryOffer(site)
 
-  if (breweryEvent.price) {
-    const priceMatch = breweryEvent.price.match(/\$?(\d+(?:\.\d{2})?)/)
-    jsonLd.offers = {
-      '@type': 'Offer',
-      price: priceMatch ? priceMatch[1] : '0',
-      priceCurrency: 'USD',
-      availability:
-        breweryEvent.status === EventStatus.SOLD_OUT
-          ? 'https://schema.org/SoldOut'
-          : 'https://schema.org/InStock',
-      validFrom: new Date().toISOString(),
-      ...(site && { url: site }),
-    }
-  } else {
-    jsonLd.offers = complimentaryOffer(site)
+  return {
+    ...jsonLd,
+    description: breweryEvent.summary?.trim() || breweryEvent.title.trim(),
+    eventStatus: getEventStatus(breweryEvent.status),
+    ...(endDate && { endDate }),
+    image: resolveEventImage(breweryEvent.image),
+    offers,
+    ...(breweryEvent.vendor &&
+      breweryEvent.vendor !== breweryEvent.title && {
+        performer: organizationPerformer(breweryEvent.vendor, breweryEvent.site),
+      }),
   }
-
-  if (breweryEvent.vendor && breweryEvent.vendor !== breweryEvent.title) {
-    jsonLd.performer = organizationPerformer(breweryEvent.vendor, breweryEvent.site)
-  }
-
-  return jsonLd
 }
 
 /**
  * Payload Food format (from Food collection or RecurringFood expansion)
  */
 interface PayloadFoodData {
-  vendor?: { id?: string; name?: string; site?: string | null } | string
+  vendor?: { id?: string; name?: string; site?: string | null; logo?: unknown } | string
   vendorName?: string | null
   date: string
   location?: { slug?: string | null; id?: string } | string
@@ -446,7 +331,7 @@ interface PayloadFoodData {
 export function generateFoodEventJsonLd(
   schedule: FoodVendorSchedule | PayloadFoodData,
   locationLookup: LocationLookup = new Map(),
-): EventJsonLd {
+) {
   // Check if it's Payload food data (has vendor as object or vendorName)
   const isPayloadFood =
     typeof (schedule as PayloadFoodData).vendor === 'object' ||
@@ -480,17 +365,18 @@ export function generateFoodEventJsonLd(
       startDate,
     )
 
-    jsonLd.description = `${vendorName} serving food at Lolev Beer`
-    jsonLd.url = vendorSite || `${LOLEV_BASE_URL}/food`
-    jsonLd.image = resolveEventImage(
-      typeof payloadFood.vendor === 'object'
-        ? getMediaUrl((payloadFood.vendor as { logo?: unknown }).logo, 'thumbnail')
-        : undefined,
-    )
-    jsonLd.offers = { '@type': 'Offer', availability: 'https://schema.org/InStock' }
-    jsonLd.performer = organizationPerformer(vendorName, vendorSite)
-
-    return jsonLd
+    return {
+      ...jsonLd,
+      description: `${vendorName} serving food at Lolev Beer`,
+      url: vendorSite || `${LOLEV_BASE_URL}/food`,
+      image: resolveEventImage(
+        typeof payloadFood.vendor === 'object'
+          ? getMediaUrl(payloadFood.vendor.logo, 'thumbnail')
+          : undefined,
+      ),
+      offers: { '@type': 'Offer', availability: 'https://schema.org/InStock' },
+      performer: organizationPerformer(vendorName, vendorSite),
+    }
   }
 
   // FoodVendorSchedule handling (legacy format)
@@ -514,16 +400,17 @@ export function generateFoodEventJsonLd(
     startDate,
   )
 
-  jsonLd.description =
-    foodSchedule.notes ||
-    `${foodSchedule.vendor} will be serving food at Lolev Beer ${locationName}`
-  if (endDate) jsonLd.endDate = endDate
-  jsonLd.image = resolveEventImage()
-  jsonLd.offers = { '@type': 'Offer', availability: 'https://schema.org/InStock' }
-  jsonLd.performer = organizationPerformer(foodSchedule.vendor, foodSchedule.site)
-  jsonLd.url = foodSchedule.site || `${LOLEV_BASE_URL}/food`
-
-  return jsonLd
+  return {
+    ...jsonLd,
+    description:
+      foodSchedule.notes ||
+      `${foodSchedule.vendor} will be serving food at Lolev Beer ${locationName}`,
+    ...(endDate && { endDate }),
+    image: resolveEventImage(),
+    offers: { '@type': 'Offer', availability: 'https://schema.org/InStock' },
+    performer: organizationPerformer(foodSchedule.vendor, foodSchedule.site),
+    url: foodSchedule.site || `${LOLEV_BASE_URL}/food`,
+  }
 }
 
 /**
@@ -535,18 +422,9 @@ export function generateFoodEventJsonLd(
 export function generateEventListJsonLd(
   events: BreweryEvent[],
   locationLookup: LocationLookup = new Map(),
-): object {
+) {
   // Filter out invalid events
   const validEvents = events.filter((event) => event && event.title && event.date && event.location)
-
-  if (validEvents.length === 0) {
-    console.warn('No valid events for JSON-LD ItemList generation')
-    return {
-      '@context': 'https://schema.org',
-      '@type': 'ItemList',
-      itemListElement: [],
-    }
-  }
 
   return {
     '@context': 'https://schema.org',
