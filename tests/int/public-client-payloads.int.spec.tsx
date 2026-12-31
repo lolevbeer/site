@@ -125,7 +125,7 @@ function beer(slug: string, index: number): Beer {
     collab: index === 1,
     collabBrewery: index === 1 ? 'Friends Brewing' : null,
     recipe: 100 + index,
-    positiveReviews: { highlights: ['juicy', 'soft', 'bright'], count: 42 },
+    reviews: { docs: ['review-1'] },
     seo: { title: `Beer ${slug}`, description: 'SEO copy', keywords: ['ipa', 'hazy'] },
     updatedAt: '2026-01-01T00:00:00.000Z',
     createdAt: index === 0 ? new Date().toISOString() : '2020-01-01T00:00:00.000Z',
@@ -303,7 +303,7 @@ describe('homepage menu projection', () => {
       'labelVideo',
       'labelBase',
       'seo',
-      'positiveReviews',
+      'reviews',
       'upc',
     ]) {
       expect(projected).not.toHaveProperty(key)

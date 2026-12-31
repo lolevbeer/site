@@ -194,4 +194,14 @@ export const migrationRecovery: readonly MigrationRecovery[] = [
     verify:
       'Confirm all eight historical tier/UPC pairs exist exactly once, newly seeded Tier 3 has a $19 four-pack, existing custom prices remain unchanged, each created tier has a version, and no beer fields or prices changed. Rollback keeps tiers and version history; down deletes nothing.',
   },
+  {
+    name: '20261231_120000_drop_embedded_reviews',
+    compatibility:
+      'Both versions display normalized beer-reviews. Pause beer edits and the Untappd job through promotion so the prior deployment cannot recreate embedded reviews.',
+    retry:
+      'The preflight stops before either unset if a URL is missing. Run scripts/check-legacy-reviews.ts and resolve each discrepancy with a beer manager. Retry the idempotent unsets after reconciliation.',
+    mode: 'roll-forward',
+    verify:
+      'Check that beers.positiveReviews and _beers_versions.version.positiveReviews are absent in Atlas, and confirm the beer page displays approved reviews only.',
+  },
 ]

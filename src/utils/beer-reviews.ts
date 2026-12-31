@@ -1,11 +1,6 @@
 /**
- * Beer review normalization between the legacy `beers.positiveReviews` JSON
- * and `beer-reviews` documents.
- *
- * `syncBeerReviews` and `pruneLegacyReview` are system code (allowlisted for
- * `overrideAccess: true`): they maintain derived data and must see every doc
- * whoever triggered them — including the user-less Untappd job and migrations.
- * They require the caller's `req` so their writes join its transaction.
+ * System imports see unapproved reviews too. A save or migration supplies its
+ * request to join the transaction; the nightly job runs without a viewer.
  */
 import type { Payload, PayloadRequest } from 'payload'
 import type { BeerReview } from '@/src/payload-types'
@@ -19,8 +14,9 @@ export interface LegacyUntappdReview extends UntappdReview {
 interface SyncBeerReviewsArgs {
   beerId: string
   payload: Payload
-  req: PayloadRequest
+  req?: PayloadRequest
   reviews: LegacyUntappdReview[]
+  refreshExisting?: boolean
 }
 
 function reviewedAt(value?: string): string | undefined {
@@ -34,6 +30,7 @@ export async function syncBeerReviews({
   payload,
   req,
   reviews,
+  refreshExisting = false,
 }: SyncBeerReviewsArgs): Promise<number> {
   const bySourceUrl = new Map(
     reviews
@@ -58,6 +55,8 @@ export async function syncBeerReviews({
 
   for (const [sourceUrl, review] of bySourceUrl) {
     const current = existingByUrl.get(sourceUrl)
+    // Live imports must not replace edited text, reassign a review, or undo moderation.
+    if (current && !refreshExisting) continue
     const normalized = {
       beer: beerId,
       reviewer: review.username || 'Anonymous',
@@ -111,70 +110,7 @@ export async function syncBeerReviews({
   return writes
 }
 
-/**
- * Remove a deleted review from the beer's legacy `positiveReviews` JSON.
- *
- * The legacy array is a second copy of the same data that `syncBeerReviews`
- * reads back, so leaving a deleted review in it would re-create the document —
- * approved, since legacy entries carry no `hidden` flag — on the next Untappd
- * sync that touches the beer.
- *
- * Returns the beer's id and slug when the document was found, so the caller can
- * revalidate its page without reading the same document a second time.
- */
-export async function pruneLegacyReview({
-  beer,
-  payload,
-  req,
-  sourceUrl,
-}: {
-  beer: BeerReview['beer'] | null | undefined
-  payload: Payload
-  req: PayloadRequest
-  sourceUrl: string | null | undefined
-}): Promise<{ id: string; slug?: string | null } | null> {
-  if (!beer || !sourceUrl) return null
-  const beerId = relationshipId(beer)
-  if (!beerId) return null
-
-  const doc = await payload.findByID({
-    collection: 'beers',
-    id: beerId,
-    depth: 0,
-    overrideAccess: true,
-    req,
-  })
-  if (!doc) return null
-
-  const legacy = doc.positiveReviews
-  if (Array.isArray(legacy)) {
-    const remaining = (legacy as LegacyUntappdReview[]).filter((review) => review.url !== sourceUrl)
-    if (remaining.length !== legacy.length) {
-      await payload.update({
-        collection: 'beers',
-        id: beerId,
-        data: { positiveReviews: remaining },
-        // skipReviewSync: this write *is* the review sync; re-entering it would
-        // immediately re-create the document we just deleted.
-        context: { skipRevalidate: true, skipReviewSync: true },
-        overrideAccess: true,
-        req,
-      })
-    }
-  }
-
-  return { id: String(doc.id), slug: doc.slug }
-}
-
-/**
- * Public review list for one beer, in the legacy `positiveReviews` shape the
- * beer page and product schema already render.
- *
- * This is the file's one public read: it runs as an anonymous visitor, so
- * `canReadBeerReviews` limits it to approved docs. beer-reviews documents are
- * the only source — there is no fallback to the legacy JSON, so a beer with no
- * approved docs gets an empty list.
- */
+/** Anonymous reads return approved reviews only, in the beer page's display shape. */
 export async function getPublicBeerReviews(
   payload: Payload,
   beerId: string,

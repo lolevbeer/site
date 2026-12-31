@@ -5,7 +5,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, within } from '@testing-library/react'
-import type { Beer } from '@/src/payload-types'
+import type { BeerWithReviews } from '@/lib/utils/payload-api'
 import { BeerDetails } from '@/components/beer/beer-details'
 
 vi.mock('@/components/beer/admin-edit-button', () => ({ AdminEditButton: () => null }))
@@ -13,7 +13,19 @@ vi.mock('@/components/beer/beer-can-3d', () => ({ BeerCan3D: () => null }))
 
 afterEach(cleanup)
 
-const beer = { id: 'b1', slug: 'akko', name: 'Akko', abv: 6.2, draftPrice: 8, fourPack: 18 } as Beer
+const beer: BeerWithReviews = {
+  positiveReviews: [],
+  style: 'style-1',
+  glass: 'pint',
+  createdAt: '2026-01-01',
+  updatedAt: '2026-01-01',
+  id: 'b1',
+  slug: 'akko',
+  name: 'Akko',
+  abv: 6.2,
+  draftPrice: 8,
+  fourPack: 18,
+}
 
 describe('BeerDetails availability', () => {
   it('links each taproom on draft and in cans without fetching', () => {

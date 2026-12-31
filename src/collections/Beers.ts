@@ -8,7 +8,7 @@ import { updatedByField } from './utils/updatedByField'
 import { adminAccess, beerManagerAccess, beerManagerFieldAccess, hasRole } from '@/src/access/roles'
 import { fetchUntappdData, type UntappdReview } from '@/src/utils/untappd'
 import { logger } from '@/lib/utils/logger'
-import { syncBeerReviews, type LegacyUntappdReview } from '@/src/utils/beer-reviews'
+import { syncBeerReviews } from '@/src/utils/beer-reviews'
 import { menuTag } from '@/lib/utils/cache'
 import { documentSeoField } from '@/src/fields/seo'
 import { glasswareField } from '@/src/fields/glassware'
@@ -224,38 +224,29 @@ export const Beers: CollectionConfig = {
           if (fetched.rating !== null) data.untappdRating = fetched.rating
           if (fetched.ratingCount !== null) data.untappdRatingCount = fetched.ratingCount
 
-          if (fetched.positiveReviews.length > 0) {
-            // Merge new reviews with existing, using URL as the dedup key
-            const existing = (originalDoc?.positiveReviews as UntappdReview[]) || []
-            const existingUrls = new Set(existing.map((r) => r.url).filter(Boolean))
-            const newReviews = fetched.positiveReviews.filter(
-              (r) => r.url && !existingUrls.has(r.url),
-            )
-            data.positiveReviews = [...existing, ...newReviews]
-          }
+          data.pendingReviews = fetched.positiveReviews
         }
+
+        // The form submits only the current fetch. Never store it on a beer or its versions.
+        if (Array.isArray(data.pendingReviews) && data.pendingReviews.length) {
+          req.context.pendingBeerReviews = data.pendingReviews
+        }
+        delete data.pendingReviews
 
         return data
       },
     ],
     afterChange: [
-      async ({ context, doc, previousDoc, req }) => {
-        // Only normalize reviews when the legacy JSON actually changed —
-        // ordinary edits (price, description, publish) skip the extra queries.
-        const reviewsChanged =
-          JSON.stringify(doc.positiveReviews ?? null) !==
-          JSON.stringify(previousDoc?.positiveReviews ?? null)
-        if (!context?.skipReviewSync && reviewsChanged && Array.isArray(doc.positiveReviews)) {
-          try {
-            await syncBeerReviews({
-              beerId: doc.id,
-              payload: req.payload,
-              req,
-              reviews: doc.positiveReviews as LegacyUntappdReview[],
-            })
-          } catch (error) {
-            logger.error('Beer review normalization error:', error)
-          }
+      async ({ context, doc, req }) => {
+        const reviews = req.context.pendingBeerReviews
+        delete req.context.pendingBeerReviews
+        if (Array.isArray(reviews)) {
+          await syncBeerReviews({
+            beerId: doc.id,
+            payload: req.payload,
+            req,
+            reviews: reviews as UntappdReview[],
+          })
         }
 
         // A draft-only save changes nothing public or kiosk-visible, so skip
@@ -638,15 +629,11 @@ export const Beers: CollectionConfig = {
       ],
     },
     {
-      name: 'positiveReviews',
+      name: 'pendingReviews',
       type: 'json',
-      access: {
-        read: beerManagerFieldAccess,
-      },
-      admin: {
-        hidden: true,
-        description: 'Legacy review data retained temporarily for migration compatibility.',
-      },
+      virtual: true,
+      access: { create: beerManagerFieldAccess, update: beerManagerFieldAccess },
+      admin: { hidden: true },
     },
     {
       type: 'collapsible',

@@ -85,7 +85,6 @@ function beerDoc({
     untappd,
     untappdRating,
     untappdRatingCount,
-    positiveReviews: [],
   }
 }
 
@@ -121,6 +120,25 @@ beforeEach(() => {
 describe('sync-untappd job task', () => {
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => vi.useRealTimers())
+
+  it('imports a new review without saving a beer whose rating is unchanged', async () => {
+    const create = vi.fn()
+    find.mockResolvedValueOnce({ docs: [DEAD_URL_BEER] }).mockResolvedValueOnce({ docs: [] })
+    fetchUntappdData.mockResolvedValue({
+      rating: 4,
+      ratingCount: 100,
+      positiveReviews: [{ url: 'https://untappd.com/c/1', text: 'Great', rating: 4 }],
+    })
+    const result = await runUntappdRatingsSync({ find, create, update } as unknown as Payload)
+    expect(result).toMatchObject({ updated: 1, errors: 0 })
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: 'beer-reviews',
+        data: expect.objectContaining({ beer: 'b1', text: 'Great' }),
+      }),
+    )
+    expect(update).not.toHaveBeenCalled()
+  })
 
   it('skips unchanged beers and updates changed ones with per-document revalidation disabled', async () => {
     find.mockResolvedValue({

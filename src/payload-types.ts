@@ -647,10 +647,7 @@ export interface Beer {
    * Assigned automatically. Change only to correct a mistake.
    */
   recipe?: number | null;
-  /**
-   * Legacy review data retained temporarily for migration compatibility.
-   */
-  positiveReviews?:
+  pendingReviews?:
     | {
         [k: string]: unknown;
       }
@@ -1800,7 +1797,7 @@ export interface BeersSelect<T extends boolean = true> {
   reviews?: T;
   slug?: T;
   recipe?: T;
-  positiveReviews?: T;
+  pendingReviews?: T;
   seo?:
     | T
     | {

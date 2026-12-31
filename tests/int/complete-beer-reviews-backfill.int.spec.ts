@@ -9,11 +9,15 @@ it('completes a partial failure on retry without duplication or undoing moderati
     rating: 4,
   }))
   const stored: Record<string, unknown>[] = []
-  const find = vi.fn(async ({ collection }) =>
-    collection === 'beers'
-      ? { docs: [{ id: 'b1', positiveReviews: reviews }], hasNextPage: false }
-      : { docs: stored },
-  )
+  const db = {
+    collections: { beers: { collection: { find: () => [] } } },
+    versions: {
+      beers: {
+        collection: { find: () => [{ parent: 'b1', version: { positiveReviews: reviews } }] },
+      },
+    },
+  }
+  const find = vi.fn(async () => ({ docs: stored }))
   let failed = false
   const create = vi.fn(async ({ data }) => {
     if (stored.length === 1 && !failed) {
@@ -26,7 +30,7 @@ it('completes a partial failure on retry without duplication or undoing moderati
   })
   const update = vi.fn()
   const args = {
-    payload: { find, create, update, logger: { info: vi.fn() } },
+    payload: { db, find, create, update, logger: { info: vi.fn() } },
     req: { context: {} },
   } as never
   await expect(up(args)).rejects.toThrow('interrupted')

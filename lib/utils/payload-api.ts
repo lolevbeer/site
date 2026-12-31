@@ -89,7 +89,7 @@ const findLocationBySlug = cache(async (payload: Payload, locationSlug: string) 
 /**
  * Catalog / sitemap / RSS / llms.txt beer fields. Next.js `unstable_cache`
  * refuses entries over 2MB (throws in dev); a full `depth: 2` beers find
- * — reviews join, `positiveReviews` JSON, 3D label uploads — crossed that
+ * — reviews join and 3D label uploads — crossed that
  * on `/beer`. Inclusion `select` drops those; `joins: false` skips the
  * `reviews` join. Matches what `convertPayloadBeer` and the feeds read.
  */
@@ -164,6 +164,10 @@ export const getAllBeersFromPayload = async (): Promise<CatalogBeer[]> => {
   )
 }
 
+export type BeerWithReviews = PayloadBeer & {
+  positiveReviews: Awaited<ReturnType<typeof getPublicBeerReviews>>
+}
+
 /**
  * Get beer by slug from Payload
  * Cached until 'beers' tag is invalidated
@@ -173,9 +177,9 @@ export const getAllBeersFromPayload = async (): Promise<CatalogBeer[]> => {
  * find twice on concurrent cold misses (Next 15.5). cache() collapses the two
  * calls of one request into a single lookup.
  */
-export const getBeerBySlug = cache(async (slug: string): Promise<PayloadBeer | null> => {
+export const getBeerBySlug = cache(async (slug: string): Promise<BeerWithReviews | null> => {
   return unstable_cache(
-    async (): Promise<PayloadBeer | null> => {
+    async (): Promise<BeerWithReviews | null> => {
       const payload = await getPayload({ config })
 
       const result = await payload.find({
@@ -200,8 +204,6 @@ export const getBeerBySlug = cache(async (slug: string): Promise<PayloadBeer | n
       const beer = result.docs[0]
       if (!beer) return null
 
-      // The page renders reviews from `positiveReviews`; fill it from the
-      // approved beer-reviews docs only (the legacy JSON field is manager-only).
       const reviews = await getPublicBeerReviews(payload, beer.id)
       return { ...beer, positiveReviews: reviews }
     },
@@ -332,7 +334,7 @@ export async function getCansMenu(locationSlug: string): Promise<PayloadMenu | n
  * (10s after a change, 30s when idle), so populated Beer/Product/Media docs
  * carry only what the displays render — derived from convertMenuItems
  * (components/menu/menu-items.tsx) and the poll route's updatedAt timestamp
- * check. Notably excluded: positiveReviews (unbounded review array), the
+ * check. Notably excluded: the reviews join, the
  * untappd/upc admin fields, and the labelBase/labelMetalness/labelTextures
  * generator uploads.
  */

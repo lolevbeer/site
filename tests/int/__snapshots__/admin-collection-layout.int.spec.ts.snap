@@ -137,11 +137,13 @@ exports[`persistent field contracts > beers retains its stored paths and validat
     "defaultValue": false,
     "type": "checkbox",
   },
-  "positiveReviews": {
+  "pendingReviews": {
     "access": [
-      "read",
+      "create",
+      "update",
     ],
     "type": "json",
+    "virtual": true,
   },
   "recipe": {
     "type": "number",

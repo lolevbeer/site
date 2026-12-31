@@ -1,9 +1,8 @@
 import type { Access, CollectionConfig } from 'payload'
 import { beerManagerAccess, hasRole } from '@/src/access/roles'
-import { pruneLegacyReview } from '@/src/utils/beer-reviews'
+
 import { revalidateBeerPageForReview } from '@/src/utils/revalidate-beer-page'
 import { relationshipId } from '@/src/utils/relationship-id'
-import { logger } from '@/lib/utils/logger'
 
 const canReadBeerReviews: Access = ({ req: { user } }) => {
   if (hasRole(user, ['admin', 'beer-manager'])) return true
@@ -46,27 +45,7 @@ export const BeerReviews: CollectionConfig = {
     ],
     afterDelete: [
       async ({ context, doc, req }) => {
-        // Drop the legacy copy first, otherwise the next Untappd sync that
-        // touches this beer re-creates the review from `beer.positiveReviews`.
-        // The prune hands back the beer it already read so the revalidation
-        // below doesn't fetch the same document again.
-        let beer: { id: string; slug?: string | null } | string = doc.beer
-        if (!context?.skipReviewSync) {
-          try {
-            const pruned = await pruneLegacyReview({
-              beer: doc.beer,
-              payload: req.payload,
-              req,
-              sourceUrl: doc.sourceUrl,
-            })
-            if (pruned) beer = pruned
-          } catch (error) {
-            logger.error('Beer review legacy prune error:', error)
-          }
-        }
-
-        if (context?.skipRevalidate) return doc
-        await revalidateBeerPageForReview(req.payload, beer, req)
+        if (!context?.skipRevalidate) await revalidateBeerPageForReview(req.payload, doc.beer, req)
         return doc
       },
     ],
