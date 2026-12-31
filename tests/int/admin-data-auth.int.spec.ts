@@ -33,6 +33,8 @@ import {
   getActiveLocations,
   getEventsOnDate,
   getFoodForLocationYear,
+  getFoodOnDate,
+  getFoodOnDateRange,
   setRecurringFoodExclusion,
   setRecurringFoodSchedule,
 } from '@/src/actions/admin-data'
@@ -86,6 +88,44 @@ describe('admin data server actions', () => {
         collection: 'locations',
         overrideAccess: false,
         user,
+      }),
+    )
+  })
+
+  it('keeps the food and event conflict readers restricted to their own manager roles', async () => {
+    find.mockResolvedValue({
+      docs: [
+        { id: 'food-1', vendor: { id: 'vendor-1', name: 'Pizza' } },
+        { id: 'food-2', vendor: 'vendor-2', vendorName: 'Tacos' },
+      ],
+    })
+    const foodManager = userWith(['food-manager'])
+    auth.mockResolvedValue({ user: foodManager })
+
+    await expect(getFoodOnDate('2026-08-26', 'location-1')).resolves.toEqual([
+      { id: 'food-1', vendorId: 'vendor-1', vendorName: 'Pizza' },
+      { id: 'food-2', vendorId: 'vendor-2', vendorName: 'Tacos' },
+    ])
+    await expect(getFoodOnDateRange('2026-08-26', 'location-1')).rejects.toThrow('Unauthorized')
+
+    const eventManager = userWith(['event-manager'])
+    auth.mockResolvedValue({ user: eventManager })
+    await expect(getFoodOnDate('2026-08-26', 'location-1')).rejects.toThrow('Unauthorized')
+    await expect(getFoodOnDateRange('2026-08-26', 'location-1')).resolves.toEqual([
+      { id: 'food-1', vendorName: 'Pizza', type: 'individual' },
+      { id: 'food-2', vendorName: 'Tacos', type: 'individual' },
+    ])
+    expect(find).toHaveBeenCalledWith(
+      expect.objectContaining({
+        user: eventManager,
+        overrideAccess: false,
+        where: {
+          and: [
+            { date: { greater_than_equal: '2026-08-26T00:00:00.000Z' } },
+            { date: { less_than_equal: '2026-08-26T23:59:59.999Z' } },
+            { location: { equals: 'location-1' } },
+          ],
+        },
       }),
     )
   })

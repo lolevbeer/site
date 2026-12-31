@@ -12,11 +12,11 @@ import {
 import type { ArrayFieldClientProps, SelectFieldClientProps } from 'payload'
 import { getDatesForSlotInYear, toDateKey } from '@/lib/utils/food-dates'
 import type { RecurringEvent } from '@/src/payload-types'
+import { WEEKDAYS_FROM_SUNDAY } from '@/lib/types/location'
 import {
   exclusionTimestamp,
   RECURRING_YEAR_MAX,
   RECURRING_YEAR_MIN,
-  recurringDays,
   recurringOccurrences,
   weekOrdinals,
 } from '@/src/utils/recurring-food'
@@ -85,7 +85,7 @@ function seriesCalendar(
 ) {
   const months = new Map<string, string[]>()
   const outside = new Set(skipped)
-  const weekday = recurringDays.indexOf(day)
+  const weekday = WEEKDAYS_FROM_SUNDAY.indexOf(day)
   let planned = 0
   if (
     Number.isInteger(year) &&

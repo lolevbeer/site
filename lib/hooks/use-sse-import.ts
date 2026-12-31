@@ -56,7 +56,7 @@ export interface SSEImportHelpers<TResults> {
   setResults: (results: TResults | null) => void
 }
 
-export interface UseSSEImportOptions<TResults> {
+interface SSEImportCallbacks<TResults> {
   /** Extract this flow's results from the SSE `complete` event payload */
   getResults?: (data: SSEData) => TResults | null
   /** Flow-specific SSE handlers, merged over the defaults described above */
@@ -69,14 +69,14 @@ export interface UseSSEImportOptions<TResults> {
   onJSON?: (data: SSEData, response: Response, helpers: SSEImportHelpers<TResults>) => void
   /** Handle thrown fetch/stream errors. Defaults to an 'error' log entry. */
   onException?: (error: unknown, helpers: SSEImportHelpers<TResults>) => void
+}
+
+export interface UseSSEImportOptions<TResults> extends SSEImportCallbacks<TResults> {
   /** Maximum log entries retained (default 100; pass Infinity for unbounded) */
   logLimit?: number
 }
 
-export interface SSEImportRunOptions<TResults> extends Pick<
-  UseSSEImportOptions<TResults>,
-  'getResults' | 'handlers' | 'onJSON' | 'onException'
-> {
+export interface SSEImportRunOptions<TResults> extends SSEImportCallbacks<TResults> {
   /** Request body (e.g. FormData for CSV uploads) */
   body?: BodyInit
 }

@@ -1,11 +1,8 @@
 import type { Event, RecurringEvent } from '@/src/payload-types'
 import { getDateEST } from '@/lib/utils/date'
+import { WEEKDAYS_FROM_SUNDAY } from '@/lib/types/location'
 import { getDatesForSlotInYear, toDateKey } from '@/lib/utils/food-dates'
-import {
-  LEGACY_SCHEDULE_YEAR,
-  recurringDays,
-  recurringOccurrences,
-} from '@/src/utils/recurring-food'
+import { LEGACY_SCHEDULE_YEAR, recurringOccurrences } from '@/src/utils/recurring-food'
 
 function eventLocationId(event: Pick<Event, 'location'>): string {
   return typeof event.location === 'object' ? event.location.id : event.location
@@ -30,7 +27,7 @@ export function expandRecurringEvents(
 
   for (const definition of definitions) {
     if (!definition.active) continue
-    const dayIndex = recurringDays.indexOf(definition.day)
+    const dayIndex = WEEKDAYS_FROM_SUNDAY.indexOf(definition.day)
     if (dayIndex < 0) continue
     const year = definition.year ?? LEGACY_SCHEDULE_YEAR
     const excludedDates = new Set(

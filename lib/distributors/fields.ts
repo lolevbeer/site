@@ -1,10 +1,11 @@
 /**
  * Allowed values for the distributors collection's select fields.
  *
- * Each list feeds the collection's select options, the matching type, and the
- * CSV parser's validation (`parse-distributors-csv.ts`), so a value the
- * importer accepts is always one the collection can store.
+ * Each list feeds the collection's select options and the CSV parser's
+ * validation. Types come from the generated collection contract.
  */
+
+import type { Distributor } from '@/src/payload-types'
 
 /** `customerType` options: stored value and admin label. */
 export const CUSTOMER_TYPES = [
@@ -13,7 +14,7 @@ export const CUSTOMER_TYPES = [
   { value: 'Home-D', label: 'Home Delivery' },
 ] as const
 
-export type CustomerType = (typeof CUSTOMER_TYPES)[number]['value']
+export type CustomerType = NonNullable<Distributor['customerType']>
 
 /** True for a stored `customerType` value (not its label). */
 export function isCustomerType(value: string): value is CustomerType {
@@ -75,7 +76,7 @@ export const US_STATES = [
   { value: 'WY', label: 'Wyoming' },
 ] as const
 
-export type StateCode = (typeof US_STATES)[number]['value']
+export type StateCode = NonNullable<Distributor['region']>
 
 /** True for an uppercase two-letter code in {@link US_STATES}. */
 export function isStateCode(value: string): value is StateCode {

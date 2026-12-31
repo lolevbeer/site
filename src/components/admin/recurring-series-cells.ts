@@ -6,14 +6,11 @@
  */
 import { formatInTimeZone } from 'date-fns-tz'
 import { capitalizeName } from '@/lib/utils/formatters'
+import { WEEKDAYS_FROM_SUNDAY } from '@/lib/types/location'
 import { relationshipId } from '@/src/utils/relationship-id'
 import { eventTagOptions } from '@/src/collections/shared/event-fields'
 import type { RecurringEvent, RecurringFoodSchedule } from '@/src/payload-types'
-import {
-  LEGACY_SCHEDULE_YEAR,
-  recurringDays,
-  recurringOccurrences,
-} from '@/src/utils/recurring-food'
+import { LEGACY_SCHEDULE_YEAR, recurringOccurrences } from '@/src/utils/recurring-food'
 
 /** The fields the block reads; RecurringEventsPanel selects exactly these. */
 export type RecurringSeries = Pick<
@@ -213,7 +210,7 @@ export function recurringFoodRows(
       ([, [a]], [, [b]]) =>
         a.year - b.year ||
         relationName(a.location).localeCompare(relationName(b.location)) ||
-        recurringDays.indexOf(a.day) - recurringDays.indexOf(b.day) ||
+        WEEKDAYS_FROM_SUNDAY.indexOf(a.day) - WEEKDAYS_FROM_SUNDAY.indexOf(b.day) ||
         relationName(a.vendor).localeCompare(relationName(b.vendor)),
     )
     .flatMap(([key, group]) => {

@@ -115,7 +115,7 @@ export const SyncViewClient: React.FC = () => {
   async function saveDistributorUrls(): Promise<boolean> {
     setSaving(true)
     try {
-      const response = await fetch('/api/update-distributor-urls', {
+      const response = await fetch('/api/globals/site-content', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin',
@@ -126,9 +126,9 @@ export const SyncViewClient: React.FC = () => {
         const data = await response.json()
         logger.error('Failed to save URLs:', undefined, {
           status: response.status,
-          error: data.error,
+          error: data.errors,
         })
-        toast.error(data.error || 'Failed to save distributor URLs')
+        toast.error(data.errors?.[0]?.message || 'Failed to save distributor URLs')
         return false
       }
       toast.success('Distributor URLs saved')

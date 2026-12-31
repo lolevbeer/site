@@ -23,6 +23,7 @@ vi.mock('@/lib/jobs/payload', () => ({ getJobBySlug: vi.fn() }))
 import {
   fetchGlobal,
   getAllUpcomingEventsFromPayload,
+  getAllUpcomingFood,
   getComingSoonBeers,
   getDraftMenu,
   getMenusByLocation,
@@ -56,6 +57,7 @@ describe('tagged, clock-independent reads', () => {
     ['one event', () => getPublicEventById('0123456789abcdef01234567')],
     ['food for a location', () => getUpcomingFoodFromPayload('lolev-lawrenceville', 5)],
     ['food with recurring vendors', () => getCombinedUpcomingFood('lolev-lawrenceville', 5)],
+    ['food hub', () => getAllUpcomingFood([])],
   ])('%s keeps an hourly fallback', async (_name, read) => {
     await read().catch(() => null)
     expect(lifetimes.size).toBeGreaterThan(0)
@@ -66,7 +68,7 @@ describe('tagged, clock-independent reads', () => {
 describe('tagged reads with no time-based reason to expire', () => {
   // Reads the mock above can't reach (nested caches, the jobs module): none
   // keeps a 5-minute fallback, which made ISR regenerations wait on Mongo.
-  it.each(['lib/utils/payload-api.ts', 'lib/jobs/payload.ts', 'src/app/(frontend)/food/page.tsx'])(
+  it.each(['lib/utils/payload-api.ts', 'lib/jobs/payload.ts'])(
     '%s has no fallback shorter than an hour',
     (file) => {
       const source = readFileSync(join(process.cwd(), file), 'utf8')

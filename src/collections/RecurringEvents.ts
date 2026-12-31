@@ -1,10 +1,10 @@
 import type { CollectionConfig } from 'payload'
 import { eventManagerAccess } from '@/src/access/roles'
 import { readRecurringEvents } from '@/src/access/schedules'
+import { WEEKDAYS_FROM_SUNDAY } from '@/lib/types/location'
 import {
   RECURRING_YEAR_MAX,
   RECURRING_YEAR_MIN,
-  recurringDays,
   recurringOccurrences,
 } from '@/src/utils/recurring-food'
 import { capitalizeName } from '@/lib/utils/formatters'
@@ -96,7 +96,7 @@ export const RecurringEvents: CollectionConfig = {
           label: 'Repeats',
           type: 'select',
           required: true,
-          options: recurringDays.map((day) => ({ label: capitalizeName(day), value: day })),
+          options: WEEKDAYS_FROM_SUNDAY.map((day) => ({ label: capitalizeName(day), value: day })),
           admin: {
             className: 'series-weekday',
             placeholder: 'Weekday',

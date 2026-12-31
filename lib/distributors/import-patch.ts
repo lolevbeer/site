@@ -6,53 +6,21 @@
  * provides them — the CSV importer passes them only for non-blank cells.
  */
 import { countrySuffix } from '@/lib/utils/country-names'
-import type { CustomerType, StateCode } from './fields'
+import type { Distributor } from '@/src/payload-types'
 
 const PATCH_STRINGS = ['address', 'city', 'state', 'zip', 'country', 'phone', 'website'] as const
 
-export type DistributorRegion = StateCode
+export type DistributorImportFields = Partial<
+  Pick<Distributor, (typeof PATCH_STRINGS)[number] | 'customerType' | 'region' | 'active'>
+>
 
-export type DistributorImportFields = {
-  address?: string | null
-  city?: string | null
-  state?: string | null
-  zip?: string | null
-  country?: string | null
-  phone?: string | null
-  website?: string | null
-  customerType?: CustomerType | null
-  region?: DistributorRegion | null
-  active?: boolean | null
-}
-
-export type DistributorImportPatch = Partial<{
-  address: string
-  city: string
-  state: string
-  zip: string
-  country: string
-  phone: string
-  website: string
-  customerType: CustomerType
-  region: DistributorRegion
-  active: boolean
-  location: [number, number]
-}>
+export type DistributorImportPatch = {
+  [K in keyof DistributorImportFields]?: NonNullable<DistributorImportFields[K]>
+} & { location?: [number, number] }
 
 export function distributorImportPatch(
   current: DistributorImportFields,
-  next: {
-    address?: string
-    city?: string
-    state?: string
-    zip?: string
-    country?: string
-    phone?: string
-    website?: string
-    customerType?: CustomerType
-    region?: DistributorRegion
-    active?: boolean
-  },
+  next: DistributorImportFields,
 ): DistributorImportPatch | null {
   const patch: DistributorImportPatch = {}
   for (const field of PATCH_STRINGS) {
@@ -61,10 +29,10 @@ export function distributorImportPatch(
     const previous = (current[field] || '').trim()
     if (incoming !== previous) patch[field] = incoming
   }
-  if (next.customerType !== undefined && next.customerType !== current.customerType) {
+  if (next.customerType != null && next.customerType !== current.customerType) {
     patch.customerType = next.customerType
   }
-  if (next.region !== undefined) {
+  if (next.region != null) {
     const incoming = next.region
     const previous = current.region || undefined
     if (incoming !== previous) patch.region = incoming

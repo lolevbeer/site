@@ -40,7 +40,6 @@ import { SiteContent } from './globals/SiteContent'
 import { SiteSeo } from './globals/SiteSeo'
 import { importDistributors } from './endpoints/import-distributors'
 import { importDistributorsCsv } from './endpoints/import-distributors-csv'
-import { updateDistributorUrls } from './endpoints/update-distributor-urls'
 import { recalculateBeerPrices } from './endpoints/recalculate-beer-prices'
 import {
   adminAccess,
@@ -475,11 +474,6 @@ export default buildConfig({
       path: '/import-distributors-csv',
       method: 'post',
       handler: importDistributorsCsv,
-    },
-    {
-      path: '/update-distributor-urls',
-      method: 'post',
-      handler: updateDistributorUrls,
     },
     {
       path: '/recalculate-beer-prices',

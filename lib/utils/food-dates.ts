@@ -2,10 +2,10 @@
  * Date maths for the recurring food schedule.
  *
  * Recurring food is configured as a "week of month + day of week" slot (e.g.
- * "2nd Tuesday") rather than as concrete dates, so both the server fetcher
- * (`lib/utils/payload-api.ts`) and the /food page expand those slots into real
- * dates. This module is deliberately free of Payload and Next imports so
- * either side can pull it in without dragging server-only code along.
+ * "2nd Tuesday") rather than as concrete dates. The shared server fetcher
+ * (`lib/utils/payload-api.ts`) expands those slots into real dates. This module
+ * is deliberately free of Payload and Next imports so admin calendars can
+ * also use it without dragging server-only code along.
  */
 
 import { getTodayEST } from './date'

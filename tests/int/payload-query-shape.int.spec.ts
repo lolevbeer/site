@@ -9,6 +9,7 @@
  *   collection and field access rules apply.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { getRecurringFoodState } from '@/src/utils/recurring-food'
 
 // Passes the cached function straight through, recording the cache options.
 const unstableCache = vi.hoisted(() =>
@@ -48,6 +49,7 @@ import {
   getAllDistributorsGeoJSON,
   getAllLocations,
   getAllUpcomingEventsFromPayload,
+  getAllUpcomingFood,
   getBeerBySlug,
   getCombinedUpcomingFood,
   getComingSoonBeers,
@@ -292,8 +294,71 @@ describe('menu data cache', () => {
   })
 })
 
+it('keeps the full food hub window and deduplicates vendors only within a location', async () => {
+  const state = vi.mocked(getRecurringFoodState)
+  const original = state.getMockImplementation()!
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-09-01T16:00:00Z'))
+  const locations = [
+    { id: 'loc-1', slug: 'lawrenceville' },
+    { id: 'loc-2', slug: 'zelienople' },
+  ]
+  try {
+    state.mockImplementation(async (_payload, { year }) => ({
+      year: year!,
+      usingLegacyData: false,
+      exclusions: {},
+      schedules: Object.fromEntries(
+        locations.map(({ id }) => [
+          id,
+          {
+            monday: {
+              first: 'vendor-1',
+              second: 'vendor-1',
+              third: 'vendor-1',
+              fourth: 'vendor-1',
+              fifth: 'vendor-1',
+            },
+          },
+        ]),
+      ),
+    }))
+    find.mockImplementation(async ({ collection, where }) => {
+      switch (collection) {
+        case 'locations':
+          return { docs: locations.filter((location) => location.slug === where.slug.equals) }
+        case 'food-vendors':
+          return { docs: [{ id: 'vendor-1', name: 'Vendor' }] }
+        case 'food':
+          return {
+            docs: [
+              {
+                id: 'individual-1',
+                date: '2026-09-07T12:00:00Z',
+                location: 'loc-1',
+                vendor: 'vendor-1',
+              },
+            ],
+          }
+        default:
+          return { docs: [] }
+      }
+    })
+
+    const food = await getAllUpcomingFood(locations)
+    expect(food.filter((entry) => entry.date.startsWith('2026-09-07'))).toEqual([
+      expect.objectContaining({ id: 'individual-1' }),
+      expect.objectContaining({ location: 'loc-2', isRecurring: true }),
+    ])
+    expect(food.filter((entry) => entry.location === 'loc-2')).toHaveLength(13)
+    expect(food.at(-1)?.date).toBe('2026-11-30')
+  } finally {
+    state.mockImplementation(original)
+    vi.useRealTimers()
+  }
+})
+
 it('keeps the current Pittsburgh vendor when UTC has entered the next schedule year', async () => {
-  const { getRecurringFoodState } = await import('@/src/utils/recurring-food')
   const state = vi.mocked(getRecurringFoodState)
   const original = state.getMockImplementation()!
   vi.stubEnv('TZ', 'UTC')

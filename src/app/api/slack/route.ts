@@ -233,6 +233,18 @@ function noAccountMessage(): Record<string, unknown> {
   }
 }
 
+async function linkedAccount(
+  slackUserId: string | undefined,
+  responseUrl: string | undefined,
+  permission?: 'menu',
+) {
+  const payload = await getPayload({ config })
+  const user = await resolvePayloadUser(payload, slackUserId)
+  if (user && (permission !== 'menu' || canEditMenus(user))) return { payload, user }
+  if (responseUrl) await slackApi(responseUrl, user ? notAuthorizedMessage() : noAccountMessage())
+  return null
+}
+
 export async function POST(request: NextRequest) {
   const signingSecret = serverEnv.slackSigningSecret
   if (!signingSecret) {
@@ -311,12 +323,9 @@ async function handleSlashCommand(params: URLSearchParams): Promise<NextResponse
   if (subcommand === 'events' || subcommand === 'food') {
     after(async () => {
       try {
-        const payload = await getPayload({ config })
-        const user = await resolvePayloadUser(payload, slackUserId)
-        if (!user) {
-          await slackApi(responseUrl, noAccountMessage())
-          return
-        }
+        const account = await linkedAccount(slackUserId, responseUrl)
+        if (!account) return
+        const { payload, user } = account
         const { from, through } = slackScheduleWindow()
         const entries = await (subcommand === 'events'
           ? findUpcomingSlackEvents(payload, user, from, through)
@@ -348,16 +357,9 @@ async function handleSlashCommand(params: URLSearchParams): Promise<NextResponse
 
   after(async () => {
     try {
-      const payload = await getPayload({ config })
-      const user = await resolvePayloadUser(payload, slackUserId)
-      if (!user) {
-        await slackApi(responseUrl, noAccountMessage())
-        return
-      }
-      if (!canEditMenus(user)) {
-        await slackApi(responseUrl, notAuthorizedMessage())
-        return
-      }
+      const account = await linkedAccount(slackUserId, responseUrl, 'menu')
+      if (!account) return
+      const { payload, user } = account
       const menus = await payload.find({
         // Listed as the requester, so a location-scoped bartender sees only
         // the menus they may actually edit.
@@ -461,12 +463,9 @@ async function openInviteModal(
   responseUrl: string,
 ): Promise<void> {
   try {
-    const payload = await getPayload({ config })
-    const user = await resolvePayloadUser(payload, slackUserId)
-    if (!user) {
-      await slackApi(responseUrl, noAccountMessage())
-      return
-    }
+    const account = await linkedAccount(slackUserId, responseUrl)
+    if (!account) return
+    const { payload, user } = account
     if (!canCreateUsers(user)) {
       await slackApi(responseUrl, {
         response_type: 'ephemeral',
@@ -708,16 +707,9 @@ async function handleEditClick(interaction: SlackInteractionPayload): Promise<Ne
     const menuId = action.value
     after(async () => {
       try {
-        const payload = await getPayload({ config })
-        const user = await resolvePayloadUser(payload, interaction.user?.id)
-        if (!user) {
-          if (responseUrl) await slackApi(responseUrl, noAccountMessage())
-          return
-        }
-        if (!canEditMenus(user)) {
-          if (responseUrl) await slackApi(responseUrl, notAuthorizedMessage())
-          return
-        }
+        const account = await linkedAccount(interaction.user?.id, responseUrl, 'menu')
+        if (!account) return
+        const { payload, user } = account
         const menu = await payload.findByID({
           collection: 'menus',
           id: menuId,

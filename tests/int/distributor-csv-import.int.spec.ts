@@ -402,10 +402,6 @@ describe('parseDistributorsCsv', () => {
 
 // ---- endpoint ---------------------------------------------------------------
 
-const getUserFromRequest = vi.fn()
-vi.mock('@/src/endpoints/auth-helper', () => ({
-  getUserFromRequest: (...args: unknown[]) => getUserFromRequest(...args),
-}))
 const geocodeDistributor = vi.fn()
 const resolveDistributor = vi.fn()
 const reverseDistributor = vi.fn()
@@ -462,7 +458,6 @@ describe('importDistributorsCsv endpoint', () => {
     'name,address,city,state,zip,phone\nPlanet Wine,2004 Mt Vernon Ave,Alexandria,VA,22301,703-549-3444\n'
 
   beforeEach(() => {
-    getUserFromRequest.mockReset()
     geocodeDistributor.mockReset()
     geocodeDistributor.mockResolvedValue([-77.05, 38.8])
     resolveDistributor.mockReset()
