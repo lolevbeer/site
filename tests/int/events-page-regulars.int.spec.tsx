@@ -157,7 +157,7 @@ describe('EventsPageClient regulars', () => {
     expect(scrollIntoView.mock.contexts[0]).toHaveProperty('id', 'event-zel')
 
     // Only once: later filter changes do not yank the page back.
-    locationContext.currentLocation = 'all'
+    locationContext.currentLocation = 'lawrenceville'
     rerender(createElement(EventsPageClient, { initialEvents: events }))
     expect(scrollIntoView).toHaveBeenCalledTimes(1)
   })

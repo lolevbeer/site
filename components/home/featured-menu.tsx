@@ -15,7 +15,6 @@ import {
   EmptyMenu,
   convertMenuItems,
   useMenuHour,
-  type MenuItem,
   type MenuType,
 } from '@/components/menu/menu-items'
 import type { Menu } from '@/src/payload-types'
@@ -24,12 +23,6 @@ import type { Beer } from '@/lib/types/beer'
 interface FeaturedMenuProps {
   menus: Menu[]
   menuType: MenuType
-}
-
-/** Filter items by location (returns all if 'all' or unspecified) */
-function filterByLocation(items: MenuItem[], currentLocation: string): MenuItem[] {
-  if (!currentLocation || currentLocation === 'all') return items
-  return items.filter((item) => item.locationSlug === currentLocation)
 }
 
 /** Admin edit buttons for each menu location */
@@ -49,9 +42,7 @@ function AdminEditButtons({
         if (!menuData?.id) return null
         const location = typeof menuData.location === 'object' ? menuData.location : null
         const locationSlug = location?.slug
-        const locationName = location?.name
-        if (!locationSlug) return null
-        if (currentLocation !== 'all' && currentLocation !== locationSlug) return null
+        if (!locationSlug || currentLocation !== locationSlug) return null
 
         return (
           <Button key={menuData.id} asChild variant="outline" size="sm">
@@ -61,7 +52,7 @@ function AdminEditButtons({
               rel="noopener noreferrer"
             >
               <Pencil className="h-4 w-4 mr-1" />
-              {currentLocation === 'all' ? `Edit ${locationName}` : 'Edit'}
+              Edit
             </a>
           </Button>
         )
@@ -70,8 +61,6 @@ function AdminEditButtons({
   )
 }
 
-/** Can card component for cans display */
-
 function FeaturedMenu({ menus, menuType }: FeaturedMenuProps) {
   const title = menuType === 'draft' ? 'Draft' : 'Cans'
   const now = useMenuHour()
@@ -79,7 +68,9 @@ function FeaturedMenu({ menus, menuType }: FeaturedMenuProps) {
   const locationName = currentLocationData?.name
   const allItems = useMemo(() => menus.flatMap((menu) => convertMenuItems(menu)), [menus])
   const displayItems = useMemo(
-    () => filterByLocation(allItems, currentLocation),
+    () => currentLocation
+      ? allItems.filter((item) => item.locationSlug === currentLocation)
+      : allItems,
     [currentLocation, allItems],
   )
 

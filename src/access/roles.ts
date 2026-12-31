@@ -78,33 +78,34 @@ export function getUserLocationIds(user: User | null | undefined): string[] {
   return user.locations.map(relationshipId)
 }
 
+/** Boolean rules can serve both collection and field access without drifting. */
+function userAccess(check: (user: User | null | undefined) => boolean): Access & FieldAccess {
+  return ({ req: { user } }) => check(user)
+}
+
+function roleAccess(roles: Role | Role[]): Access & FieldAccess {
+  return userAccess((user) => hasRole(user, roles))
+}
+
 /**
  * Access control: User must be an admin
  */
-export const adminAccess: Access = ({ req: { user } }) => {
-  return isAdmin(user)
-}
+export const adminAccess: Access = userAccess(isAdmin)
 
 /**
  * Field access control: User must be an admin
  */
-export const adminFieldAccess: FieldAccess = ({ req: { user } }) => {
-  return isAdmin(user)
-}
+export const adminFieldAccess: FieldAccess = userAccess(isAdmin)
 
 /**
  * Access control: User must be authenticated
  */
-export const authenticatedAccess: Access = ({ req: { user } }) => {
-  return Boolean(user)
-}
+export const authenticatedAccess: Access = userAccess(Boolean)
 
 /**
  * Field access control: User must be authenticated
  */
-export const authenticatedFieldAccess: FieldAccess = ({ req: { user } }) => {
-  return Boolean(user)
-}
+export const authenticatedFieldAccess: FieldAccess = userAccess(Boolean)
 
 /**
  * Field access control: an admin, the user whose own record this is, or a
@@ -138,23 +139,17 @@ export const adminOrSelfFieldAccess: FieldAccess = ({ req: { user }, data, doc, 
 /**
  * Field access control: User must have admin or event-manager role
  */
-export const eventManagerFieldAccess: FieldAccess = ({ req: { user } }) => {
-  return hasRole(user, EVENT_MANAGER_ROLES)
-}
+export const eventManagerFieldAccess: FieldAccess = roleAccess(EVENT_MANAGER_ROLES)
 
 /**
  * Field access control: User must have admin or lead-bartender role
  */
-export const leadBartenderFieldAccess: FieldAccess = ({ req: { user } }) => {
-  return hasRole(user, LEAD_BARTENDER_ROLES)
-}
+export const leadBartenderFieldAccess: FieldAccess = roleAccess(LEAD_BARTENDER_ROLES)
 
 /**
  * Field access control: User must have admin or beer-manager role
  */
-export const beerManagerFieldAccess: FieldAccess = ({ req: { user } }) => {
-  return hasRole(user, ['admin', 'beer-manager'])
-}
+export const beerManagerFieldAccess: FieldAccess = roleAccess(['admin', 'beer-manager'])
 
 /**
  * Access control: User must be admin OR accessing their own record
@@ -178,16 +173,12 @@ export const adminOrSelfAccess: Access = ({ req: { user } }) => {
 /**
  * Access control: User must have admin or beer-manager role
  */
-export const beerManagerAccess: Access = ({ req: { user } }) => {
-  return hasRole(user, ['admin', 'beer-manager'])
-}
+export const beerManagerAccess: Access = roleAccess(['admin', 'beer-manager'])
 
 /**
  * Access control: User must have admin or event-manager role
  */
-export const eventManagerAccess: Access = ({ req: { user } }) => {
-  return hasRole(user, EVENT_MANAGER_ROLES)
-}
+export const eventManagerAccess: Access = roleAccess(EVENT_MANAGER_ROLES)
 
 /**
  * Whether this user may write food data — Food, Food Vendors, and the
@@ -200,17 +191,13 @@ export function isFoodManager(user: User | null | undefined): boolean {
 /**
  * Access control: User must have admin or food-manager role
  */
-export const foodManagerAccess: Access = ({ req: { user } }) => {
-  return isFoodManager(user)
-}
+export const foodManagerAccess: Access = userAccess(isFoodManager)
 
 /**
  * Access control: User must have admin or lead-bartender role
  * Used for creating bartender users
  */
-export const leadBartenderAccess: Access = ({ req: { user } }) => {
-  return hasRole(user, LEAD_BARTENDER_ROLES)
-}
+export const leadBartenderAccess: Access = roleAccess(LEAD_BARTENDER_ROLES)
 
 /**
  * Slugs of the preset-enabled collections this request may read, sorted.

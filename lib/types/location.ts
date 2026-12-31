@@ -16,11 +16,6 @@ export type PayloadLocation = BasePayloadLocation;
  */
 export type LocationSlug = string;
 
-/**
- * Location filter type - includes 'all' for showing all locations
- */
-export type LocationFilter = LocationSlug | 'all';
-
 export const WEEKDAYS = [
   'monday',
   'tuesday',
@@ -34,15 +29,7 @@ export const WEEKDAYS = [
 export type Weekday = (typeof WEEKDAYS)[number]
 
 /** Indexable by `Date.getDay()` (0 = Sunday). `WEEKDAYS` starts on Monday. */
-export const WEEKDAYS_FROM_SUNDAY: Weekday[] = [
-  'sunday',
-  'monday',
-  'tuesday',
-  'wednesday',
-  'thursday',
-  'friday',
-  'saturday',
-]
+export const WEEKDAYS_FROM_SUNDAY: Weekday[] = ['sunday', ...WEEKDAYS.slice(0, -1)]
 
 /**
  * Daily hours interface

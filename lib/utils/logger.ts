@@ -1,81 +1,56 @@
 /**
- * Logging utility for the application
- * Provides consistent logging across the codebase with environment-aware behavior.
- * In production, errors and warnings are forwarded to Sentry through
- * report-error.ts, which loads the SDK on first use.
+ * Environment-aware logging. Outside development, warnings and errors also go
+ * through report-error.ts, which loads Sentry only when needed.
  */
-
 import { captureException, captureMessage } from './report-error'
 
-interface LogContext {
-  [key: string]: unknown
-}
+type LogContext = Record<string, unknown>
 
-class Logger {
-  private isDevelopment = process.env.NODE_ENV === 'development'
+const isDevelopment = process.env.NODE_ENV === 'development'
 
-  /**
-   * Log informational messages (only in development)
-   */
-  info(message: string, context?: LogContext): void {
-    if (this.isDevelopment) {
-      console.log(`[INFO] ${message}`, context || '')
-    }
+function sendToMonitoring(
+  level: 'warn' | 'error',
+  message: string,
+  context?: LogContext,
+  error: unknown = context?.error,
+): void {
+  if (level === 'error') {
+    // Preserve the original error's stack and grouping.
+    captureException(error instanceof Error ? error : new Error(message), {
+      extra: { ...context, logMessage: message },
+      tags: { logLevel: level },
+    })
+  } else {
+    captureMessage(message, { level: 'warning', extra: context })
   }
 
-  /**
-   * Log warnings (always logged, sent to Sentry in production)
-   */
+  console[level](`[${level.toUpperCase()}] ${message}`, context || '')
+}
+
+export const logger = {
+  info(message: string, context?: LogContext): void {
+    if (isDevelopment) console.log(`[INFO] ${message}`, context || '')
+  },
+
   warn(message: string, context?: LogContext): void {
-    if (this.isDevelopment) {
+    if (isDevelopment) {
       console.warn(`[WARN] ${message}`, context || '')
     } else {
-      this.sendToMonitoring('warn', message, context)
+      sendToMonitoring('warn', message, context)
     }
-  }
+  },
 
-  /**
-   * Log errors (always logged, sent to Sentry in production)
-   */
-  error(message: string, error?: Error | unknown, context?: LogContext): void {
+  error(message: string, error?: unknown, context?: LogContext): void {
     const errorInfo =
       error instanceof Error
-        ? {
-            name: error.name,
-            message: error.message,
-            stack: error.stack,
-          }
+        ? { name: error.name, message: error.message, stack: error.stack }
         : { error }
+    const details = { ...errorInfo, ...context }
 
-    if (this.isDevelopment) {
-      console.error(`[ERROR] ${message}`, { ...errorInfo, ...context })
+    if (isDevelopment) {
+      console.error(`[ERROR] ${message}`, details)
     } else {
-      this.sendToMonitoring('error', message, { ...errorInfo, ...context })
+      sendToMonitoring('error', message, details, error)
     }
-  }
-
-  /**
-   * Send logs to Sentry in production
-   */
-  private sendToMonitoring(level: 'warn' | 'error', message: string, context?: LogContext): void {
-    if (level === 'error') {
-      const errorObj = context?.error instanceof Error ? context.error : new Error(message)
-
-      captureException(errorObj, {
-        extra: context,
-        tags: { logLevel: level },
-      })
-    } else {
-      captureMessage(message, {
-        level: 'warning',
-        extra: context,
-      })
-    }
-
-    // Also log to console for server log aggregation
-    console[level](`[${level.toUpperCase()}] ${message}`, context || '')
-  }
+  },
 }
-
-// Export singleton instance
-export const logger = new Logger()
