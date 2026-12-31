@@ -1,16 +1,15 @@
 'use client'
 
-import React, { useMemo } from 'react'
+import React from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { SectionHeader } from '@/components/ui/section-header'
 import { ScrollReveal } from '@/components/ui/scroll-reveal'
 import { FoodSchedule, type FoodScheduleItem } from '@/components/food/food-schedule'
-import { useLocationFilteredData, type LocationData } from '@/lib/hooks/use-location-filtered-data'
+import { useLocationFilteredData } from '@/lib/hooks/use-location-filtered-data'
 import { useSortedItems } from '@/lib/hooks/use-sorted-items'
 import { useLocationContext } from '@/components/location/location-provider'
 import { getMediaUrl } from '@/lib/utils/media-utils'
-import { getLocationDisplayName } from '@/lib/config/locations'
 import { safeHttpUrl } from '@/lib/utils/url-utils'
 import type { LocationSlug } from '@/lib/types/location'
 
@@ -37,17 +36,9 @@ interface UpcomingFoodProps {
 }
 
 export function UpcomingFood({ foodByLocation }: UpcomingFoodProps): React.ReactElement | null {
-  const { locations, currentLocation, currentLocationData } = useLocationContext()
+  const { currentLocationData } = useLocationContext()
 
-  const dataByLocation = useMemo(() => {
-    const result: LocationData<FoodVendor & { location: LocationSlug }> = {}
-    for (const [locationSlug, foods] of Object.entries(foodByLocation)) {
-      result[locationSlug] = foods.map((f) => ({ ...f, location: locationSlug }))
-    }
-    return result
-  }, [foodByLocation])
-
-  const filteredFood = useLocationFilteredData({ dataByLocation })
+  const filteredFood = useLocationFilteredData({ dataByLocation: foodByLocation })
   const upcomingFood = useSortedItems(filteredFood, { limit: 6 })
 
   const rows: FoodScheduleItem[] = upcomingFood.map((food, index) => {
@@ -62,8 +53,6 @@ export function UpcomingFood({ foodByLocation }: UpcomingFoodProps): React.React
       site: safeHttpUrl(vendorSite),
       logoUrl:
         typeof food.vendor === 'object' ? getMediaUrl(food.vendor?.logo, 'thumbnail') : undefined,
-      locationName:
-        currentLocation === 'all' ? getLocationDisplayName(locations, food.location) : undefined,
     }
   })
 

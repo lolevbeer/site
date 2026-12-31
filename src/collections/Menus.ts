@@ -167,25 +167,19 @@ export const Menus: CollectionConfig = {
 
         // Auto-sort items by recipe number (descending - newest first) for cans menus only
         if (data.type === 'cans' && data.items && Array.isArray(data.items)) {
-          // Collect all beer IDs for batch query (fixes N+1)
-          const beerIds: string[] = []
-          const itemBeerMap: Map<number, string> = new Map()
+          function getBeerId(item: {
+            product?: { relationTo: string; value: string | { id?: string } } | null
+          }): string | undefined {
+            const product = item.product
+            if (product?.relationTo !== 'beers') return undefined
+            return typeof product.value === 'string' ? product.value || undefined : product.value?.id
+          }
 
-          data.items.forEach(
-            (
-              item: { product?: { relationTo: string; value: string | { id?: string } } | null },
-              index: number,
-            ) => {
-              const product = item.product
-              if (product?.relationTo === 'beers') {
-                const beerId = typeof product.value === 'string' ? product.value : product.value?.id
-                if (beerId) {
-                  beerIds.push(beerId)
-                  itemBeerMap.set(index, beerId)
-                }
-              }
-            },
-          )
+          const beerIds: string[] = []
+          for (const item of data.items) {
+            const beerId = getBeerId(item)
+            if (beerId) beerIds.push(beerId)
+          }
 
           // Single batch query for all beers, run as the editor inside the
           // save transaction. Menu editors (admin, bartender, lead-bartender)
@@ -204,26 +198,13 @@ export const Menus: CollectionConfig = {
             })
           }
 
-          // Build items with recipe numbers
-          const itemsWithRecipe = data.items.map(
-            (
-              item: { product?: { relationTo: string; value: string | { id?: string } } | null },
-              index: number,
-            ) => {
-              const beerId = itemBeerMap.get(index)
-              if (beerId) {
-                return { originalItem: item, recipe: recipeMap.get(beerId) || 0 }
-              }
-              // Products (non-beers) sort at the end
-              return { originalItem: item, recipe: -1 }
-            },
-          )
+          function recipeFor(item: Parameters<typeof getBeerId>[0]): number {
+            const beerId = getBeerId(item)
+            // Products and empty slots sort after valid beer IDs.
+            return beerId ? recipeMap.get(beerId) || 0 : -1
+          }
 
-          // Sort by recipe number (descending)
-          itemsWithRecipe.sort((a, b) => b.recipe - a.recipe)
-
-          // Extract sorted items back to original structure
-          data.items = itemsWithRecipe.map((item) => item.originalItem)
+          data.items = [...data.items].sort((a, b) => recipeFor(b) - recipeFor(a))
         }
 
         return data

@@ -3,7 +3,6 @@
 import React, { useEffect, useMemo, useRef } from 'react'
 import Link from 'next/link'
 import { BreweryEvent } from '@/lib/types/event'
-import type { LocationFilter } from '@/lib/types/location'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription } from '@/components/ui/empty'
 import { Calendar } from '@/components/icons'
@@ -68,22 +67,17 @@ interface EventsPageClientProps {
 
 export function EventsPageClient({ initialEvents, intro }: EventsPageClientProps) {
   const { currentLocation, locations } = useLocationContext()
-  const locationFilter = currentLocation as LocationFilter
   // The server list is already upcoming-only. Past days are dropped only once
   // mounted, so HTML cached before midnight hydrates without a mismatch.
   const today = useTodayEST()
 
   // Filter events by location and sort by date
   const filteredEvents = useMemo(() => {
-    const filtered =
-      locationFilter === 'all'
-        ? initialEvents
-        : initialEvents.filter((event) => event.location === locationFilter)
-
-    return filtered
+    return initialEvents
+      .filter((event) => event.location === currentLocation)
       .filter((event) => today === null || isTodayOrFuture(event.date, today))
       .sort((a, b) => a.date.localeCompare(b.date))
-  }, [initialEvents, locationFilter, today])
+  }, [initialEvents, currentLocation, today])
 
   // Weekly regulars collapse into one block so one-offs stand out. The page's
   // JSON-LD still lists every occurrence.
@@ -119,11 +113,7 @@ export function EventsPageClient({ initialEvents, intro }: EventsPageClientProps
                       ))}
                       <TimelineItem
                         title={regularLabel(next)}
-                        location={`${
-                          locationFilter === 'all'
-                            ? `${getLocationDisplayName(locations, next.location)} · `
-                            : ''
-                        }next ${formatDate(next.date, 'short')}`}
+                        location={`next ${formatDate(next.date, 'short')}`}
                         site={next.site}
                         detailHref={`/events/${encodeURIComponent(occurrenceIds[0])}`}
                         calendarHref={`/events/${encodeURIComponent(occurrenceIds[0])}/calendar.ics`}
@@ -144,10 +134,6 @@ export function EventsPageClient({ initialEvents, intro }: EventsPageClientProps
                 title: event.title,
                 time: event.time,
                 endTime: event.endTime,
-                locationName:
-                  locationFilter === 'all'
-                    ? getLocationDisplayName(locations, event.location)
-                    : undefined,
                 site: safeHttpUrl(event.site),
                 badge: eventBadge(event.tags),
                 // An id-less event has no page; its row keeps today's site link.
@@ -163,9 +149,7 @@ export function EventsPageClient({ initialEvents, intro }: EventsPageClientProps
               </EmptyMedia>
               <EmptyTitle>No Upcoming Events</EmptyTitle>
               <EmptyDescription>
-                {locationFilter === 'all'
-                  ? 'No upcoming events scheduled. Check back soon for live music, trivia, and more!'
-                  : `No upcoming events at ${getLocationDisplayName(locations, locationFilter)}. Check back soon!`}
+                {`No upcoming events at ${getLocationDisplayName(locations, currentLocation)}. Check back soon!`}
               </EmptyDescription>
             </EmptyHeader>
           </Empty>

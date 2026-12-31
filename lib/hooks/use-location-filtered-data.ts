@@ -49,8 +49,8 @@ export function useLocationFilteredData<T>({
 
   // Get the default location slug (first active location)
   const defaultLocationSlug = useMemo(() => {
-    const activeLocations = locations.filter((loc) => loc.active !== false)
-    return activeLocations[0]?.slug || activeLocations[0]?.id || ''
+    const location = locations.find((loc) => loc.active !== false)
+    return location?.slug || location?.id || ''
   }, [locations])
 
   // Filter data based on current location
@@ -59,8 +59,8 @@ export function useLocationFilteredData<T>({
       return showDefaultBeforeHydration ? dataByLocation[defaultLocationSlug] || [] : []
     }
 
-    // If 'all' or no location, return all data combined
-    if (!currentLocation || currentLocation === 'all') {
+    // With no locations configured, keep the existing combined-data fallback.
+    if (!currentLocation) {
       return Object.values(dataByLocation).flat()
     }
 

@@ -30,49 +30,49 @@ export function getPackagingType(
   return 'cans'
 }
 
+const PACKAGING_COPY = {
+  cans: {
+    available: 'Cans Available',
+    unavailable: 'No Cans',
+    draftOnly: 'No cans available at this time — draft only',
+    availableAt: 'Cans available at',
+  },
+  bottles: {
+    available: 'Bottles Available',
+    unavailable: 'No Bottles',
+    draftOnly: 'No bottles available at this time — draft only',
+    availableAt: 'Bottles available at',
+  },
+  cans_and_bottles: {
+    available: 'Cans & Bottles Available',
+    unavailable: 'No Cans or Bottles',
+    draftOnly: 'No cans or bottles available at this time — draft only',
+    availableAt: 'Cans & bottles available at',
+  },
+} satisfies Record<
+  PackagingType,
+  Record<'available' | 'unavailable' | 'draftOnly' | 'availableAt', string>
+>
+
 /**
  * Get the user-facing "available" badge label for a beer's packaging.
  */
 export function getPackagingLabel(type: PackagingType): string {
-  switch (type) {
-    case 'bottles':
-      return 'Bottles Available'
-    case 'cans_and_bottles':
-      return 'Cans & Bottles Available'
-    case 'cans':
-    default:
-      return 'Cans Available'
-  }
+  return (PACKAGING_COPY[type] ?? PACKAGING_COPY.cans).available
 }
 
 /**
  * Get the "not available" label when a beer is draft-only.
  */
 export function getNoPackagingLabel(type: PackagingType): string {
-  switch (type) {
-    case 'bottles':
-      return 'No Bottles'
-    case 'cans_and_bottles':
-      return 'No Cans or Bottles'
-    case 'cans':
-    default:
-      return 'No Cans'
-  }
+  return (PACKAGING_COPY[type] ?? PACKAGING_COPY.cans).unavailable
 }
 
 /**
  * Get the draft-only availability message.
  */
 export function getDraftOnlyMessage(type: PackagingType): string {
-  switch (type) {
-    case 'bottles':
-      return 'No bottles available at this time — draft only'
-    case 'cans_and_bottles':
-      return 'No cans or bottles available at this time — draft only'
-    case 'cans':
-    default:
-      return 'No cans available at this time — draft only'
-  }
+  return (PACKAGING_COPY[type] ?? PACKAGING_COPY.cans).draftOnly
 }
 
 /**
@@ -80,15 +80,7 @@ export function getDraftOnlyMessage(type: PackagingType): string {
  * page follows it with the linked taproom names.
  */
 export function getPackagingAvailableAtPrefix(type: PackagingType): string {
-  switch (type) {
-    case 'bottles':
-      return 'Bottles available at'
-    case 'cans_and_bottles':
-      return 'Cans & bottles available at'
-    case 'cans':
-    default:
-      return 'Cans available at'
-  }
+  return (PACKAGING_COPY[type] ?? PACKAGING_COPY.cans).availableAt
 }
 
 /**

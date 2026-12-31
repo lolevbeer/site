@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useMemo, useCallback } from 'react'
+import React, { useCallback } from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { SectionHeader } from '@/components/ui/section-header'
@@ -8,14 +8,11 @@ import { ScrollReveal } from '@/components/ui/scroll-reveal'
 import { ScheduleList } from '@/components/ui/schedule-list'
 import { parseLocalDate } from '@/lib/utils/formatters'
 import { eventBadge } from '@/lib/utils/event-regulars'
-import { useLocationFilteredData, type LocationData } from '@/lib/hooks/use-location-filtered-data'
+import { useLocationFilteredData } from '@/lib/hooks/use-location-filtered-data'
 import { useLocationContext } from '@/components/location/location-provider'
 import { useSortedItems } from '@/lib/hooks/use-sorted-items'
-import { getLocationDisplayName } from '@/lib/config/locations'
 import { safeHttpUrl } from '@/lib/utils/url-utils'
 import type { Event as PayloadEvent } from '@/src/payload-types'
-
-type EventWithLocationSlug = PayloadEvent & { locationSlug: string }
 
 interface UpcomingEventsProps {
   /** Events organized by location slug */
@@ -23,18 +20,10 @@ interface UpcomingEventsProps {
 }
 
 export function UpcomingEvents({ eventsByLocation }: UpcomingEventsProps) {
-  const { currentLocation, currentLocationData, locations } = useLocationContext()
+  const { currentLocationData } = useLocationContext()
 
-  const dataByLocation = useMemo(() => {
-    const result: LocationData<EventWithLocationSlug> = {}
-    for (const [slug, events] of Object.entries(eventsByLocation)) {
-      result[slug] = events.map((e) => ({ ...e, locationSlug: slug }))
-    }
-    return result
-  }, [eventsByLocation])
-
-  const filteredEvents = useLocationFilteredData({ dataByLocation })
-  const getEventDate = useCallback((e: EventWithLocationSlug) => parseLocalDate(e.date), [])
+  const filteredEvents = useLocationFilteredData({ dataByLocation: eventsByLocation })
+  const getEventDate = useCallback((e: PayloadEvent) => parseLocalDate(e.date), [])
   const upcomingEvents = useSortedItems(filteredEvents, {
     getDate: getEventDate,
     limit: 6,
@@ -66,10 +55,6 @@ export function UpcomingEvents({ eventsByLocation }: UpcomingEventsProps) {
               site: safeHttpUrl(event.site),
               badge: eventBadge(event.tags),
               detailHref: `/events/${encodeURIComponent(String(event.id))}`,
-              locationName:
-                currentLocation === 'all'
-                  ? getLocationDisplayName(locations, event.locationSlug)
-                  : undefined,
             }))}
           />
         </div>
