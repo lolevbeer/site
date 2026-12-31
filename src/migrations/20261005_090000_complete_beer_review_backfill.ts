@@ -1,39 +1,13 @@
 /** Complete interrupted backfills by replaying idempotent URL upserts. Existing moderation is preserved. */
 import type { MigrateDownArgs, MigrateUpArgs } from '@payloadcms/db-mongodb'
-import { syncBeerReviews, type LegacyUntappdReview } from '@/src/utils/beer-reviews'
+import { syncBeerReviews } from '@/src/utils/beer-reviews'
+import { legacyReviews } from './recovery/legacy-reviews'
 
 export async function up({ payload, req }: MigrateUpArgs): Promise<void> {
-  let page = 1
-  let hasNextPage = true
   let backfilled = 0
-
-  while (hasNextPage) {
-    const beers = await payload.find({
-      collection: 'beers',
-      where: { positiveReviews: { exists: true } },
-      depth: 0,
-      limit: 100,
-      page,
-      // Every status: a draft-only beer with legacy reviews needs docs too.
-      draft: true,
-      overrideAccess: true,
-      req,
-    })
-
-    for (const beer of beers.docs) {
-      if (!Array.isArray(beer.positiveReviews) || beer.positiveReviews.length === 0) continue
-
-      await syncBeerReviews({
-        beerId: beer.id,
-        payload,
-        req,
-        reviews: beer.positiveReviews as LegacyUntappdReview[],
-      })
-      backfilled++
-    }
-
-    hasNextPage = beers.hasNextPage
-    page++
+  for await (const { id, reviews } of legacyReviews(payload)) {
+    await syncBeerReviews({ beerId: id, payload, req, reviews, refreshExisting: true })
+    backfilled++
   }
 
   payload.logger.info(`Backfilled beer-reviews for ${backfilled} beer(s) with legacy reviews`)

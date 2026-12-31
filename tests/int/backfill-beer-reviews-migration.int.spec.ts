@@ -12,22 +12,22 @@ import { up } from '@/src/migrations/20260926_190000_backfill_missing_beer_revie
 const review = { username: 'R', rating: 4, text: 'Good', url: 'https://untappd.com/c/1' }
 
 const beers = [
-  { id: 'taupo', positiveReviews: [review] }, // legacy reviews, no docs → backfill
-  { id: 'synced', positiveReviews: [review] }, // already has docs → skip
-  { id: 'empty', positiveReviews: [] }, // nothing to backfill → skip
-  { id: 'null', positiveReviews: null }, // nothing to backfill → skip
+  { _id: 'taupo', positiveReviews: [review] },
+  { _id: 'synced', positiveReviews: [review] },
 ]
 
 const req = { context: {} }
 
 function migrationArgs(docCounts: Record<string, number>) {
-  const find = vi.fn(async () => ({ docs: beers, hasNextPage: false }))
+  const db = {
+    collections: { beers: { collection: { find: () => beers } } },
+    versions: { beers: { collection: { find: () => [] } } },
+  }
   const count = vi.fn(async ({ where }: { where: { beer: { equals: string } } }) => ({
     totalDocs: docCounts[where.beer.equals] ?? 0,
   }))
   return {
-    args: { payload: { find, count, logger: { info: vi.fn() } }, req } as never,
-    find,
+    args: { payload: { db, count, logger: { info: vi.fn() } }, req } as never,
     count,
   }
 }
@@ -36,13 +36,9 @@ describe('backfill missing beer reviews migration', () => {
   beforeEach(() => syncBeerReviews.mockClear())
 
   it('syncs only beers with legacy reviews and zero review docs', async () => {
-    const { args, find } = migrationArgs({ synced: 3 })
+    const { args } = migrationArgs({ synced: 3 })
 
     await up(args)
-
-    expect(find).toHaveBeenCalledWith(
-      expect.objectContaining({ collection: 'beers', draft: true, overrideAccess: true, req }),
-    )
     expect(syncBeerReviews).toHaveBeenCalledTimes(1)
     expect(syncBeerReviews).toHaveBeenCalledWith(
       expect.objectContaining({ beerId: 'taupo', req, reviews: [review] }),

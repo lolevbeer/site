@@ -1,34 +1,12 @@
 import type { MigrateDownArgs, MigrateUpArgs } from '@payloadcms/db-mongodb'
+import { ObjectId } from 'mongodb'
 import { reviewToLegacy, syncBeerReviews, type LegacyUntappdReview } from '@/src/utils/beer-reviews'
+import { legacyReviews } from './recovery/legacy-reviews'
 import { relationshipId } from '@/src/utils/relationship-id'
 
 export async function up({ payload, req }: MigrateUpArgs): Promise<void> {
-  let page = 1
-  let hasNextPage = true
-
-  while (hasNextPage) {
-    const beers = await payload.find({
-      collection: 'beers',
-      where: { positiveReviews: { exists: true } },
-      depth: 0,
-      limit: 100,
-      page,
-      overrideAccess: true,
-      req,
-    })
-
-    for (const beer of beers.docs) {
-      if (!Array.isArray(beer.positiveReviews)) continue
-      await syncBeerReviews({
-        beerId: beer.id,
-        payload,
-        req,
-        reviews: beer.positiveReviews as LegacyUntappdReview[],
-      })
-    }
-
-    hasNextPage = beers.hasNextPage
-    page++
+  for await (const { id, reviews } of legacyReviews(payload, false)) {
+    await syncBeerReviews({ beerId: id, payload, req, reviews, refreshExisting: true })
   }
 }
 
@@ -50,24 +28,15 @@ export async function down({ payload, req }: MigrateDownArgs): Promise<void> {
   }
 
   for (const [beerId, legacyReviews] of reviewsByBeer) {
-    await payload.update({
-      collection: 'beers',
-      id: beerId,
-      data: { positiveReviews: legacyReviews },
-      context: { skipRevalidate: true, skipReviewSync: true },
-      overrideAccess: true,
-      req,
-    })
+    await payload.db.collections.beers.collection.updateOne(
+      { _id: new ObjectId(beerId) },
+      { $set: { positiveReviews: legacyReviews } },
+    )
   }
-
-  // Bulk where-based delete instead of one round trip per review.
-  // skipReviewSync: BeerReviews.afterDelete prunes each deleted review from the
-  // beer's legacy `positiveReviews` array, which would undo the arrays this
-  // migration just wrote back above.
   await payload.delete({
     collection: 'beer-reviews',
     where: { id: { exists: true } },
-    context: { skipRevalidate: true, skipReviewSync: true },
+    context: { skipRevalidate: true },
     overrideAccess: true,
     req,
   })

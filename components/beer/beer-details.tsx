@@ -11,7 +11,7 @@
 import React, { Fragment, useState, useCallback, useEffect } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import type { Beer as PayloadBeer } from '@/src/payload-types'
+import type { BeerWithReviews } from '@/lib/utils/payload-api'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -50,15 +50,6 @@ import {
 } from '@/lib/utils/packaging-utils'
 import { stripReviewHtml } from '@/lib/utils/review-text'
 
-type BeerReview = {
-  username: string
-  text: string
-  date?: string
-  url?: string
-  image?: string
-  hidden?: boolean
-}
-
 /** A taproom with its landing-page slug (links to `/<slug>`). */
 export interface TaproomRef {
   name: string
@@ -72,7 +63,7 @@ export interface BeerAvailability {
 }
 
 interface BeerDetailsProps {
-  beer: PayloadBeer
+  beer: BeerWithReviews
   availability: BeerAvailability
   className?: string
 }
@@ -439,69 +430,62 @@ export function BeerDetails({ beer, availability, className = '' }: BeerDetailsP
       </div>
 
       {/* Reviews Section */}
-      {Array.isArray(beer.positiveReviews) &&
-        (beer.positiveReviews as BeerReview[]).filter((r) => !r.hidden).length > 0 && (
-          <div className="mt-8">
-            <h2 className="text-2xl font-bold mb-6">Reviews</h2>
-            <div className="space-y-4">
-              {[...(beer.positiveReviews as BeerReview[])]
-                .filter((r) => !r.hidden)
-                .sort((a, b) => {
-                  if (!a.date || !b.date) return 0
-                  return new Date(b.date).getTime() - new Date(a.date).getTime()
-                })
-                .map((review, index) => {
-                  const content = (
-                    <>
-                      {review.image && (
-                        <div className="relative w-24 h-24 flex-shrink-0 overflow-hidden rounded-lg bg-muted">
-                          <Image
-                            src={review.image}
-                            alt={`Review photo by ${review.username}`}
-                            fill
-                            className="object-cover"
-                            sizes="96px"
-                          />
-                        </div>
-                      )}
-                      <div className="flex-1 min-w-0 flex flex-col gap-0.5">
-                        <div className="flex items-center gap-1">
-                          <span className="font-medium">{review.username}</span>
-                          {review.date && (
-                            <span className="text-xs text-muted-foreground">
-                              • {formatReviewDate(review.date)}
-                            </span>
-                          )}
-                        </div>
-                        <span className="text-sm text-muted-foreground">
-                          {stripReviewHtml(review.text)}
-                        </span>
-                      </div>
-                    </>
-                  )
-
-                  return review.url ? (
-                    <a
-                      key={review.url}
-                      href={review.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex gap-4 py-4 border-b border-border/40 last:border-b-0 cursor-pointer no-underline"
-                    >
-                      {content}
-                    </a>
-                  ) : (
-                    <div
-                      key={index}
-                      className="flex gap-4 py-4 border-b border-border/40 last:border-b-0"
-                    >
-                      {content}
+      {beer.positiveReviews.length > 0 && (
+        <div className="mt-8">
+          <h2 className="text-2xl font-bold mb-6">Reviews</h2>
+          <div className="space-y-4">
+            {beer.positiveReviews.map((review, index) => {
+              const content = (
+                <>
+                  {review.image && (
+                    <div className="relative w-24 h-24 flex-shrink-0 overflow-hidden rounded-lg bg-muted">
+                      <Image
+                        src={review.image}
+                        alt={`Review photo by ${review.username}`}
+                        fill
+                        className="object-cover"
+                        sizes="96px"
+                      />
                     </div>
-                  )
-                })}
-            </div>
+                  )}
+                  <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+                    <div className="flex items-center gap-1">
+                      <span className="font-medium">{review.username}</span>
+                      {review.date && (
+                        <span className="text-xs text-muted-foreground">
+                          • {formatReviewDate(review.date)}
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-sm text-muted-foreground">
+                      {stripReviewHtml(review.text)}
+                    </span>
+                  </div>
+                </>
+              )
+
+              return review.url ? (
+                <a
+                  key={review.url}
+                  href={review.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex gap-4 py-4 border-b border-border/40 last:border-b-0 cursor-pointer no-underline"
+                >
+                  {content}
+                </a>
+              ) : (
+                <div
+                  key={index}
+                  className="flex gap-4 py-4 border-b border-border/40 last:border-b-0"
+                >
+                  {content}
+                </div>
+              )
+            })}
           </div>
-        )}
+        </div>
+      )}
     </div>
   )
 }

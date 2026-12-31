@@ -47,7 +47,7 @@ function deferFetch() {
 const settle = () => new Promise((resolve) => setTimeout(resolve))
 
 beforeEach(() => {
-  state.fields = { name: 'Lupula', untappd: '/b/a/1', positiveReviews: [] }
+  state.fields = { name: 'Lupula', untappd: '/b/a/1' }
   state.writes = []
   vi.stubGlobal('fetch', vi.fn())
 })
@@ -64,7 +64,7 @@ describe('UntappdFetcher', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Refresh Rating' }))
     await waitFor(() => expect(state.fields.untappdRating).toBe(4.2))
     expect(state.fields.untappdRatingCount).toBe(10)
-    expect(state.fields.positiveReviews).toEqual([{ url: 'r1' }])
+    expect(state.fields.pendingReviews).toEqual([{ url: 'r1' }])
   })
 
   it('applies the rating of a URL chosen from search', async () => {

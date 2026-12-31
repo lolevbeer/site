@@ -1,6 +1,7 @@
 import type { Payload, TaskConfig } from 'payload'
 import { fetchUntappdData, isCircuitOpen, resetCircuit } from '@/src/utils/untappd'
 import { logger } from '@/lib/utils/logger'
+import { syncBeerReviews } from '@/src/utils/beer-reviews'
 
 export interface UntappdSyncResult {
   total: number
@@ -74,17 +75,13 @@ export async function runUntappdRatingsSync(payload: Payload): Promise<UntappdSy
         continue
       }
 
-      const existingReviews =
-        (beer.positiveReviews as Array<{ url?: string }> | null | undefined) || []
-      const existingUrls = new Set(existingReviews.map((review) => review.url).filter(Boolean))
-      const newReviews = positiveReviews.filter(
-        (review) => review.url && !existingUrls.has(review.url),
-      )
+      const imported = await syncBeerReviews({ beerId: beer.id, payload, reviews: positiveReviews })
       const ratingChanged = rating !== beer.untappdRating
       const countChanged = ratingCount !== null && ratingCount !== beer.untappdRatingCount
 
-      if (!ratingChanged && !countChanged && newReviews.length === 0) {
-        results.skipped++
+      if (!ratingChanged && !countChanged) {
+        if (imported) results.updated++
+        else results.skipped++
         continue
       }
 
@@ -95,9 +92,6 @@ export async function runUntappdRatingsSync(payload: Payload): Promise<UntappdSy
         data: {
           untappdRating: rating,
           ...(ratingCount !== null ? { untappdRatingCount: ratingCount } : {}),
-          ...(newReviews.length > 0
-            ? { positiveReviews: [...existingReviews, ...newReviews] }
-            : {}),
         },
         context: { skipRevalidate: true },
       })
