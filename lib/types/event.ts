@@ -8,21 +8,7 @@ import type { LocationSlug } from './location';
  * Event types/categories
  */
 export enum EventType {
-  TRIVIA = 'trivia',
-  LIVE_MUSIC = 'live_music',
-  GAME_NIGHT = 'game_night',
   SPECIAL_EVENT = 'special_event',
-  SPECIAL = 'special',
-  MARKET = 'market',
-  SPORTS = 'sports',
-  ENTERTAINMENT = 'entertainment',
-  PRIVATE_EVENT = 'private_event',
-  BREWERY_TOUR = 'brewery_tour',
-  TASTING = 'tasting',
-  FOOD_PAIRING = 'food_pairing',
-  FOOD_TRUCK = 'food_truck',
-  COMMUNITY = 'community',
-  SEASONAL = 'seasonal',
   RECURRING = 'recurring',
 }
 
@@ -69,27 +55,4 @@ export interface BreweryEvent extends BaseEvent {
   ageRestriction?: string;
   requirements?: string[];
   locationName?: string;
-}
-
-/**
- * Event search and filter interface
- */
-export interface EventFilters {
-  location?: LocationSlug;
-  type?: EventType[];
-  dateRange?: { start: string; end: string };
-  status?: EventStatus[];
-  search?: string;
-  freeOnly?: boolean;
-}
-
-/**
- * Event sorting options
- */
-export type EventSortBy = 'date' | 'title' | 'type' | 'attendees';
-export type EventSortOrder = 'asc' | 'desc';
-
-export interface EventSortOptions {
-  sortBy: EventSortBy;
-  order: EventSortOrder;
 }

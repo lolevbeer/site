@@ -7,16 +7,12 @@ import {
   isValidEmail,
   isValidPhone,
   PUBLIC_FORM_INCOMPLETE,
-  PUBLIC_FORM_MAX_EMAIL,
-  PUBLIC_FORM_MAX_PHONE,
   rejectFormulaPrefix,
   trimmed,
 } from '@/lib/public-forms/fields'
 import { isHoneypotFilled } from '@/lib/public-forms/honeypot'
 
 export const JOB_APPLICATION_MAX_TEXT = 4000
-export const JOB_APPLICATION_MAX_EMAIL = PUBLIC_FORM_MAX_EMAIL
-export const JOB_APPLICATION_MAX_PHONE = PUBLIC_FORM_MAX_PHONE
 
 export interface JobApplicationInput {
   jobSlug: string

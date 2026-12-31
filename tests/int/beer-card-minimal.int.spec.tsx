@@ -26,7 +26,7 @@ const beer = {
 }
 
 it('shows style and ABV, with the tile as its only link', () => {
-  render(<BeerCard beer={beer} variant="minimal" />)
+  render(<BeerCard beer={beer} />)
   expect(screen.getByText('7.0%')).toBeTruthy()
   expect(screen.getByText('Hazy IPA')).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'View Details' })).toBeNull()
@@ -34,12 +34,12 @@ it('shows style and ABV, with the tile as its only link', () => {
 })
 
 it('lets the browser discover a first-row image before layout and lazy-load later tiles', () => {
-  const { rerender } = render(<BeerCard beer={beer} variant="minimal" priority />)
+  const { rerender } = render(<BeerCard beer={beer} priority />)
   const image = () => screen.getByRole('img', { name: 'Lupula - Hazy IPA' })
   expect(image().getAttribute('loading')).toBe('eager')
   expect(image().getAttribute('fetchpriority')).toBe('high')
   expect(image().getAttribute('sizes')).toContain('calc(50vw - 28px)')
-  rerender(<BeerCard beer={beer} variant="minimal" />)
+  rerender(<BeerCard beer={beer} />)
   expect(image().getAttribute('loading')).toBe('lazy')
   expect(image().getAttribute('fetchpriority')).not.toBe('high')
 })

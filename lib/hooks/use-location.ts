@@ -7,20 +7,10 @@
 'use client'
 
 import { useEffect, useCallback, useMemo, useSyncExternalStore } from 'react'
-import { useQueryState, parseAsString } from 'nuqs'
 import { useIsHydrated } from '@/lib/hooks/use-is-hydrated'
-import {
-  type PayloadLocation,
-  type LocationSlug,
-  type LocationInfo,
-  WEEKDAYS_FROM_SUNDAY,
-  toLocationInfo,
-} from '@/lib/types/location'
+import { type PayloadLocation, type LocationSlug } from '@/lib/types/location'
 import {
   LOCATION_STORAGE_KEY,
-  isLocationOpenNow,
-  getFormattedHoursForDay,
-  getNextOpeningTimeForLocation,
   getDefaultLocationSlug,
   findLocationBySlug,
 } from '@/lib/config/locations'
@@ -30,24 +20,12 @@ export interface UseLocationReturn {
   currentLocation: LocationSlug
   /** Current location data from Payload */
   currentLocationData: PayloadLocation | null
-  /** Location information for current location */
-  locationInfo: LocationInfo | null
   /** All available locations */
   locations: PayloadLocation[]
   /** Set the current location and persist to localStorage */
   setLocation: (slug: LocationSlug) => void
   /** Switch to the next location */
   cycleLocation: () => void
-  /** Whether the current location is open now */
-  isOpen: boolean
-  /** Formatted hours for today */
-  todaysHours: string
-  /** Next opening time if currently closed */
-  nextOpening: { day: string; time: string } | null
-  /** Get location data by slug */
-  getLocationBySlug: (slug: LocationSlug) => PayloadLocation | undefined
-  /** Get location info by slug */
-  getLocationInfo: (slug: LocationSlug) => LocationInfo | null
   /** Whether we're on the client (hydration check) */
   isClient: boolean
 }
@@ -147,10 +125,7 @@ function canonicalSlug(locations: PayloadLocation[], value: string): LocationSlu
   return location ? location.slug || location.id : null
 }
 
-/**
- * Location state shared by the nuqs-backed hook and the prerender-safe one.
- * `setUrlLocation` clears or replaces the `loc` query.
- */
+/** Location state for a `loc` query value; `setUrlLocation` clears or replaces it. */
 function useLocationState(
   locations: PayloadLocation[],
   urlLocation: string | null,
@@ -191,12 +166,6 @@ function useLocationState(
     [locations, currentLocation],
   )
 
-  // Get current location info
-  const locationInfo = useMemo(
-    () => (currentLocationData ? toLocationInfo(currentLocationData) : null),
-    [currentLocationData],
-  )
-
   // Set location with persistence. Clear any URL preset so it cannot keep
   // overriding the visitor's direct selection.
   const setLocation = useCallback(
@@ -225,71 +194,19 @@ function useLocationState(
     setLocation(nextSlug)
   }, [locations, currentLocation, setLocation])
 
-  // Check if current location is open
-  const isOpen = useMemo(
-    () => (currentLocationData ? isLocationOpenNow(currentLocationData) : false),
-    [currentLocationData],
-  )
-
-  // Get today's hours
-  const todaysHours = useMemo(() => {
-    if (!currentLocationData) return 'Hours unavailable'
-    const dayOfWeek = WEEKDAYS_FROM_SUNDAY[new Date().getDay()]
-    return getFormattedHoursForDay(currentLocationData, dayOfWeek)
-  }, [currentLocationData])
-
-  // Get next opening time if closed
-  const nextOpening = useMemo(
-    () =>
-      currentLocationData && !isOpen ? getNextOpeningTimeForLocation(currentLocationData) : null,
-    [currentLocationData, isOpen],
-  )
-
-  // Helper to get location data by slug
-  const getLocationBySlug = useCallback(
-    (slug: LocationSlug) => findLocationBySlug(locations, slug),
-    [locations],
-  )
-
-  // Helper to get location info by slug
-  const getLocationInfo = useCallback(
-    (slug: LocationSlug): LocationInfo | null => {
-      const loc = findLocationBySlug(locations, slug)
-      return loc ? toLocationInfo(loc) : null
-    },
-    [locations],
-  )
-
   return {
     currentLocation,
     currentLocationData,
-    locationInfo,
     locations,
     setLocation,
     cycleLocation,
-    isOpen,
-    todaysHours,
-    nextOpening,
-    getLocationBySlug,
-    getLocationInfo,
     isClient,
   }
 }
 
 /**
- * Location state that reads `?loc=` through nuqs.
- * Calling this suspends static prerender up to the nearest Suspense boundary.
- */
-export function useLocation(locations: PayloadLocation[] = []): UseLocationReturn {
-  const [urlLocation, setUrlLocation] = useQueryState('loc', parseAsString)
-  return useLocationState(locations, urlLocation, (value) => {
-    void setUrlLocation(value)
-  })
-}
-
-/**
- * Same state as useLocation, but the URL is a store updated by LocationUrlSync.
- * The provider uses this so the page body is in the prerendered HTML.
+ * Location state whose URL value is a store updated by LocationUrlSync, so the
+ * page body is in the prerendered HTML.
  */
 export function useLocationWithoutUrl(locations: PayloadLocation[] = []): UseLocationReturn {
   const urlLocation = useSyncExternalStore(

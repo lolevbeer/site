@@ -85,9 +85,6 @@ export function MarkLinesCleanedButton() {
       setFetchedLastCleaned(savedValue)
       if (collectionSlug === 'locations') setLocationFormValue(savedValue)
       setSaved(true)
-      window.dispatchEvent(
-        new CustomEvent('linesCleanedUpdate', { detail: { locationId, cleanedAt: savedValue } }),
-      )
     } catch (caught) {
       logger.error('Failed to update the line-cleaning date:', caught)
       setError('The line-cleaning date was not saved. Please try again.')

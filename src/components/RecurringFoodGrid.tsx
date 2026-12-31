@@ -931,5 +931,3 @@ export const RecurringFoodGrid: React.FC = () => {
     </div>
   )
 }
-
-export default RecurringFoodGrid

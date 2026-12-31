@@ -140,5 +140,3 @@ export function TimelineItem({
     </div>
   )
 }
-
-export default TimelineItem

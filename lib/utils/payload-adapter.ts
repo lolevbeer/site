@@ -57,7 +57,6 @@ export function convertPayloadBeer(payloadBeer: CatalogBeer | PayloadBeer): Beer
     glass: payloadBeer.glass as GlassType,
     description: payloadBeer.description || '',
     upc: payloadBeer.upc || undefined,
-    glutenFree: false,
     image,
     untappd: payloadBeer.untappd ? parseInt(payloadBeer.untappd) : undefined,
     untappdRating: payloadBeer.untappdRating ?? undefined,
@@ -73,12 +72,10 @@ export function convertPayloadBeer(payloadBeer: CatalogBeer | PayloadBeer): Beer
       halfPourOnly: payloadBeer.halfPourOnly || false,
       canSingle: payloadBeer.canSingle || undefined,
       fourPack: payloadBeer.fourPack || undefined,
-      cansSingle: payloadBeer.canSingle || undefined,
       salePrice: false,
     },
     availability: {
       cansAvailable: false,
-      singleCanAvailable: false,
       hideFromSite: payloadBeer.hideFromSite || false,
       tap: undefined,
     },
@@ -127,7 +124,6 @@ export function getBeersWithAvailability(
         beer.availability.tap = (i + 1).toString()
       } else if (menu.type === 'cans') {
         beer.availability.cansAvailable = true
-        beer.availability.singleCanAvailable = false
       }
 
       // Update location-specific availability dynamically

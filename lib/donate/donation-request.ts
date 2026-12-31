@@ -13,8 +13,6 @@ import {
   isValidEmail,
   isValidPhone,
   PUBLIC_FORM_INCOMPLETE,
-  PUBLIC_FORM_MAX_EMAIL,
-  PUBLIC_FORM_MAX_PHONE,
   rejectFormulaPrefix,
   trimmed,
 } from '@/lib/public-forms/fields'
@@ -26,8 +24,6 @@ import { addEstDays } from '@/lib/utils/formatters'
 export const DONATION_LEAD_DAYS = 30
 /** Caps public text so a submit cannot dump megabytes into Mongo or Slack. */
 export const DONATION_MAX_TEXT = 4000
-export const DONATION_MAX_EMAIL = PUBLIC_FORM_MAX_EMAIL
-export const DONATION_MAX_PHONE = PUBLIC_FORM_MAX_PHONE
 export const DONATION_MAX_ATTENDEES = 10_000
 export const DONATION_MAX_EVENT_YEARS = 2
 
