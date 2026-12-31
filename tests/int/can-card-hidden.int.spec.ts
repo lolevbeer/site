@@ -12,7 +12,7 @@ import { BoardMenu } from '@/components/menu/board-menu'
 import type { Menu } from '@/src/payload-types'
 
 vi.mock('@/components/location/location-provider', () => ({
-  useLocationContext: () => ({ currentLocation: 'all' }),
+  useLocationContext: () => ({ currentLocation: 'lawrenceville' }),
 }))
 vi.mock('@/lib/hooks/use-auth', () => ({
   useAuth: () => ({ isAuthenticated: false }),

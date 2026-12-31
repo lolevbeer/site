@@ -12,7 +12,7 @@ import { MS_PER_DAY } from '@/lib/utils/date'
 import type { Menu } from '@/src/payload-types'
 
 vi.mock('@/components/location/location-provider', () => ({
-  useLocationContext: () => ({ currentLocation: 'all' }),
+  useLocationContext: () => ({ currentLocation: 'lawrenceville' }),
 }))
 
 vi.mock('@/lib/hooks/use-auth', () => ({
