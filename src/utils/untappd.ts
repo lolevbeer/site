@@ -5,6 +5,7 @@
  */
 
 import * as Sentry from '@sentry/nextjs'
+import { logger } from '@/lib/utils/logger'
 
 export const UNTAPPD_FETCH_TIMEOUT_MS = 10_000
 export const UNTAPPD_MAX_BODY_BYTES = 5 * 1024 * 1024
@@ -118,14 +119,6 @@ export function isCircuitOpen(): boolean {
   return false
 }
 
-/** Count a failed request. Returns true when this failure opens the circuit. */
-function recordFailure(): boolean {
-  consecutiveFailures++
-  if (consecutiveFailures < MAX_CONSECUTIVE_FAILURES) return false
-  circuitOpenedAt = Date.now()
-  return true
-}
-
 /**
  * Reset the circuit breaker (call after a successful request)
  */
@@ -137,24 +130,30 @@ export function resetCircuit(): void {
  * Fetch Untappd rating, rating count, and Lolev-toasted reviews from beer page.
  * Includes rate-limit detection and circuit breaker pattern.
  */
-export async function fetchUntappdData(url: string): Promise<UntappdData> {
-  const failed = (failure: 'retryable' | 'permanent'): UntappdData => ({
-    rating: null,
-    ratingCount: null,
-    positiveReviews: [],
-    failure,
-  })
-
+export async function fetchUntappdData(
+  url: string,
+  reportFailure?: (reason: string) => void,
+): Promise<UntappdData> {
   const canonicalUrl = normalizeUntappdBeerUrl(url)
-  if (!canonicalUrl) return failed('permanent')
+  const failed = (failure: 'retryable' | 'permanent', reason: string): UntappdData => {
+    if (failure === 'retryable' && reason !== 'circuit_open') {
+      consecutiveFailures++
+      if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) circuitOpenedAt = Date.now()
+    }
+    // Batch callers aggregate failures instead of sending one Sentry event per beer.
+    if (reportFailure) reportFailure(reason)
+    else logger.warn('Untappd fetch failed', { reason, path: canonicalUrl?.pathname })
+    return { rating: null, ratingCount: null, positiveReviews: [], failure }
+  }
+
+  if (!canonicalUrl) return failed('permanent', 'invalid_url')
   const fullUrl = canonicalUrl.toString()
 
   // Circuit breaker: skip requests if too many consecutive failures. The beer
   // itself is fine — the run was cut short — so this is retryable.
-  if (isCircuitOpen()) {
-    return failed('retryable')
-  }
+  if (isCircuitOpen()) return failed('retryable', 'circuit_open')
 
+  let stage = 'network'
   try {
     const response = await fetch(fullUrl, {
       headers: {
@@ -164,47 +163,18 @@ export async function fetchUntappdData(url: string): Promise<UntappdData> {
       signal: AbortSignal.timeout(UNTAPPD_FETCH_TIMEOUT_MS),
     })
 
-    if (response.status >= 300 && response.status < 400) {
-      await discardResponseBody(response)
-      return failed('permanent')
-    }
-
-    // Rate limit detection
-    if (response.status === 429) {
-      await discardResponseBody(response)
-      recordFailure()
-      Sentry.captureMessage('Untappd rate limit hit', {
-        level: 'warning',
-        extra: { url: fullUrl, consecutiveFailures },
-      })
-      return failed('retryable')
-    }
-
     if (!response.ok) {
       await discardResponseBody(response)
-      // A dead URL says nothing about Untappd's health, so it must not count
-      // toward the circuit breaker — five stale links would otherwise trip it
-      // and skip the rest of a perfectly healthy catalogue.
-      if (PERMANENT_STATUSES.has(response.status)) {
-        Sentry.captureMessage('Untappd beer URL is gone', {
-          level: 'warning',
-          extra: { url: fullUrl, status: response.status },
-        })
-        return failed('permanent')
-      }
-
-      if (recordFailure()) {
-        Sentry.captureMessage('Untappd circuit breaker opened after consecutive failures', {
-          level: 'error',
-          extra: { url: fullUrl, status: response.status, consecutiveFailures },
-        })
-      }
-      return failed('retryable')
+      // Redirects need a canonical link update, not a retry or a follow.
+      const permanent =
+        (response.status >= 300 && response.status < 400) || PERMANENT_STATUSES.has(response.status)
+      return failed(permanent ? 'permanent' : 'retryable', `http_${response.status}`)
     }
 
     const html = await readBoundedText(response)
-    if (html === null) return failed('permanent')
+    if (html === null) return failed('permanent', 'body_too_large')
 
+    stage = 'parse'
     // Detect if Untappd changed their markup (no rating div found on a page that should have one)
     const hasRatingDiv = html.includes('class="caps"')
     if (!hasRatingDiv && html.length > 1000) {
@@ -285,17 +255,7 @@ export async function fetchUntappdData(url: string): Promise<UntappdData> {
 
     return { rating, ratingCount, positiveReviews }
   } catch (error) {
-    if (recordFailure()) {
-      Sentry.captureException(error, {
-        extra: {
-          url: fullUrl,
-          consecutiveFailures,
-          context: 'Untappd scraper circuit breaker opened',
-        },
-      })
-    }
-
-    // Network/parse errors are transient by assumption.
-    return failed('retryable')
+    const timeout = error instanceof DOMException && error.name === 'TimeoutError'
+    return failed('retryable', timeout ? 'timeout' : stage)
   }
 }

@@ -40,6 +40,7 @@ vi.mock('@/lib/utils/logger', () => ({
 }))
 
 import { NextRequest } from 'next/server'
+import { logger } from '@/lib/utils/logger'
 import { GET } from '@/src/app/api/cron/sync-untappd/route'
 import { runUntappdRatingsSync, syncUntappdRatingsTask } from '@/src/jobs/sync-untappd-ratings'
 
@@ -208,6 +209,21 @@ describe('sync-untappd job task', () => {
       errors: 1,
     })
     expect(update).not.toHaveBeenCalled()
+  })
+
+  it('reports one breakdown for a batch with repeated upstream failures', async () => {
+    find.mockResolvedValue({ docs: [RATE_LIMITED_BEER, RATE_LIMITED_BEER, DEAD_URL_BEER] })
+    vi.mocked(logger.error).mockClear()
+    fetchUntappdData.mockImplementation((url, report) => {
+      const dead = url === DEAD_URL_BEER.untappd
+      report(dead ? 'http_404' : 'http_429')
+      return dead ? UNAVAILABLE_UNTAPPD : FAILED_UNTAPPD
+    })
+    await drainTimers(runUntappdRatingsSync(payload))
+    expect(logger.error).toHaveBeenCalledTimes(1)
+    expect(logger.error).toHaveBeenCalledWith('Untappd sync incomplete', expect.objectContaining({
+      errors: 2, unavailable: 1, failures: { http_429: 2, http_404: 1 },
+    }))
   })
 
   it('throws from the task handler so Payload runs its configured retries', async () => {
