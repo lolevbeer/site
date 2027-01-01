@@ -75,7 +75,10 @@ describe('recurring food compatibility reads', () => {
     const findGlobal = vi.fn(async () => ({ normalizedAt: '2026-08-26T00:00:00.000Z' }))
     const find = vi.fn().mockResolvedValueOnce({ docs: [] }).mockResolvedValueOnce({ docs: [] })
 
-    await getRecurringFoodState({ findGlobal, find } as unknown as Payload, anonymous)
+    await getRecurringFoodState({ findGlobal, find } as unknown as Payload, {
+      ...anonymous,
+      year: 2026,
+    })
 
     expect(find).toHaveBeenCalledWith(
       expect.objectContaining({
