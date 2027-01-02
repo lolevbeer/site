@@ -111,6 +111,12 @@ export function scopeClientHints(rules) {
 const ABLY = ['*.ably.net', '*.ably.io', '*.ably-realtime.com']
 const GTAG = 'https://www.googletagmanager.com'
 const GOOGLE_ANALYTICS = [GTAG, 'https://*.google-analytics.com', 'https://*.analytics.google.com']
+// G-RR14DE5FPS's published tag also configures AW-11156625696. Permit only the
+// observed collection endpoints, not arbitrary Google/DoubleClick resources.
+const GOOGLE_ADS_COLLECTION = [
+  'https://www.google.com/ccm/collect',
+  'https://ad.doubleclick.net/ccm/s/collect',
+]
 const BLOB = 'https://*.public.blob.vercel-storage.com'
 
 /**
@@ -125,12 +131,23 @@ const BLOB = 'https://*.public.blob.vercel-storage.com'
  * which the admin's live preview pane frames (see the headers below and the
  * matching X-Frame-Options rules in vercel.json).
  */
-export function cspReportOnly(frameAncestors = "'none'") {
+export function cspReportOnly(frameAncestors = "'none'", { admin = false } = {}) {
+  const imageSources = [
+    BLOB,
+    'https://images.untp.beer',
+    'https://*.lolev.beer',
+    'https://api.mapbox.com',
+    ...GOOGLE_ANALYTICS,
+    ...GOOGLE_ADS_COLLECTION,
+    // Payload's default account icon uses Gravatar; public pages do not.
+    ...(admin ? ['https://www.gravatar.com/avatar/'] : []),
+  ]
   const directives = [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline' ${GTAG}`,
+    // Three's meshopt decoder compiles WASM for the beer-can GLTF, not JS eval.
+    `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' ${GTAG}`,
     "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' data: blob: ${BLOB} https://images.untp.beer https://*.lolev.beer https://api.mapbox.com ${GOOGLE_ANALYTICS.join(' ')}`,
+    `img-src 'self' data: blob: ${imageSources.join(' ')}`,
     "font-src 'self' data:",
     [
       "connect-src 'self'",
@@ -138,6 +155,8 @@ export function cspReportOnly(frameAncestors = "'none'") {
       'https://api.mapbox.com https://events.mapbox.com',
       ...ABLY.flatMap((host) => [`https://${host}`, `wss://${host}`]),
       ...GOOGLE_ANALYTICS,
+      ...GOOGLE_ADS_COLLECTION,
+      'https://www.googleadservices.com/pagead/set_partitioned_cookie',
       'https://*.ingest.sentry.io https://*.ingest.us.sentry.io',
     ].join(' '),
     "worker-src 'self' blob:",
@@ -166,6 +185,12 @@ const config = {
     {
       source: '/:path*',
       headers: [{ key: 'Content-Security-Policy-Report-Only', value: cspReportOnly() }],
+    },
+    {
+      source: '/admin/:path*',
+      headers: [
+        { key: 'Content-Security-Policy-Report-Only', value: cspReportOnly("'none'", { admin: true }) },
+      ],
     },
     {
       // After the rule above: Next sends the last matching value for a repeated key.

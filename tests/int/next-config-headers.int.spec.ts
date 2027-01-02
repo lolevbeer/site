@@ -97,8 +97,8 @@ describe('Content-Security-Policy-Report-Only (#259)', () => {
   async function cspValue(): Promise<string> {
     const rules = (await nextConfig.headers!()) as Rule[]
     const found = rulesWithKey(rules, 'Content-Security-Policy-Report-Only')
-    // The draft menu page repeats the header to allow same-origin framing (#376).
-    expect(found.map((r) => r.source)).toEqual(['/:path*', '/m/:menuUrl/preview'])
+    // Later rules scope admin avatars and allow same-origin draft-menu framing.
+    expect(found.map((r) => r.source)).toEqual(['/:path*', '/admin/:path*', '/m/:menuUrl/preview'])
     return found[0].headers.find((h) => h.key === 'Content-Security-Policy-Report-Only')!.value
   }
 
@@ -111,6 +111,70 @@ describe('Content-Security-Policy-Report-Only (#259)', () => {
     expect(value).toMatch(/connect-src [^;]*https:\/\/api\.mapbox\.com/)
     const rules = (await nextConfig.headers!()) as Rule[]
     expect(rulesWithKey(rules, 'Content-Security-Policy')).toEqual([])
+  })
+
+  it('allows the linked Ads collection paths without trusting third-party scripts or hosts', async () => {
+    const value = await cspValue()
+    const sources = (name: string) =>
+      value
+        .split('; ')
+        .find((directive) => directive.startsWith(`${name} `))!
+        .split(' ')
+        .slice(1)
+
+    for (const directive of ['connect-src', 'img-src']) {
+      expect(sources(directive)).toEqual(
+        expect.arrayContaining([
+          'https://www.google.com/ccm/collect',
+          'https://ad.doubleclick.net/ccm/s/collect',
+        ]),
+      )
+      for (const broadSource of [
+        'https://www.google.com',
+        'https://*.google.com',
+        'https://ad.doubleclick.net',
+        'https://*.doubleclick.net',
+        'https://www.googleadservices.com',
+        'https://*.googleadservices.com',
+      ]) {
+        expect(sources(directive)).not.toContain(broadSource)
+      }
+    }
+    expect(sources('connect-src')).toContain(
+      'https://www.googleadservices.com/pagead/set_partitioned_cookie',
+    )
+    expect(sources('img-src')).not.toContain(
+      'https://www.googleadservices.com/pagead/set_partitioned_cookie',
+    )
+    expect(sources('script-src')).toEqual([
+      "'self'",
+      "'unsafe-inline'",
+      "'wasm-unsafe-eval'",
+      'https://www.googletagmanager.com',
+    ])
+  })
+
+  it('keeps unverified scripts, frames and form destinations restricted', async () => {
+    const value = await cspValue()
+    expect(value).not.toContain('facebook.net')
+    expect(value).not.toContain('vercel.live')
+    expect(value).not.toContain("'unsafe-eval'")
+    expect(value.split('; ')).toContain("form-action 'self'")
+    expect(value.split('; ')).toContain('frame-src https://www.google.com')
+  })
+
+  it('allows only Payload avatar images on admin pages, not public or draft-menu pages', async () => {
+    const rules = (await nextConfig.headers!()) as Rule[]
+    const policies = rulesWithKey(rules, 'Content-Security-Policy-Report-Only')
+    for (const rule of policies) {
+      const policy = rule.headers.find((h) => h.key === 'Content-Security-Policy-Report-Only')!.value
+      if (rule.source === '/admin/:path*') {
+        expect(policy).toMatch(/img-src [^;]*https:\/\/www\.gravatar\.com\/avatar\//)
+        expect(policy).toContain("frame-ancestors 'none'")
+      } else {
+        expect(policy).not.toContain('gravatar.com')
+      }
+    }
   })
 
   it('sends production violations to the Sentry security endpoint from the DSN', async () => {
