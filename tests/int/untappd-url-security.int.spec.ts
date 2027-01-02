@@ -128,14 +128,33 @@ describe('fetchUntappdData network boundary', () => {
     resetCircuit()
   })
 
+  it.each([301, 403, 404, 429, 503])('reports HTTP %i without exposing request details', async (status) => {
+    const report = vi.fn()
+    global.fetch = vi.fn().mockResolvedValue(new Response(null, { status }))
+    const result = await fetchUntappdData('/b/beer/1?private=value', report)
+    expect(report.mock.calls).toEqual([[`http_${status}`]])
+    expect(result.failure).toBe([301, 404].includes(status) ? 'permanent' : 'retryable')
+    resetCircuit()
+  })
+
+  it('distinguishes a transport error from an HTTP response or timeout', async () => {
+    global.fetch = vi.fn().mockRejectedValue(new TypeError('fetch failed'))
+    const report = vi.fn()
+    const result = await fetchUntappdData('/b/beer/1', report)
+    expect(result.failure).toBe('retryable')
+    expect(report.mock.calls).toEqual([['network']])
+    resetCircuit()
+  })
+
   it('uses the exact timeout and classifies an aborted request as retryable', async () => {
     const controller = new AbortController()
     const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal)
     global.fetch = vi.fn().mockRejectedValue(new DOMException('Timed out', 'TimeoutError'))
-
-    await expect(fetchUntappdData('/b/lolev-beer-lupula/123456')).resolves.toMatchObject({
+    const report = vi.fn()
+    await expect(fetchUntappdData('/b/lolev-beer-lupula/123456', report)).resolves.toMatchObject({
       failure: 'retryable',
     })
+    expect(report).toHaveBeenCalledWith('timeout')
 
     expect(timeout).toHaveBeenCalledWith(UNTAPPD_FETCH_TIMEOUT_MS)
     resetCircuit()

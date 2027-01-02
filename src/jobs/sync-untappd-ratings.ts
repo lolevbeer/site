@@ -39,6 +39,11 @@ export async function runUntappdRatingsSync(payload: Payload): Promise<UntappdSy
     circuitBroken: false,
   }
 
+  const failures: Record<string, number> = {}
+  const recordFailure = (reason: string) => {
+    failures[reason] = (failures[reason] ?? 0) + 1
+  }
+
   for (const [index, beer] of beers.docs.entries()) {
     if (!beer.untappd) {
       results.skipped++
@@ -49,7 +54,6 @@ export async function runUntappdRatingsSync(payload: Payload): Promise<UntappdSy
       results.circuitBroken = true
       const processed = results.updated + results.skipped + results.errors + results.unavailable
       const remaining = beers.docs.length - processed
-      logger.warn('Untappd sync stopped: circuit breaker open', { processed, remaining })
       results.skipped += remaining
       break
     }
@@ -57,10 +61,11 @@ export async function runUntappdRatingsSync(payload: Payload): Promise<UntappdSy
     try {
       const { rating, ratingCount, positiveReviews, failure } = await fetchUntappdData(
         beer.untappd,
+        recordFailure,
       )
 
       if (failure === 'permanent') {
-        logger.warn(`Untappd URL is unreachable for beer ${beer.name}`, { url: beer.untappd })
+        logger.info('Untappd link needs attention', { beerId: beer.id, name: beer.name })
         results.unavailable++
         continue
       }
@@ -98,6 +103,7 @@ export async function runUntappdRatingsSync(payload: Payload): Promise<UntappdSy
 
       results.updated++
     } catch (error) {
+      recordFailure('beer_update')
       logger.error(`Error updating beer ${beer.name}:`, error)
       results.errors++
     } finally {
@@ -110,6 +116,11 @@ export async function runUntappdRatingsSync(payload: Payload): Promise<UntappdSy
       }
     }
   }
+
+  const summary = { ...results, failures }
+  if (results.errors || results.circuitBroken) logger.error('Untappd sync incomplete', summary)
+  else if (results.unavailable) logger.warn('Untappd sync has unavailable links', summary)
+  else logger.info('Untappd sync complete', summary)
 
   return results
 }
@@ -141,10 +152,6 @@ export const syncUntappdRatingsTask: TaskConfig = {
    */
   handler: async ({ req }) => {
     const output = await runUntappdRatingsSync(req.payload)
-
-    if (output.unavailable > 0) {
-      logger.warn(`Untappd sync finished with ${output.unavailable} unreachable beer URL(s)`)
-    }
 
     if (output.errors > 0 || output.circuitBroken) {
       throw new Error(
