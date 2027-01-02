@@ -88,6 +88,16 @@ const spaceFields: Field[] = [
         admin: { description: 'Blank means no limit.' },
       },
       {
+        name: 'spilloverMaxGuests',
+        label: 'Most with spillover',
+        type: 'number',
+        min: 1,
+        admin: {
+          description:
+            'Above "Most guests", customers may still pick this space and let guests use the open taproom. Blank means they may not.',
+        },
+      },
+      {
         name: 'latestEnd',
         label: 'Must end by',
         type: 'select',
@@ -277,6 +287,30 @@ export const BookingRates: GlobalConfig = {
         {
           label: 'Settings',
           fields: [
+            {
+              name: 'taprooms',
+              label: 'Maximum guests',
+              type: 'array',
+              labels: { singular: 'Taproom', plural: 'Taprooms' },
+              admin: {
+                description:
+                  'While a taproom has no limit, its buyouts and spillover bookings go to staff and it has no online checkout.',
+              },
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'taproom',
+                      type: 'relationship',
+                      relationTo: 'locations',
+                      required: true,
+                    },
+                    { name: 'maxGuests', label: 'Maximum guests', type: 'number', min: 1 },
+                  ],
+                },
+              ],
+            },
             {
               name: 'settings',
               type: 'group',

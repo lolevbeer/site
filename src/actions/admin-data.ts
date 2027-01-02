@@ -1,18 +1,13 @@
 'use server'
 
-import { getPayload } from 'payload'
-import type { Payload } from 'payload'
-import { headers } from 'next/headers'
-import config from '@payload-config'
 import {
   EVENT_MANAGER_ROLES,
   FOOD_MANAGER_ROLES,
-  hasRole,
   SCHEDULE_READER_ROLES,
   type Role,
 } from '@/src/access/roles'
-import type { FoodVendor, User } from '@/src/payload-types'
-import { loadQuote } from '@/lib/bookings/load'
+import type { FoodVendor } from '@/src/payload-types'
+import { loadQuote, loadRates } from '@/lib/bookings/load'
 import type { BookingRequest, QuoteResult } from '@/lib/bookings/quote'
 import {
   EVENT_INQUIRY_DRINKS,
@@ -20,6 +15,8 @@ import {
   EVENT_INQUIRY_START_TIMES,
 } from '@/lib/events/inquiry'
 import { WEEKDAYS_FROM_SUNDAY } from '@/lib/types/location'
+import { getAuthorizedPayload, type AuthorizedPayload } from '@/src/utils/authorized-payload'
+import { relationshipId } from '@/src/utils/relationship-id'
 import {
   dayBounds,
   exclusionTimestamp,
@@ -36,23 +33,6 @@ import {
  * Payload access control (`overrideAccess: false` plus the user; see
  * AGENTS.md, Access control).
  */
-
-interface AuthorizedPayload {
-  payload: Payload
-  user: User
-}
-
-async function getAuthorizedPayload(allowedRoles: Role[]): Promise<AuthorizedPayload> {
-  const payload = await getPayload({ config })
-  const { user } = await payload.auth({ headers: await headers() })
-  const cmsUser = user as User | null
-
-  if (!cmsUser || !hasRole(cmsUser, allowedRoles)) {
-    throw new Error('Unauthorized')
-  }
-
-  return { payload, user: cmsUser }
-}
 
 function requireIdentifier(value: string, label: string): string {
   const normalized = typeof value === 'string' ? value.trim() : ''
@@ -148,9 +128,25 @@ export async function tryBooking(booking: BookingRequest): Promise<QuoteResult> 
       'drinks',
     ),
     companyPaid: booking.companyPaid === true,
+    spillover: typeof booking.spillover === 'boolean' ? booking.spillover : null,
   }
 
   return loadQuote(payload, request, { overrideAccess: false, user })
+}
+
+export interface BookingSpaceOption {
+  name: string
+  /** Location ID. */
+  taproom: string
+}
+
+/** The rooms an event can hold, from Booking Rates. Spaces that block nothing (tables) are left out. */
+export async function getBookingSpaces(): Promise<BookingSpaceOption[]> {
+  const { payload, user } = await getAuthorizedPayload(EVENT_MANAGER_ROLES)
+  const saved = await loadRates(payload, { overrideAccess: false, user })
+  return (saved?.rates.spaces ?? [])
+    .filter(({ blocks }) => blocks !== 'nothing')
+    .map(({ name, taproom }) => ({ name, taproom: relationshipId(taproom) }))
 }
 
 /**

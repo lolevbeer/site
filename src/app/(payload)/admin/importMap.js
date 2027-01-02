@@ -12,7 +12,9 @@ import { LabelTextureGenerator as LabelTextureGenerator_46efd3ef28e684ff03bb8e5d
 import { UntappdFetcher as UntappdFetcher_98d9a61c943279a91d72840260fe5c0b } from '@/src/components/admin/UntappdFetcher'
 import { UntappdCell as UntappdCell_e3f231507ff3636e02b69e00c6dae7e5 } from '@/src/components/admin/BeerListFillCell'
 import { TierRepricing as TierRepricing_810aae30d061cf25c6d11087fe61d4f9 } from '@/src/components/admin/TierRepricing'
+import { EventSpaceField as EventSpaceField_eea41aa1e4c72903836ac4fb50ae1b55 } from '@/src/components/admin/EventSpaceField'
 import { EventDateWarning as EventDateWarning_86d7a7ba4986bf7e4d43cf53ef110e20 } from '@/src/components/EventDateWarning'
+import { EventInvoicePanel as EventInvoicePanel_f4bf831a6d69bfbba6977383142c631b } from '@/src/components/admin/EventInvoicePanel'
 import { RecurringEventsPanel as RecurringEventsPanel_e7e4aea551a6872fcc74882726563207 } from '@/src/components/admin/RecurringEventsPanel'
 import { ActiveCell as ActiveCell_6f9ddd13fe4007bd60fb2aa3ee6031e3 } from '@/src/components/admin/SeriesCells'
 import { RepeatsCell as RepeatsCell_6f9ddd13fe4007bd60fb2aa3ee6031e3 } from '@/src/components/admin/SeriesCells'
@@ -88,7 +90,9 @@ export const importMap = {
   "@/src/components/admin/UntappdFetcher#UntappdFetcher": UntappdFetcher_98d9a61c943279a91d72840260fe5c0b,
   "@/src/components/admin/BeerListFillCell#UntappdCell": UntappdCell_e3f231507ff3636e02b69e00c6dae7e5,
   "@/src/components/admin/TierRepricing#TierRepricing": TierRepricing_810aae30d061cf25c6d11087fe61d4f9,
+  "@/src/components/admin/EventSpaceField#EventSpaceField": EventSpaceField_eea41aa1e4c72903836ac4fb50ae1b55,
   "@/src/components/EventDateWarning#EventDateWarning": EventDateWarning_86d7a7ba4986bf7e4d43cf53ef110e20,
+  "@/src/components/admin/EventInvoicePanel#EventInvoicePanel": EventInvoicePanel_f4bf831a6d69bfbba6977383142c631b,
   "@/src/components/admin/RecurringEventsPanel#RecurringEventsPanel": RecurringEventsPanel_e7e4aea551a6872fcc74882726563207,
   "@/src/components/admin/SeriesCells#ActiveCell": ActiveCell_6f9ddd13fe4007bd60fb2aa3ee6031e3,
   "@/src/components/admin/SeriesCells#RepeatsCell": RepeatsCell_6f9ddd13fe4007bd60fb2aa3ee6031e3,

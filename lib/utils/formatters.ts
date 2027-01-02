@@ -191,6 +191,15 @@ export function formatPrice(price: number | undefined): string {
   return `$${price.toFixed(2).replace(/\.00$/, '')}`
 }
 
+/** Whole dollars without decimals: 120000 is "$1,200". */
+export function formatCents(cents: number): string {
+  return (cents / 100).toLocaleString('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
+  })
+}
+
 /**
  * Parse a money value into a number, or `undefined` when there is nothing
  * usable to parse.

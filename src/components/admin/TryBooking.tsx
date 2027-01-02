@@ -31,6 +31,7 @@ export function TryBooking() {
     guests: 30,
     drinks: 'host-tab',
     companyPaid: false,
+    spillover: null,
   })
   const [result, setResult] = useState<QuoteResult | null>(null)
   const [error, setError] = useState('')
@@ -146,6 +147,23 @@ export function TryBooking() {
                 {label}
               </option>
             ))}
+          </select>
+        </label>
+        <label style={FIELD}>
+          Too big for the room
+          <select
+            aria-label="Too big for the room"
+            style={CONTROL}
+            value={String(booking.spillover)}
+            onChange={(event) =>
+              change({
+                spillover: event.target.value === 'null' ? null : event.target.value === 'true',
+              })
+            }
+          >
+            <option value="null">Show both prices</option>
+            <option value="true">Spill into the open taproom</option>
+            <option value="false">Book the whole taproom</option>
           </select>
         </label>
         <label>

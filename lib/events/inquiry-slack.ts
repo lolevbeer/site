@@ -16,6 +16,7 @@ import {
   slackPlainText,
 } from '@/lib/slack/mrkdwn'
 import {
+  EVENT_INQUIRY_ARRANGEMENTS,
   EVENT_INQUIRY_DRINKS,
   EVENT_INQUIRY_DURATIONS,
   EVENT_INQUIRY_FOOD_PLANS,
@@ -73,6 +74,7 @@ export function buildEventInquirySlackMessage(input: EventInquiryNotice): {
     ['Time', time],
     ['Taproom', input.taproomName],
     ['Guests', String(input.headcount)],
+    ['Space', optionLabel(EVENT_INQUIRY_ARRANGEMENTS, input.arrangement)],
     ['Event type', occasion],
     ['Drinks', optionLabel(EVENT_INQUIRY_DRINKS, input.drinks)],
     ['Food', optionLabel(EVENT_INQUIRY_FOOD_PLANS, input.foodPlan)],

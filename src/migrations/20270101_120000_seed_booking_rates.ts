@@ -72,6 +72,7 @@ export async function up({ payload, req }: MigrateUpArgs): Promise<void> {
           ...semiPrivate,
           name: 'Terrazzo Room',
           maxGuests: 75,
+          spilloverMaxGuests: 110,
           sunThu: { rental: 400 },
           friSat: { rental: 450 },
           weekdays: [...ALL_DAYS],
@@ -88,18 +89,17 @@ export async function up({ payload, req }: MigrateUpArgs): Promise<void> {
         {
           ...zelienople,
           ...semiPrivate,
-          name: 'Zelienople semi-private',
-          maxGuests: 50,
+          name: 'Zelienople semi-private space',
+          maxGuests: 49,
           sunThu: { rental: 250 },
           friSat: { rental: 350 },
-          // Fridays go to staff.
-          weekdays: ALL_DAYS.filter((day) => day !== 'friday'),
+          weekdays: [...ALL_DAYS],
         },
         {
           ...zelienople,
           ...buyout,
           name: 'Zelienople daytime buyout',
-          minGuests: 51,
+          minGuests: 50,
           maxGuests: 150,
           latestEnd: '16:00',
           sunThu: { rental: 750, minimumFlat: 800 },
@@ -109,7 +109,7 @@ export async function up({ payload, req }: MigrateUpArgs): Promise<void> {
           ...zelienople,
           ...buyout,
           name: 'Zelienople evening buyout',
-          minGuests: 51,
+          minGuests: 50,
           maxGuests: 150,
           sunThu: { rental: 1000, minimumFlat: 1200 },
           friSat: { rental: 1500, minimumFlat: 2000 },
@@ -125,6 +125,11 @@ export async function up({ payload, req }: MigrateUpArgs): Promise<void> {
           weekdays: ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday'],
           active: true,
         },
+      ],
+      // Lawrenceville's limit is not confirmed; staff review its big bookings until it is set.
+      taprooms: [
+        { taproom: lawrenceville.taproom },
+        { taproom: zelienople.taproom, maxGuests: 150 },
       ],
       settings: {
         includedHours: 3,

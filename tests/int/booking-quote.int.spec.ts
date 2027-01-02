@@ -50,24 +50,35 @@ const codes = (result: ReturnType<typeof quote>) => result.reasons.map(({ code }
 
 describe('agreed test quotes', () => {
   it.each([
-    ['Lawrenceville', '2027-03-06', '17:00', 3, 60, 450_00, null],
-    ['Zelienople', '2027-02-07', '12:00', 4, 50, 350_00, null],
-    ['Zelienople', '2027-02-06', '12:00', 4, 50, 500_00, null],
-    ['Zelienople', '2027-01-27', '17:00', 3, 60, 800_00, 1200_00],
-    ['Lawrenceville', '2027-03-27', '12:00', 6, 125, 2950_00, 2500_00],
-    ['Zelienople', '2027-10-02', '16:00', 5, 125, 1800_00, 2000_00],
-  ])('%s %s %s, %d hrs, %d guests', (taproom, date, startTime, hours, guests, rental, minimum) => {
-    const result = quote({
-      taproom: taproom === 'Lawrenceville' ? LAWRENCEVILLE : ZELIENOPLE,
-      date,
-      startTime,
-      hours,
-      guests,
-    })
-    expect(result.reasons).toEqual([])
-    expect(result.quote).toMatchObject({ rentalCents: rental, barMinimumCents: minimum })
-    expect(result.quote!.lines.reduce((sum, line) => sum + line.cents, 0)).toBe(rental)
-  })
+    ['Lawrenceville', '2027-03-06', '17:00', 3, 60, null, 450_00, null],
+    ['Zelienople', '2027-02-07', '12:00', 4, 49, null, 350_00, null],
+    ['Zelienople', '2027-02-06', '12:00', 4, 49, null, 500_00, null],
+    ['Zelienople', '2027-02-07', '12:00', 4, 50, null, 750_00, 800_00],
+    ['Zelienople', '2027-01-27', '17:00', 3, 60, null, 800_00, 1200_00],
+    ['Lawrenceville', '2027-03-27', '12:00', 6, 125, null, 2950_00, 2500_00],
+    ['Zelienople', '2027-10-02', '16:00', 5, 125, null, 1800_00, 2000_00],
+    ['Lawrenceville', '2027-01-10', '12:00', 3, 110, true, 320_00, null],
+    ['Lawrenceville', '2027-01-10', '12:00', 3, 110, false, 960_00, 1760_00],
+    ['Lawrenceville', '2027-01-10', '12:00', 3, 111, null, 960_00, 1776_00],
+    ['Lawrenceville', '2027-03-06', '17:00', 3, 100, true, 450_00, null],
+  ])(
+    '%s %s %s, %d hrs, %d guests, spillover %s',
+    (taproom, date, startTime, hours, guests, spillover, rental, minimum) => {
+      rates.taprooms!.forEach((limit) => (limit.maxGuests = 150))
+      rates.settings.minimumNoticeDays = 0
+      const result = quote({
+        taproom: taproom === 'Lawrenceville' ? LAWRENCEVILLE : ZELIENOPLE,
+        date,
+        startTime,
+        hours,
+        guests,
+        spillover,
+      })
+      expect(result.reasons).toEqual([])
+      expect(result.quote).toMatchObject({ rentalCents: rental, barMinimumCents: minimum })
+      expect(result.quote!.lines.reduce((sum, line) => sum + line.cents, 0)).toBe(rental)
+    },
+  )
 })
 
 describe('guest limits', () => {
@@ -75,17 +86,17 @@ describe('guest limits', () => {
     [LAWRENCEVILLE, '17:00', 10, 'Lawrenceville table', 0],
     [LAWRENCEVILLE, '17:00', 11, 'Terrazzo Room', 450_00],
     [LAWRENCEVILLE, '17:00', 75, 'Terrazzo Room', 450_00],
-    [LAWRENCEVILLE, '17:00', 76, 'Lawrenceville whole taproom', 2500_00],
+    [LAWRENCEVILLE, '17:00', 111, 'Lawrenceville whole taproom', 2500_00],
     [ZELIENOPLE, '17:00', 10, 'Zelienople table', 0],
-    [ZELIENOPLE, '17:00', 11, 'Zelienople semi-private', 350_00],
-    [ZELIENOPLE, '17:00', 50, 'Zelienople semi-private', 350_00],
-    [ZELIENOPLE, '17:00', 51, 'Zelienople evening buyout', 1500_00],
+    [ZELIENOPLE, '17:00', 11, 'Zelienople semi-private space', 350_00],
+    [ZELIENOPLE, '17:00', 49, 'Zelienople semi-private space', 350_00],
+    [ZELIENOPLE, '17:00', 50, 'Zelienople evening buyout', 1500_00],
     [ZELIENOPLE, '17:00', 150, 'Zelienople evening buyout', 1500_00],
-    [ZELIENOPLE, '12:00', 51, 'Zelienople daytime buyout', 750_00],
+    [ZELIENOPLE, '12:00', 50, 'Zelienople daytime buyout', 750_00],
     [ZELIENOPLE, '12:00', 150, 'Zelienople daytime buyout', 750_00],
   ])('%s at %s with %d guests is %s', (taproom, startTime, guests, space, rental) => {
     const result = quote({ taproom, startTime, guests })
-    expect(result.reasons).toEqual([])
+    expect(codes(result)).toEqual(guests === 111 ? ['no-guest-limit'] : [])
     expect(result.quote).toMatchObject({ space, rentalCents: rental })
   })
 
@@ -95,8 +106,58 @@ describe('guest limits', () => {
     expect(result.quote).toBeNull()
   })
 
+  it('reviews more than 75 guests and turns checkout off while Lawrenceville has no limit', () => {
+    expect(codes(quote({ guests: 75 }))).toEqual([])
+    expect(quote({ guests: 75 }).quote!.instantCheckout).toBe(false)
+    expect(codes(quote({ guests: 100, spillover: true }))).toEqual(['no-guest-limit'])
+    rates.taprooms!.find(({ taproom }) => taproom === LAWRENCEVILLE)!.maxGuests = 120
+    expect(codes(quote({ guests: 120 }))).toEqual([])
+    expect(quote({ guests: 75 }).quote!.instantCheckout).toBe(true)
+    const over = quote({ guests: 121 })
+    expect(codes(over)).toEqual(['too-many-guests'])
+    expect(over.quote!.barMinimumCents).toBe(2420_00)
+  })
+
   it('never charges a free table for extra hours', () => {
     expect(quote({ guests: 8, hours: 5 }).quote!.rentalCents).toBe(0)
+  })
+})
+
+describe('spillover', () => {
+  beforeEach(() => rates.taprooms!.forEach((limit) => (limit.maxGuests = 150)))
+
+  it.each([76, 110])('shows both prices for %d guests until one is picked', (guests) => {
+    const undecided = quote({ guests })
+    expect(undecided.quote).toBeNull()
+    expect(codes(undecided)).toEqual(['space-undecided'])
+    expect(
+      undecided.choices.map(({ space, spillover, rentalCents, barMinimumCents }) => [
+        space,
+        spillover,
+        rentalCents,
+        barMinimumCents,
+      ]),
+    ).toEqual([
+      ['Terrazzo Room', true, 450_00, null],
+      ['Lawrenceville whole taproom', false, 2500_00, Math.max(800_00, guests * 20_00)],
+    ])
+  })
+
+  it('offers no choice at 75 or 111, whatever was picked before', () => {
+    expect(quote({ guests: 75, spillover: false }).quote!.space).toBe('Terrazzo Room')
+    expect(quote({ guests: 111, spillover: true }).quote!.space).toBe('Lawrenceville whole taproom')
+  })
+
+  it('carries the sentence the customer agrees to, and nothing for other bookings', () => {
+    expect(quote({ guests: 100, spillover: true }).quote!.spilloverTerms).toBe(
+      "The Terrazzo Room holds 75. I understand some of my guests will be in the open taproom, which stays open to the public, and seating there isn't reserved.",
+    )
+    expect(quote({ guests: 60 }).quote!.spilloverTerms).toBeNull()
+  })
+
+  it('moves with the editable limit', () => {
+    rates.spaces!.find(({ name }) => name === 'Terrazzo Room')!.spilloverMaxGuests = 90
+    expect(quote({ guests: 91 }).quote!.space).toBe('Lawrenceville whole taproom')
   })
 })
 
@@ -109,7 +170,8 @@ describe('rules', () => {
   })
 
   it('uses the higher of the flat and per-guest bar minimum', () => {
-    const minimum = (date: string, guests: number) => quote({ date, guests }).quote!.barMinimumCents
+    const minimum = (date: string, guests: number) =>
+      quote({ date, guests, spillover: false }).quote!.barMinimumCents
     expect(minimum('2027-03-07', 76)).toBe(1216_00)
     // 76 guests is always over the flat amount, so raise the flat one to see it win.
     rates.spaces!.find((space) => space.type === 'buyout')!.sunThu.minimumFlat = 5000
@@ -122,14 +184,14 @@ describe('rules', () => {
   })
 
   it('takes off-peak from the base rental only, January to March, Sun-Thu', () => {
-    const march = quote({ date: '2027-03-31', guests: 100, hours: 5 })
+    const march = quote({ date: '2027-03-31', guests: 100, hours: 5, spillover: false })
     expect(march.quote).toMatchObject({ rentalCents: 960_00 + 300_00, barMinimumCents: 1600_00 })
     expect(march.quote!.lines.map(({ label }) => label)).toEqual([
       'Lawrenceville whole taproom, Sun–Thu',
       'Off-peak (-20%)',
       '2 extra hours at $150',
     ])
-    expect(quote({ date: '2027-04-01', guests: 100 }).quote!.rentalCents).toBe(1200_00)
+    expect(quote({ date: '2027-04-01', guests: 120 }).quote!.rentalCents).toBe(1200_00)
   })
 
   it('applies a bar-minimum adjustment to the minimum only, within its dates and spaces', () => {
@@ -148,7 +210,7 @@ describe('rules', () => {
       barMinimumCents: 100_00,
     })
     expect(quote({ date: '2027-11-30' }).quote!.barMinimumCents).toBeNull()
-    expect(quote({ date: '2027-12-31', guests: 100 }).quote!.barMinimumCents).toBe(2000_00)
+    expect(quote({ date: '2027-12-31', guests: 120 }).quote!.barMinimumCents).toBe(2400_00)
   })
 
   it('ignores an inactive adjustment and never goes below zero', () => {
@@ -169,28 +231,47 @@ describe('rules', () => {
 })
 
 describe('staff review', () => {
-  const busy = (from: string, to: string, blocks: BusyTime['blocks']): BusyTime => ({
+  const busy = (from: string, to: string, event: Partial<BusyTime> = {}): BusyTime => ({
     label: 'Trivia',
     start: easternInstant('2027-03-06', from),
     end: easternInstant('2027-03-06', to),
-    blocks,
+    isPrivate: true,
+    ...event,
   })
+  beforeEach(() => rates.taprooms!.forEach((limit) => (limit.maxGuests = 150)))
 
-  it('sends a buyout on a regular event to staff, but not the Terrazzo Room', () => {
-    const trivia = [busy('19:00', '21:00', 'buyouts')]
-    const buyout = quote({ guests: 100 }, trivia)
+  it('sends a buyout or spillover on a regular event to staff, but not the Terrazzo Room', () => {
+    const trivia = [busy('19:00', '21:00', { isPrivate: false })]
+    const buyout = quote({ guests: 120 }, trivia)
     expect(codes(buyout)).toEqual(['date-clash'])
     expect(buyout.reasons[0].message).toContain('Trivia')
     expect(buyout.quote!.rentalCents).toBe(2500_00)
     expect(codes(quote({ guests: 60 }, trivia))).toEqual([])
+    expect(codes(quote({ guests: 100, spillover: true }, trivia))).toEqual(['date-clash'])
+  })
+
+  it('blocks only what a private event with a known space uses', () => {
+    const at = (space: string | null) => [busy('17:00', '20:00', { space })]
+    const clashes = (guests: number, space: string | null) =>
+      codes(quote({ guests, spillover: true }, at(space))).includes('date-clash')
+    // Tables stay free during a Terrazzo event; the room itself and buyouts do not.
+    expect(clashes(8, 'Terrazzo Room')).toBe(false)
+    expect(clashes(60, 'Terrazzo Room')).toBe(true)
+    expect(clashes(100, 'Terrazzo Room')).toBe(true)
+    expect(clashes(120, 'Terrazzo Room')).toBe(true)
+    // A whole-taproom event, no space, or a name no rate knows blocks everything.
+    for (const space of ['Lawrenceville whole taproom', null, 'Terazo room']) {
+      expect(clashes(8, space)).toBe(true)
+      expect(clashes(100, space)).toBe(true)
+    }
   })
 
   it('treats a private event as taking any space, including the gap around it', () => {
     // 5–8 PM with a 60-minute gap: clear only from 9 PM or until 4 PM.
-    expect(codes(quote({}, [busy('20:30', '22:00', 'everything')]))).toEqual(['date-clash'])
-    expect(codes(quote({}, [busy('21:00', '22:00', 'everything')]))).toEqual([])
-    expect(codes(quote({}, [busy('13:00', '16:30', 'everything')]))).toEqual(['date-clash'])
-    expect(codes(quote({}, [busy('13:00', '16:00', 'everything')]))).toEqual([])
+    expect(codes(quote({}, [busy('20:30', '22:00')]))).toEqual(['date-clash'])
+    expect(codes(quote({}, [busy('21:00', '22:00')]))).toEqual([])
+    expect(codes(quote({}, [busy('13:00', '16:30')]))).toEqual(['date-clash'])
+    expect(codes(quote({}, [busy('13:00', '16:00')]))).toEqual([])
   })
 
   it('needs the whole event inside open hours', () => {
@@ -216,13 +297,19 @@ describe('staff review', () => {
     expect(at('2027-02-21T06:00:00Z')).toEqual(['short-notice'])
   })
 
-  it('reviews company-paid, Friday semi-private at Zelienople, and undecided drinks on a buyout', () => {
-    expect(codes(quote({ companyPaid: true }))).toEqual(['company-paying'])
+  it('takes a Friday semi-private at Zelienople without review', () => {
     const friday = quote({ taproom: ZELIENOPLE, date: '2027-03-05', guests: 30 })
-    expect(codes(friday)).toEqual(['weekday'])
-    expect(friday.quote!.rentalCents).toBe(350_00)
-    expect(codes(quote({ guests: 100, drinks: 'not-sure' }))).toEqual(['drinks-undecided'])
-    expect(codes(quote({ guests: 60, drinks: 'not-sure' }))).toEqual([])
+    expect(friday).toMatchObject({ reasons: [], quote: { rentalCents: 350_00 } })
+  })
+
+  it('reviews a day customers cannot book, company-paid, and undecided drinks on a buyout', () => {
+    rates.spaces!.find(({ name }) => name === 'Terrazzo Room')!.weekdays = ['sunday']
+    const saturday = quote()
+    expect(codes(saturday)).toEqual(['weekday'])
+    expect(saturday.quote!.rentalCents).toBe(450_00)
+    expect(codes(quote({ guests: 8, companyPaid: true }))).toEqual(['company-paying'])
+    expect(codes(quote({ guests: 120, drinks: 'not-sure' }))).toEqual(['drinks-undecided'])
+    expect(codes(quote({ guests: 8, drinks: 'not-sure' }))).toEqual([])
   })
 
   it('gives no price when no rate matches or more than one does', () => {

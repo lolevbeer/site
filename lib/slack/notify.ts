@@ -17,6 +17,7 @@ const ADMIN_CHANNEL_FIELD = {
   'donation-requests': 'donations',
   'job-applications': 'jobs',
   'event-inquiries': 'eventInquiries',
+  'event-invoices': 'eventInquiries',
 } as const
 
 /**

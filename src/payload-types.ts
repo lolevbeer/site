@@ -197,6 +197,7 @@ export interface Config {
     events: Event;
     'recurring-events': RecurringEvent;
     'event-inquiries': EventInquiry;
+    'event-invoices': EventInvoice;
     'donation-requests': DonationRequest;
     food: Food;
     'food-vendors': FoodVendor;
@@ -238,6 +239,7 @@ export interface Config {
     events: EventsSelect<false> | EventsSelect<true>;
     'recurring-events': RecurringEventsSelect<false> | RecurringEventsSelect<true>;
     'event-inquiries': EventInquiriesSelect<false> | EventInquiriesSelect<true>;
+    'event-invoices': EventInvoicesSelect<false> | EventInvoicesSelect<true>;
     'donation-requests': DonationRequestsSelect<false> | DonationRequestsSelect<true>;
     food: FoodSelect<false> | FoodSelect<true>;
     'food-vendors': FoodVendorsSelect<false> | FoodVendorsSelect<true>;
@@ -928,6 +930,8 @@ export interface Event {
   date: string;
   startTime?: string | null;
   endTime?: string | null;
+  space?: string | null;
+  spillover?: boolean | null;
   /**
    * One or two sentences for the event page and search results.
    */
@@ -950,6 +954,7 @@ export interface Event {
    * Admins and event managers only. Never shown on the website.
    */
   otherInfo?: string | null;
+  invoiceKey?: string | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -1002,7 +1007,7 @@ export interface RecurringEvent {
   deletedAt?: string | null;
 }
 /**
- * Requests from /private-events, not confirmed bookings. Marking Booked does not create an Event; enter that booking separately.
+ * Requests from /private-events, not confirmed bookings. When a rental invoice is paid, the inquiry is marked Booked and a private event is added. Marking Booked by hand does not add one.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "event-inquiries".
@@ -1032,6 +1037,9 @@ export interface EventInquiry {
   foodPlan?: ('caterer' | 'food-truck' | 'own-food' | 'suggestions') | null;
   companyPaid?: ('yes' | 'no') | null;
   companyName?: string | null;
+  arrangement?: ('spillover' | 'buyout') | null;
+  spilloverTerms?: string | null;
+  spilloverAcceptedAt?: string | null;
   message?: string | null;
   quote?:
     | {
@@ -1042,15 +1050,26 @@ export interface EventInquiry {
     | number
     | boolean
     | null;
+  invoiceStatus?:
+    | (
+        | 'SENDING'
+        | 'SEND_FAILED'
+        | 'SCHEDULED'
+        | 'UNPAID'
+        | 'PAYMENT_PENDING'
+        | 'PARTIALLY_PAID'
+        | 'PAID'
+        | 'PARTIALLY_REFUNDED'
+        | 'REFUNDED'
+        | 'CANCELED'
+        | 'FAILED'
+        | 'DELETED'
+      )
+    | null;
   /**
-   * Replaces the quoted rental, extra hours included.
+   * Filled in when the invoice is paid. Pick an event here if you already made one, and no second one is created.
    */
-  overrideRental?: number | null;
-  /**
-   * Enter 0 for none.
-   */
-  overrideBarMinimum?: number | null;
-  overrideReason?: string | null;
+  event?: (string | null) | Event;
   /**
    * Set when the Slack ping succeeds. Empty means no successful ping is recorded.
    */
@@ -1060,6 +1079,84 @@ export interface EventInquiry {
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
+}
+/**
+ * Rental invoices sent through Square. The status comes from Square. To send one, open an inquiry or a private event.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "event-invoices".
+ */
+export interface EventInvoice {
+  id: string;
+  title: string;
+  status:
+    | 'SENDING'
+    | 'SEND_FAILED'
+    | 'SCHEDULED'
+    | 'UNPAID'
+    | 'PAYMENT_PENDING'
+    | 'PARTIALLY_PAID'
+    | 'PAID'
+    | 'PARTIALLY_REFUNDED'
+    | 'REFUNDED'
+    | 'CANCELED'
+    | 'FAILED'
+    | 'DELETED';
+  flag?: string | null;
+  sendError?: string | null;
+  inquiry?: (string | null) | EventInquiry;
+  event?: (string | null) | Event;
+  recipientName: string;
+  recipientEmail: string;
+  company?: string | null;
+  amountCents: number;
+  paidCents?: number | null;
+  /**
+   * Blank means none.
+   */
+  barMinimumCents?: number | null;
+  overrideReason?: string | null;
+  terms: string;
+  booking: {
+    taproom: string | Location;
+    date: string;
+    startTime: string;
+    hours: number;
+    guests: number;
+    space: string;
+    spillover?: boolean | null;
+    phone?: string | null;
+  };
+  quote:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  rateVersion: string;
+  dueDate: string;
+  sentAt?: string | null;
+  paidAt?: string | null;
+  sentBy?: (string | null) | User;
+  invoiceNumber?: string | null;
+  publicUrl?: string | null;
+  squareInvoiceId?: string | null;
+  squareOrderId?: string | null;
+  squareCustomerId?: string | null;
+  squareVersion?: number | null;
+  sendKey: string;
+  bookedAt?: string | null;
+  notified?: string | null;
+  /**
+   * Set when the Slack ping succeeds. Empty means no successful ping is recorded.
+   */
+  slackNotifiedAt?: string | null;
+  slackError?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * Public donation asks from /donate. Completing the form is not a yes. Rows are created only by the public form.
@@ -1579,6 +1676,10 @@ export interface PayloadLockedDocument {
         value: string | EventInquiry;
       } | null)
     | ({
+        relationTo: 'event-invoices';
+        value: string | EventInvoice;
+      } | null)
+    | ({
         relationTo: 'donation-requests';
         value: string | DonationRequest;
       } | null)
@@ -2005,6 +2106,8 @@ export interface EventsSelect<T extends boolean = true> {
   date?: T;
   startTime?: T;
   endTime?: T;
+  space?: T;
+  spillover?: T;
   summary?: T;
   description?: T;
   site?: T;
@@ -2015,6 +2118,7 @@ export interface EventsSelect<T extends boolean = true> {
   email?: T;
   phone?: T;
   otherInfo?: T;
+  invoiceKey?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
@@ -2075,17 +2179,70 @@ export interface EventInquiriesSelect<T extends boolean = true> {
   foodPlan?: T;
   companyPaid?: T;
   companyName?: T;
+  arrangement?: T;
+  spilloverTerms?: T;
+  spilloverAcceptedAt?: T;
   message?: T;
   quote?: T;
-  overrideRental?: T;
-  overrideBarMinimum?: T;
-  overrideReason?: T;
+  invoiceStatus?: T;
+  event?: T;
   slackNotifiedAt?: T;
   slackError?: T;
   ipHash?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "event-invoices_select".
+ */
+export interface EventInvoicesSelect<T extends boolean = true> {
+  title?: T;
+  status?: T;
+  flag?: T;
+  sendError?: T;
+  inquiry?: T;
+  event?: T;
+  recipientName?: T;
+  recipientEmail?: T;
+  company?: T;
+  amountCents?: T;
+  paidCents?: T;
+  barMinimumCents?: T;
+  overrideReason?: T;
+  terms?: T;
+  booking?:
+    | T
+    | {
+        taproom?: T;
+        date?: T;
+        startTime?: T;
+        hours?: T;
+        guests?: T;
+        space?: T;
+        spillover?: T;
+        phone?: T;
+      };
+  quote?: T;
+  rateVersion?: T;
+  dueDate?: T;
+  sentAt?: T;
+  paidAt?: T;
+  sentBy?: T;
+  invoiceNumber?: T;
+  publicUrl?: T;
+  squareInvoiceId?: T;
+  squareOrderId?: T;
+  squareCustomerId?: T;
+  squareVersion?: T;
+  sendKey?: T;
+  bookedAt?: T;
+  notified?: T;
+  slackNotifiedAt?: T;
+  slackError?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2650,6 +2807,10 @@ export interface BookingRate {
          */
         maxGuests?: number | null;
         /**
+         * Above "Most guests", customers may still pick this space and let guests use the open taproom. Blank means they may not.
+         */
+        spilloverMaxGuests?: number | null;
+        /**
          * A booking that ends in time gets this space over one with no end time.
          */
         latestEnd?:
@@ -2722,6 +2883,16 @@ export interface BookingRate {
          * Space names, exactly as on the Spaces tab.
          */
         spaces?: string[] | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * While a taproom has no limit, its buyouts and spillover bookings go to staff and it has no online checkout.
+   */
+  taprooms?:
+    | {
+        taproom: string | Location;
+        maxGuests?: number | null;
         id?: string | null;
       }[]
     | null;
@@ -3298,6 +3469,7 @@ export interface BookingRatesSelect<T extends boolean = true> {
         type?: T;
         minGuests?: T;
         maxGuests?: T;
+        spilloverMaxGuests?: T;
         latestEnd?: T;
         blocks?: T;
         sunThu?:
@@ -3332,6 +3504,13 @@ export interface BookingRatesSelect<T extends boolean = true> {
         endDate?: T;
         weekdays?: T;
         spaces?: T;
+        id?: T;
+      };
+  taprooms?:
+    | T
+    | {
+        taproom?: T;
+        maxGuests?: T;
         id?: T;
       };
   settings?:
@@ -3674,6 +3853,7 @@ export interface CollectionQueryWidget {
       | 'events'
       | 'recurring-events'
       | 'event-inquiries'
+      | 'event-invoices'
       | 'donation-requests'
       | 'food'
       | 'food-vendors'
@@ -3719,6 +3899,7 @@ export interface ActivityWidget {
           | 'events'
           | 'recurring-events'
           | 'event-inquiries'
+          | 'event-invoices'
           | 'donation-requests'
           | 'food'
           | 'food-vendors'

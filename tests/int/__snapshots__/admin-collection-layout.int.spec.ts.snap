@@ -428,6 +428,10 @@ exports[`persistent field contracts > booking-rates retains its stored paths and
     "required": true,
     "type": "text",
   },
+  "spaces.spilloverMaxGuests": {
+    "min": 1,
+    "type": "number",
+  },
   "spaces.sunThu": {
     "type": "group",
   },
@@ -487,6 +491,18 @@ exports[`persistent field contracts > booking-rates retains its stored paths and
     ],
     "required": true,
     "type": "select",
+  },
+  "taprooms": {
+    "type": "array",
+  },
+  "taprooms.maxGuests": {
+    "min": 1,
+    "type": "number",
+  },
+  "taprooms.taproom": {
+    "relationTo": "locations",
+    "required": true,
+    "type": "relationship",
   },
 }
 `;
@@ -740,6 +756,13 @@ exports[`persistent field contracts > donation-requests retains its stored paths
 
 exports[`persistent field contracts > event-inquiries retains its stored paths and validation shape > event-inquiries 1`] = `
 {
+  "arrangement": {
+    "options": [
+      "spillover",
+      "buyout",
+    ],
+    "type": "select",
+  },
   "companyName": {
     "maxLength": 200,
     "type": "text",
@@ -775,6 +798,10 @@ exports[`persistent field contracts > event-inquiries retains its stored paths a
     "required": true,
     "type": "email",
   },
+  "event": {
+    "relationTo": "events",
+    "type": "relationship",
+  },
   "flexibleDate": {
     "defaultValue": false,
     "type": "checkbox",
@@ -793,6 +820,27 @@ exports[`persistent field contracts > event-inquiries retains its stored paths a
     "min": 1,
     "required": true,
     "type": "number",
+  },
+  "invoiceStatus": {
+    "access": [
+      "create",
+      "update",
+    ],
+    "options": [
+      "SENDING",
+      "SEND_FAILED",
+      "SCHEDULED",
+      "UNPAID",
+      "PAYMENT_PENDING",
+      "PARTIALLY_PAID",
+      "PAID",
+      "PARTIALLY_REFUNDED",
+      "REFUNDED",
+      "CANCELED",
+      "FAILED",
+      "DELETED",
+    ],
+    "type": "select",
   },
   "ipHash": {
     "access": [
@@ -823,19 +871,6 @@ exports[`persistent field contracts > event-inquiries retains its stored paths a
     "hasMany": true,
     "type": "text",
   },
-  "overrideBarMinimum": {
-    "min": 0,
-    "type": "number",
-  },
-  "overrideReason": {
-    "maxLength": 500,
-    "type": "textarea",
-    "validate": true,
-  },
-  "overrideRental": {
-    "min": 0,
-    "type": "number",
-  },
   "phone": {
     "maxLength": 32,
     "type": "text",
@@ -857,6 +892,20 @@ exports[`persistent field contracts > event-inquiries retains its stored paths a
   },
   "slackNotifiedAt": {
     "type": "date",
+  },
+  "spilloverAcceptedAt": {
+    "access": [
+      "create",
+      "update",
+    ],
+    "type": "date",
+  },
+  "spilloverTerms": {
+    "access": [
+      "create",
+      "update",
+    ],
+    "type": "textarea",
   },
   "startTime": {
     "maxLength": 5,
@@ -916,6 +965,15 @@ exports[`persistent field contracts > events retains its stored paths and valida
     "relationTo": "media",
     "type": "upload",
   },
+  "invoiceKey": {
+    "access": [
+      "create",
+      "read",
+      "update",
+    ],
+    "type": "text",
+    "unique": true,
+  },
   "location": {
     "hasMany": false,
     "index": true,
@@ -948,6 +1006,19 @@ exports[`persistent field contracts > events retains its stored paths and valida
   },
   "site": {
     "type": "text",
+  },
+  "space": {
+    "access": [
+      "read",
+    ],
+    "type": "text",
+  },
+  "spillover": {
+    "access": [
+      "read",
+    ],
+    "defaultValue": false,
+    "type": "checkbox",
   },
   "startTime": {
     "type": "date",

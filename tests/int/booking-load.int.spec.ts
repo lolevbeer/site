@@ -22,6 +22,7 @@ const buyout: BookingRequest = {
   guests: 100,
   drinks: 'host-tab',
   companyPaid: false,
+  spillover: false,
 }
 const trivia = {
   id: 'trivia',
@@ -63,6 +64,7 @@ const codes = async (overrides?: Partial<BookingRequest>) =>
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-01T17:00:00Z') })
   rates = await seededRates()
+  rates.taprooms!.forEach((limit) => (limit.maxGuests = 150))
   docs = { versions: [{ id: 'version-7', version: rates }] }
   reads.length = 0
 })
@@ -100,6 +102,10 @@ describe('loadQuote', () => {
       },
     ]
     expect(await codes({ guests: 30 })).toEqual(['date-clash'])
+    expect(await codes({ guests: 8 })).toEqual(['date-clash'])
+    docs.events = [{ ...(docs.events[0] as object), space: 'Terrazzo Room' }]
+    expect(await codes({ guests: 30 })).toEqual(['date-clash'])
+    expect(await codes({ guests: 8 })).toEqual([])
   })
 
   it('uses Special Hours over the weekly hours', async () => {

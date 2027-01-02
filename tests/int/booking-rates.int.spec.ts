@@ -2,7 +2,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Field } from 'payload'
 import { BookingRates } from '@/src/globals/BookingRates'
-import { EventInquiries } from '@/src/collections/EventInquiries'
 import type { User } from '@/src/payload-types'
 import { findPayloadField } from '../helpers/payload-fields'
 import { runSeed } from '../helpers/booking-rates'
@@ -10,12 +9,12 @@ import { runSeed } from '../helpers/booking-rates'
 const allowed = (rule: unknown, roles?: string[]) =>
   (rule as (args: unknown) => unknown)({ req: { user: roles ? ({ roles } as User) : null } })
 
-function validate(fields: Field[], name: string, value: unknown, data: object = {}) {
+function validate(fields: Field[], name: string, value: unknown) {
   const field = findPayloadField(fields, name) as unknown as {
     validate: (value: unknown, options: unknown) => unknown
   }
   return field.validate(value, {
-    data,
+    data: {},
     req: { t: (key: string) => key, payload: { config: {} } },
     hasMany: false,
   })
@@ -40,17 +39,6 @@ describe('space names', () => {
   it('must be unique', () => {
     expect(validate(BookingRates.fields, 'spaces', spaces)).toBe(true)
     expect(validate(BookingRates.fields, 'spaces', [...spaces, { name: 'Loft' }])).toContain('Loft')
-  })
-})
-
-describe('price override', () => {
-  it('needs a reason, and only when a price changed', () => {
-    const check = (value: string, data: object) =>
-      validate(EventInquiries.fields, 'overrideReason', value, data)
-    expect(check('', {})).toBe(true)
-    expect(check(' ', { overrideRental: 300 })).toBe('Say why the price is different.')
-    expect(check('', { overrideBarMinimum: 0 })).toBe('Say why the price is different.')
-    expect(check('Repeat customer', { overrideRental: 300 })).toBe(true)
   })
 })
 

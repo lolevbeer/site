@@ -2,21 +2,22 @@
  * Staff inbox for private-event inquiries from the form on /private-events.
  * Creates only happen through the server action (overrideAccess); the REST
  * API is not a public drop-box and staff cannot create rows in admin.
- * Inquiries never become Events automatically.
+ * An inquiry becomes an Event only when its rental invoice is paid: then it is
+ * marked Booked and one private Event is made (lib/bookings/book-event.ts).
+ * Marking Booked by hand still creates nothing.
  *
  * `quote` is the price and review reasons worked out when the form was sent.
- * Staff can replace the price on one booking, with a reason.
+ * Staff can change the price on the invoice, with a reason.
  *
  * Quote fields (start time, length, drinks, company, food) are
  * required on the form but optional here: inquiries saved before they existed
  * show them blank and must stay editable. Filter company-paid inquiries with
  * the list view's Filters → "Company paying" is "Yes".
  */
-import type { CollectionConfig, TextareaFieldValidation } from 'payload'
-import { textarea } from 'payload/shared'
-import type { EventInquiry } from '@/src/payload-types'
+import type { CollectionConfig } from 'payload'
 import { adminAccess, adminFieldAccess, eventManagerAccess } from '@/src/access/roles'
 import {
+  EVENT_INQUIRY_ARRANGEMENTS,
   EVENT_INQUIRY_DRINKS,
   EVENT_INQUIRY_FOOD_PLANS,
   EVENT_INQUIRY_MAX_HEADCOUNT,
@@ -25,15 +26,8 @@ import {
   EVENT_INQUIRY_SAVED_DURATIONS,
   EVENT_INQUIRY_YES_NO,
 } from '@/lib/events/inquiry'
+import { INVOICE_STATUSES } from '@/lib/bookings/invoice-status'
 import { slackDiagnosticsField } from './utils/slackDiagnosticsField'
-
-/** A changed price always says why. */
-const requireOverrideReason: TextareaFieldValidation = (value, options) => {
-  const { overrideRental, overrideBarMinimum } = options.data as Partial<EventInquiry>
-  const changed = overrideRental != null || overrideBarMinimum != null
-  if (changed && !value?.trim()) return 'Say why the price is different.'
-  return textarea(value, options)
-}
 
 export const EventInquiries: CollectionConfig = {
   slug: 'event-inquiries',
@@ -55,6 +49,7 @@ export const EventInquiries: CollectionConfig = {
     defaultColumns: [
       'name',
       'status',
+      'invoiceStatus',
       'preferredDate',
       'startTime',
       'taproom',
@@ -64,7 +59,7 @@ export const EventInquiries: CollectionConfig = {
       'createdAt',
     ],
     description:
-      'Requests from /private-events, not confirmed bookings. Marking Booked does not create an Event; enter that booking separately.',
+      'Requests from /private-events, not confirmed bookings. When a rental invoice is paid, the inquiry is marked Booked and a private event is added. Marking Booked by hand does not add one.',
   },
   fields: [
     { name: 'submissionKey', type: 'text', unique: true, admin: { hidden: true } },
@@ -208,6 +203,36 @@ export const EventInquiries: CollectionConfig = {
       ],
     },
     {
+      name: 'arrangement',
+      type: 'select',
+      options: [...EVENT_INQUIRY_ARRANGEMENTS],
+      label: 'Space picked',
+      admin: { condition: (data) => Boolean(data?.arrangement) },
+    },
+    {
+      // What the visitor ticked, kept word for word.
+      name: 'spilloverTerms',
+      type: 'textarea',
+      label: 'Agreed to',
+      access: { create: () => false, update: () => false },
+      admin: {
+        readOnly: true,
+        rows: 2,
+        condition: (data) => Boolean(data?.spilloverTerms),
+      },
+    },
+    {
+      name: 'spilloverAcceptedAt',
+      type: 'date',
+      label: 'Agreed at',
+      access: { create: () => false, update: () => false },
+      admin: {
+        readOnly: true,
+        date: { pickerAppearance: 'dayAndTime' },
+        condition: (data) => Boolean(data?.spilloverTerms),
+      },
+    },
+    {
       name: 'message',
       type: 'textarea',
       maxLength: EVENT_INQUIRY_MAX_TEXT,
@@ -225,41 +250,30 @@ export const EventInquiries: CollectionConfig = {
       },
     },
     {
-      type: 'collapsible',
-      label: 'Change the price for this booking',
-      admin: { initCollapsed: true },
-      fields: [
-        {
-          type: 'row',
-          fields: [
-            {
-              name: 'overrideRental',
-              type: 'number',
-              min: 0,
-              label: 'Rental ($)',
-              admin: {
-                step: 0.01,
-                description: 'Replaces the quoted rental, extra hours included.',
-              },
-            },
-            {
-              name: 'overrideBarMinimum',
-              type: 'number',
-              min: 0,
-              label: 'Bar minimum ($)',
-              admin: { step: 0.01, description: 'Enter 0 for none.' },
-            },
-          ],
-        },
-        {
-          name: 'overrideReason',
-          type: 'textarea',
-          maxLength: 500,
-          label: 'Reason',
-          validate: requireOverrideReason,
-          admin: { rows: 2 },
-        },
-      ],
+      name: 'invoices',
+      type: 'ui',
+      admin: {
+        components: { Field: '@/src/components/admin/EventInvoicePanel#EventInvoicePanel' },
+      },
+    },
+    {
+      // The latest invoice's status, copied here by lib/bookings so the list can show it.
+      name: 'invoiceStatus',
+      label: 'Invoice',
+      type: 'select',
+      options: [...INVOICE_STATUSES],
+      access: { create: () => false, update: () => false },
+      admin: { readOnly: true, position: 'sidebar' },
+    },
+    {
+      name: 'event',
+      type: 'relationship',
+      relationTo: 'events',
+      admin: {
+        position: 'sidebar',
+        description:
+          'Filled in when the invoice is paid. Pick an event here if you already made one, and no second one is created.',
+      },
     },
     slackDiagnosticsField,
     {

@@ -24,6 +24,7 @@ import * as dropHallOfFame from './20261207_230000_drop_hall_of_fame'
 import * as seedPricingTiers from './20261221_120000_seed_pricing_tiers'
 import * as dropEmbeddedReviews from './20261231_120000_drop_embedded_reviews'
 import * as seedBookingRates from './20270101_120000_seed_booking_rates'
+import * as eventInvoiceIndexes from './20270101_130000_event_invoice_indexes'
 
 export const migrations = [
   {
@@ -125,5 +126,10 @@ export const migrations = [
     up: seedBookingRates.up,
     down: seedBookingRates.down,
     name: '20270101_120000_seed_booking_rates',
+  },
+  {
+    up: eventInvoiceIndexes.up,
+    down: eventInvoiceIndexes.down,
+    name: '20270101_130000_event_invoice_indexes',
   },
 ]

@@ -13,7 +13,9 @@ import { addDays, dayOfWeek } from '@/lib/utils/schedule-heatmap'
 import {
   easternInstant,
   quoteBooking,
+  spaceChoices,
   type BookingCalendar,
+  type BookingQuote,
   type BookingRequest,
   type QuoteResult,
   type VersionedRates,
@@ -41,12 +43,18 @@ function openHours(
 }
 
 /**
- * The saved rates, read from the newest version so the rates and the version ID
- * can't come from two different saves. Null until rates are saved once.
+ * The saved rates, read from a stored version so the rates and the version ID
+ * can't come from two different saves: the newest, or `version` if it still
+ * exists. Null until rates are saved once.
  */
-async function loadRates(payload: Payload, as: Identity): Promise<VersionedRates | null> {
+export async function loadRates(
+  payload: Payload,
+  as: Identity,
+  version?: string,
+): Promise<VersionedRates | null> {
   const { docs } = await payload.findGlobalVersions({
     slug: 'booking-rates',
+    where: version ? { id: { equals: version } } : {},
     sort: '-updatedAt',
     limit: 1,
     depth: 0,
@@ -56,10 +64,15 @@ async function loadRates(payload: Payload, as: Identity): Promise<VersionedRates
   return docs[0] ? { version: String(docs[0].id), rates: docs[0].version } : null
 }
 
-async function loadCalendar(
+/**
+ * The day's open hours and events. `own` holds the IDs of the booking's own event
+ * and invoice: an event with either is the booking itself, so it can't clash.
+ */
+export async function loadCalendar(
   payload: Payload,
-  { taproom, date }: BookingRequest,
+  { taproom, date }: Pick<BookingRequest, 'taproom' | 'date'>,
   as: Identity,
+  own: string[] = [],
 ): Promise<BookingCalendar> {
   const nextDate = addDays(date, 1)
   const [location, special, oneOff, recurring] = await Promise.all([
@@ -116,7 +129,9 @@ async function loadCalendar(
   ])
 
   const events = mergeScheduledEvents(
-    oneOff.docs,
+    oneOff.docs.filter(
+      ({ id, invoiceKey }) => !own.includes(id) && !own.includes(invoiceKey ?? ''),
+    ),
     expandRecurringEvents(recurring.docs, date, date),
     Infinity,
   )
@@ -131,7 +146,8 @@ async function loadCalendar(
         clockFromStoredTime(event.startTime, EST_TIMEZONE) || '00:00',
         clockFromStoredTime(event.endTime, EST_TIMEZONE) || '00:00',
       ),
-      blocks: event.visibility === 'private' ? 'everything' : 'buyouts',
+      isPrivate: event.visibility === 'private',
+      space: 'space' in event ? event.space : null,
     })),
   }
 }
@@ -149,8 +165,19 @@ export async function loadQuote(
   if (!rates) {
     return {
       quote: null,
+      choices: [],
       reasons: [{ code: 'no-rate', message: 'No booking rates are saved yet.' }],
     }
   }
   return quoteBooking(request, rates, calendar)
+}
+
+/** Both prices when the booking can be spillover or a buyout; otherwise none. */
+export async function loadSpaceChoices(
+  payload: Payload,
+  request: BookingRequest,
+  as: Identity,
+): Promise<BookingQuote[]> {
+  const rates = await loadRates(payload, as)
+  return rates ? spaceChoices(request, rates) : []
 }

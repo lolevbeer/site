@@ -112,6 +112,10 @@ export default function PrivacyPage() {
               Square, not this site.
             </li>
             <li>
+              Square, if we invoice you for a private event. We send your name, email, company
+              name and booking details. You pay on Square&apos;s page; we never see your card.
+            </li>
+            <li>
               Slack, to notify staff about form submissions. For private events, we send your
               answers, including your name, email, phone number and note, so our events team
               can prepare a quote and reply. Donation and job notifications do not include

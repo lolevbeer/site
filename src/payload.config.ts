@@ -20,6 +20,7 @@ import { BeerReviews } from './collections/BeerReviews'
 import { Events } from './collections/Events'
 import { DonationRequests } from './collections/DonationRequests'
 import { EventInquiries } from './collections/EventInquiries'
+import { EventInvoices } from './collections/EventInvoices'
 import { Jobs } from './collections/Jobs'
 import { JobApplications } from './collections/JobApplications'
 import { RecurringEvents } from './collections/RecurringEvents'
@@ -390,6 +391,7 @@ export default buildConfig({
     Events,
     RecurringEvents,
     EventInquiries,
+    EventInvoices,
     DonationRequests,
     Food,
     FoodVendors,
