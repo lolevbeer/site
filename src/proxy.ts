@@ -7,6 +7,7 @@ export function proxy(request: NextRequest) {
   const source = request.nextUrl.searchParams.get('url')
   const thumbnail = source && reviewThumbnail(source)
   if (thumbnail) return imageRedirect(thumbnail)
+  if (source?.startsWith('https://images.untp.beer/crop?')) return NextResponse.next()
 
   const url = request.nextUrl.clone()
   const params = url.searchParams
@@ -21,6 +22,7 @@ export function proxy(request: NextRequest) {
   const width = allowedImageWidthFor(Number(params.get('w')))
   if (width !== null) params.set('w', String(width))
   if (width === null && !escaped) return NextResponse.next()
+  url.pathname = '/_next/image'
   return imageRedirect(url.toString())
 }
 
@@ -47,8 +49,10 @@ export const config = {
       source: '/_next/image',
       has: [
         { type: 'query', key: 'amp;w', value: '[0-9]+' },
-        { type: 'query', key: 'amp;q', value: '(70|75)' },
+        { type: 'query', key: 'amp;q', value: '[0-9]+' },
       ],
     },
+    // Vercel handles /_next/image before Proxy, unlike a standalone Next server.
+    { source: '/legacy/image' },
   ],
 }

@@ -13,6 +13,30 @@ const publicRoutes = [
   ['/faq', 'Frequently Asked Questions'],
 ] as const
 
+test('MCP clients discover the canonical issuer without redirects or authentication', async ({ request }) => {
+  const canonical = await request.get('/api/mcp/oauth/.well-known/openid-configuration')
+  expect(canonical.status()).toBe(200)
+  const metadata = await canonical.json()
+  const issuer = new URL('/api/mcp/oauth', canonical.url()).href
+  expect(metadata).toMatchObject({
+    issuer,
+    authorization_endpoint: `${issuer}/authorize`,
+    token_endpoint: `${issuer}/token`,
+    registration_endpoint: `${issuer}/register`,
+    code_challenge_methods_supported: ['S256'],
+    token_endpoint_auth_methods_supported: ['none'],
+  })
+
+  for (const path of ['oauth-authorization-server', 'openid-configuration']) {
+    const response = await request.get(`/.well-known/${path}/api/mcp/oauth`, { maxRedirects: 0 })
+    expect(response.status()).toBe(200)
+    expect(response.headers()['content-type']).toContain('application/json')
+    expect(response.headers()['cache-control']).toBe('no-store')
+    expect(response.headers()['access-control-allow-origin']).toBe('*')
+    expect(await response.json()).toEqual(metadata)
+  }
+})
+
 test('public routes render their expected headings', async ({ page }) => {
   for (const [route, heading] of publicRoutes) {
     await page.goto(route)

@@ -73,10 +73,17 @@ describe('image width proxy', () => {
     expect(proxy(new NextRequest(location)).headers.get('location')).toBeNull()
   })
 
+  it('returns Vercel legacy requests to the optimizer with a supported width', () => {
+    const request = new NextRequest('https://lolev.beer/legacy/image?url=%2Fbeer.png&w=750&q=75')
+    const location = new URL(proxy(request).headers.get('location')!)
+    expect(location.pathname).toBe('/_next/image')
+    expect(location.searchParams.get('w')).toBe('828')
+  })
+
   it('limits the width matcher to retired widths', () => {
     const [rule] = config.matcher
     expect(rule.source).toBe('/_next/image')
-    const matcher = new RegExp(`^${rule.has[0].value}$`)
+    const matcher = new RegExp(`^${rule.has![0].value}$`)
     for (const width of RETIRED_IMAGE_WIDTHS) expect(matcher.test(String(width))).toBe(true)
     for (const width of [...ALLOWED, 7500, 75]) expect(matcher.test(String(width))).toBe(false)
   })
