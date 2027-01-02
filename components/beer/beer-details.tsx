@@ -49,6 +49,7 @@ import {
   getPricingLines,
 } from '@/lib/utils/packaging-utils'
 import { stripReviewHtml } from '@/lib/utils/review-text'
+import { reviewThumbnail } from '@/lib/utils/review-thumbnail'
 
 /** A taproom with its landing-page slug (links to `/<slug>`). */
 export interface TaproomRef {
@@ -176,6 +177,26 @@ function formatReviewDate(dateStr: string): string {
   if (diffDays < 28) return formatUnit(Math.floor(diffDays / 7), 'week')
   if (diffDays < 365) return formatUnit(Math.floor(diffDays / 30), 'month')
   return formatUnit(Math.floor(diffDays / 365), 'year')
+}
+
+function ReviewPhoto({ source, username }: { source: string; username: string }) {
+  const [failed, setFailed] = useState(false)
+  if (failed) return null
+  const thumbnail = reviewThumbnail(source)
+  if (!thumbnail) return null
+
+  return (
+    <Image
+      src={thumbnail}
+      alt={`Review photo by ${username}`}
+      width={96}
+      height={96}
+      unoptimized
+      referrerPolicy="no-referrer"
+      className="w-24 h-24 flex-shrink-0 rounded-lg bg-muted object-cover"
+      onError={() => setFailed(true)}
+    />
+  )
 }
 
 export function BeerDetails({ beer, availability, className = '' }: BeerDetailsProps) {
@@ -438,15 +459,7 @@ export function BeerDetails({ beer, availability, className = '' }: BeerDetailsP
               const content = (
                 <>
                   {review.image && (
-                    <div className="relative w-24 h-24 flex-shrink-0 overflow-hidden rounded-lg bg-muted">
-                      <Image
-                        src={review.image}
-                        alt={`Review photo by ${review.username}`}
-                        fill
-                        className="object-cover"
-                        sizes="96px"
-                      />
-                    </div>
+                    <ReviewPhoto key={review.image} source={review.image} username={review.username} />
                   )}
                   <div className="flex-1 min-w-0 flex flex-col gap-0.5">
                     <div className="flex items-center gap-1">
