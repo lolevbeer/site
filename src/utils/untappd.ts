@@ -98,7 +98,7 @@ export interface UntappdData {
  */
 const PERMANENT_STATUSES = new Set([404, 410])
 
-function retryAfterMs(header: string | null): number {
+export function retryAfterMs(header: string | null): number {
   if (!header) return 0
   const now = Date.now()
   // Date.parse also accepts malformed delta-seconds such as "-99" as years.

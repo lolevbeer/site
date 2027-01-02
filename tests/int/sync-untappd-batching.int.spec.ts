@@ -13,6 +13,7 @@ const handleSchedules = vi.fn()
 const runJobs = vi.fn()
 
 vi.mock('payload', () => ({
+  createPayloadRequest: vi.fn(async ({ context }) => ({ context })),
   getPayload: vi.fn(async () => ({
     find,
     update,
@@ -221,9 +222,14 @@ describe('sync-untappd job task', () => {
     })
     await drainTimers(runUntappdRatingsSync(payload))
     expect(logger.error).toHaveBeenCalledTimes(1)
-    expect(logger.error).toHaveBeenCalledWith('Untappd sync incomplete', expect.objectContaining({
-      errors: 2, unavailable: 1, failures: { http_429: 2, http_404: 1 },
-    }))
+    expect(logger.error).toHaveBeenCalledWith(
+      'Untappd sync incomplete',
+      expect.objectContaining({
+        errors: 2,
+        unavailable: 1,
+        failures: { http_429: 2, http_404: 1 },
+      }),
+    )
   })
 
   it('throws from the task handler so Payload runs its configured retries', async () => {
@@ -298,20 +304,13 @@ describe('sync-untappd cron runner', () => {
 
     expect(response.status).toBe(200)
     expect(handleSchedules).toHaveBeenCalledWith({ queue: 'maintenance' })
-    expect(runJobs).toHaveBeenCalledTimes(2)
+    expect(runJobs).toHaveBeenCalledTimes(1)
     expect(runJobs).toHaveBeenCalledWith({
       queue: 'maintenance',
       limit: 1,
       sequential: true,
       overrideAccess: true,
       where: { taskSlug: { equals: 'syncUntappdRatings' } },
-    })
-    expect(runJobs).toHaveBeenCalledWith({
-      queue: 'maintenance',
-      limit: 1,
-      sequential: true,
-      overrideAccess: true,
-      where: { taskSlug: { not_equals: 'syncUntappdRatings' } },
     })
     // 'kiosk-menus' refreshes the TV menu displays after the nightly sync.
     expect(revalidateTag.mock.calls.map((call) => call[0]).sort()).toEqual([
@@ -338,6 +337,12 @@ describe('sync-untappd cron runner', () => {
 
     const response = await GET(cronRequest())
 
+    expect(runJobs).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        req: { context: { revalidateReviewPages: true } },
+        where: { taskSlug: { not_equals: 'syncUntappdRatings' } },
+      }),
+    )
     // The other job's failure still fails the wake.
     expect(response.status).toBe(503)
     expect(revalidateTag).not.toHaveBeenCalled()
