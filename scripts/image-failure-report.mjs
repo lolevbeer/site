@@ -1,8 +1,21 @@
+const retryAccept = 'image/jpeg,image/png,image/*'
+
+function escapedOptimizerRetry(row) {
+  if (row.http_accept !== retryAccept) return false
+  const prefix = 'https://lolev.beer/_next/image?'
+  if (!row.referrer_url?.startsWith(prefix)) return false
+  const params = new URLSearchParams(row.referrer_url.slice(prefix.length))
+  return params.has('url') && params.has('amp;w') && params.has('amp;q') &&
+    !params.has('w') && !params.has('q')
+}
+
 // Only treat absent page traffic as supporting evidence. Cached pages, shared
 // addresses and privacy tools make it unsuitable as a classifier on its own.
 function pattern(row, pageClients) {
   const { client_ip: ip, client_ja4_digest: fingerprint, http_accept: accept } = row
   if (!ip || !fingerprint || pageClients.has(ip)) return null
+  // A scraper can request the HTML-escaped URL first as */* and then as an image.
+  if (escapedOptimizerRetry(row)) return `${fingerprint}:*/*`
   const generic = accept === '' || accept === '*/*'
   const unusualImage = accept === 'image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8' &&
     /Chrome\/[1-9]\d{2,}\./.test(row.client_user_agent)
@@ -34,14 +47,24 @@ export function classifyFailures(failures, pageClients) {
       totals.Unexplained += count
       continue
     }
-    const group = patterns.get(key) ?? { addresses: new Set(), count: 0 }
-    group.addresses.add(row.client_ip)
-    group.count += count
+    const group = patterns.get(key) ?? { addresses: new Set(), count: 0, retries: [] }
+    if (row.http_accept === retryAccept) {
+      group.retries.push(row)
+    } else {
+      group.addresses.add(row.client_ip)
+      group.count += count
+    }
     patterns.set(key, group)
   }
-  for (const { addresses, count } of patterns.values()) {
-    const repeated = addresses.size >= 5 && count >= 10
-    totals[repeated ? 'Probable automation' : 'Unexplained'] += count
+  for (const { addresses, count, retries } of patterns.values()) {
+    // Match after grouping: Vercel can return the two requests in either order.
+    let matching = count
+    for (const retry of retries) {
+      if (addresses.has(retry.client_ip)) matching += retry.vercel_request_count_sum
+      else totals.Unexplained += retry.vercel_request_count_sum
+    }
+    const repeated = addresses.size >= 5 && matching >= 10
+    totals[repeated ? 'Probable automation' : 'Unexplained'] += matching
   }
   return totals
 }

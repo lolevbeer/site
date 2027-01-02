@@ -43,6 +43,37 @@ it('requires both volume and distinct addresses after excluding page traffic', (
   expect(classifyFailures([...rows.slice(1), { ...rows[0], vercel_request_count_sum: 1 }], new Set()).Unexplained).toBe(9)
 })
 
+const probes = Array.from({ length: 8 }, (_, i) => ({
+  ...failure(i + 1), vercel_request_count_sum: 1,
+}))
+const retries = probes.slice(0, 6).map(row => ({
+  ...row,
+  http_accept: 'image/jpeg,image/png,image/*',
+  referrer_url: 'https://lolev.beer/_next/image?url=%2Fcan.webp&amp;w=2560&amp;q=75',
+}))
+
+it('groups six escaped retry pairs and two matching probes but not isolated fingerprints', () => {
+  const results = classifyFailures([
+    ...retries, ...probes,
+    { ...probes[0], client_ja4_digest: 'isolated' },
+    { ...probes[1], http_accept: 'image/*,*/*;q=0.8' },
+  ], new Set())
+  expect(results['Probable automation']).toBe(14)
+  expect(results.Unexplained).toBe(2)
+})
+
+it('does not pool normal URLs, foreign origins, unmatched retries or page visitors', () => {
+  const results = classifyFailures([
+    ...probes, retries[0], retries[4], retries[5],
+    { ...retries[1], referrer_url: retries[1].referrer_url.replaceAll('&amp;', '&') },
+    { ...retries[2], referrer_url: retries[2].referrer_url.replace('lolev.beer', 'example.org') },
+    { ...retries[3], client_ip: '192.0.2.99' },
+    retries[3],
+  ], new Set([probes[3].client_ip]))
+  expect(results.Unexplained).toBe(5)
+  expect(results['Probable automation']).toBe(10)
+})
+
 it('keeps the 24-hour window exact when Vercel rounds long queries to whole hours', () => {
   const hour = 3_600_000
   const start = 600_000

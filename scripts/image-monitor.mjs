@@ -29,6 +29,7 @@ function metrics(filter, dimensions) {
 
 const failures = metrics("request_path eq '/_next/image' and http_status ge 400", [
   'bot_verified', 'bot_category', 'client_ip', 'client_ja4_digest', 'client_user_agent', 'http_accept',
+  'referrer_url',
 ])
 const pageTraffic = ['html', 'javascript', 'css', 'x-component']
   .map(type => `contains(content_type, '${type}')`).join(' or ')
