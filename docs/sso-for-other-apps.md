@@ -38,6 +38,16 @@ app needs.
 
 Preview deployments are their own issuer, at their own domain.
 
+Clients that use issuer-path discovery can also fetch either of these URLs:
+
+- `https://lolev.beer/.well-known/oauth-authorization-server/api/mcp/oauth`
+- `https://lolev.beer/.well-known/openid-configuration/api/mcp/oauth`
+
+Both return the same metadata directly, without a redirect. The issuer stays
+`https://lolev.beer/api/mcp/oauth`; these are discovery aliases, not separate
+authorization servers. The OpenID-shaped metadata does not mean ID tokens are
+issued.
+
 ## One-time setup
 
 ### 1. Choose the callback URL
