@@ -17,6 +17,7 @@
     "build": "pnpm migrate:prod && NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next build",
     "start": "NODE_OPTIONS=--no-deprecation next start",
     "lint": "eslint .",
+    "monitor:images": "node scripts/image-monitor.mjs",
     "lint:fix": "eslint --fix",
     "type-check": "next typegen && tsc --noEmit",
     "preview": "pnpm build && pnpm start",
