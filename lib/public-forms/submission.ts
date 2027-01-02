@@ -4,12 +4,17 @@ import { reserveIpHashSlot } from './durable-limit'
 
 export type FormCollection = 'donation-requests' | 'job-applications' | 'event-inquiries'
 
-/** Exact normalized content is one submission; changed content is a distinct request. */
+/**
+ * Exact normalized content is one submission; changed content is a distinct request.
+ * `derive` adds data that is not part of that content, such as a quote, so a retry is
+ * still the same submission after it changes. It runs only for a row about to be saved.
+ */
 export async function savePublicForm<C extends FormCollection>(
   payload: Payload,
   collection: C,
   data: RequiredDataFromCollectionSlug<C>,
   ipHash: string,
+  derive?: () => Promise<Partial<RequiredDataFromCollectionSlug<C>>>,
 ) {
   const submissionKey = createHash('sha256').update(JSON.stringify(data)).digest('hex')
   const findExisting = () =>
@@ -26,7 +31,7 @@ export async function savePublicForm<C extends FormCollection>(
   try {
     const doc = await payload.create({
       collection,
-      data: { ...data, ipHash, submissionKey },
+      data: { ...data, ...(await derive?.()), ipHash, submissionKey },
       overrideAccess: true,
     })
     return { status: 'created' as const, doc }

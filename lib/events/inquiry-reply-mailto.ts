@@ -8,7 +8,7 @@ import type { EventInquiry } from '@/src/payload-types'
 import { clipDetails, replyMailto } from '@/lib/email/reply-mailto'
 import {
   EVENTS_EMAIL,
-  EVENT_INQUIRY_DURATIONS,
+  EVENT_INQUIRY_SAVED_DURATIONS,
   occasionAdminLabel,
   optionLabel,
 } from '@/lib/events/inquiry'
@@ -21,7 +21,7 @@ export function inquiryReplyMailto(inquiry: Partial<EventInquiry>): string | nul
   // An unpopulated relationship is a bare ID; leave the line out rather than show it.
   const taproom = typeof inquiry.taproom === 'object' ? inquiry.taproom?.name : undefined
   const occasion = inquiry.occasion ? occasionAdminLabel(inquiry.occasion) : undefined
-  const length = optionLabel(EVENT_INQUIRY_DURATIONS, inquiry.duration)
+  const length = optionLabel(EVENT_INQUIRY_SAVED_DURATIONS, inquiry.duration)
 
   const body = [
     `Hi ${inquiry.name ?? ''},`,

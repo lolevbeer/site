@@ -6,12 +6,15 @@
  * emails events@ plus a receipt to the visitor in after() so a slow Slack or
  * email provider cannot stall the thank-you.
  *
+ * Each inquiry is priced from the saved booking rates and stored with its quote
+ * and review reasons. The visitor is not shown the price.
+ *
  * Untrusted input: `unknown`. Honeypot spam and exact-content retries return
  * `{ ok: true }` without a write. Slack and email are best-effort.
  */
 
 import { after } from 'next/server'
-import { getPayload } from 'payload'
+import { getPayload, type Payload } from 'payload'
 import config from '@/src/payload.config'
 import { logger } from '@/lib/utils/logger'
 import { readServerEnvironment } from '@/lib/config/server-env'
@@ -19,9 +22,12 @@ import {
   readEventInquiryInput,
   validateEventInquiry,
   type EventInquiryErrors,
+  type ValidatedEventInquiry,
 } from '@/lib/events/inquiry'
 import { buildEventInquirySlackMessage, eventInquirySlackChannel } from '@/lib/events/inquiry-slack'
 import { sendEventInquiryEmails } from '@/lib/events/inquiry-email'
+import { loadQuote } from '@/lib/bookings/load'
+import type { QuoteResult } from '@/lib/bookings/quote'
 import { firstFieldError, PUBLIC_FORM_INCOMPLETE } from '@/lib/public-forms/fields'
 import { isHoneypotFilled } from '@/lib/public-forms/honeypot'
 import { clientIp } from '@/lib/public-forms/request-ip'
@@ -37,6 +43,32 @@ export type SubmitEventInquiryResult =
 
 function fail(error: string, errors?: EventInquiryErrors): SubmitEventInquiryResult {
   return { ok: false, error, errors }
+}
+
+/** Price the inquiry for staff. A failure is logged; it must never lose the inquiry. */
+async function quoteInquiry(
+  payload: Payload,
+  taproomId: string,
+  value: ValidatedEventInquiry,
+): Promise<QuoteResult | undefined> {
+  try {
+    return await loadQuote(
+      payload,
+      {
+        taproom: taproomId,
+        date: value.preferredDate,
+        startTime: value.startTime,
+        hours: Number.parseInt(value.duration, 10),
+        guests: value.headcount,
+        drinks: value.drinks,
+        companyPaid: value.companyPaid === 'yes',
+      },
+      { overrideAccess: true },
+    )
+  } catch (error) {
+    logger.error('Event inquiry quote failed', error)
+    return undefined
+  }
 }
 
 export async function submitEventInquiry(input: unknown): Promise<SubmitEventInquiryResult> {
@@ -89,6 +121,7 @@ export async function submitEventInquiry(input: unknown): Promise<SubmitEventInq
         message: value.message || undefined,
       },
       ipHash,
+      async () => ({ quote: await quoteInquiry(payload, taproom.id, value) }),
     )
     if (saved.status === 'limited') return fail(PUBLIC_FORM_IP_LIMIT_MESSAGE)
     if (saved.status === 'duplicate') return { ok: true }

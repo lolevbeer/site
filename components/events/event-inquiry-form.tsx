@@ -71,6 +71,12 @@ import { maximumEventDate } from '@/lib/donate/donation-request'
 import { formatDate, formatTime, parseLocalDate } from '@/lib/utils/formatters'
 import { toDateKey } from '@/lib/utils/food-dates'
 
+/** Just the number, so all six lengths fit one row on a phone. */
+const DURATION_BUTTONS = EVENT_INQUIRY_DURATIONS.map(({ value, label }) => ({
+  value,
+  label: label.replace(' hours', ''),
+}))
+
 /** Text fields checked when the visitor leaves them. */
 type BlurField = 'name' | 'email' | 'phone' | 'headcount' | 'companyName'
 
@@ -399,11 +405,15 @@ export function EventInquiryForm({
                       </SelectContent>
                     </Select>
                   </FormField>
-                  <FormField id="inquiry-duration" label="Length" error={fieldErrors.duration}>
+                  <FormField
+                    id="inquiry-duration"
+                    label="Length (hours)"
+                    error={fieldErrors.duration}
+                  >
                     <SegmentedControl
-                      aria-label="Length"
+                      aria-label="Length (hours)"
                       className="w-full"
-                      options={EVENT_INQUIRY_DURATIONS}
+                      options={DURATION_BUTTONS}
                       value={values.duration}
                       onValueChange={(value) => set('duration', value)}
                     />

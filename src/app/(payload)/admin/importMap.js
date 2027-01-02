@@ -18,6 +18,7 @@ import { ActiveCell as ActiveCell_6f9ddd13fe4007bd60fb2aa3ee6031e3 } from '@/src
 import { RepeatsCell as RepeatsCell_6f9ddd13fe4007bd60fb2aa3ee6031e3 } from '@/src/components/admin/SeriesCells'
 import { OccurrencePicker as OccurrencePicker_9d746544ad60598aa159fe4959bc3c61 } from '@/src/components/admin/SeriesDates'
 import { SeriesDates as SeriesDates_9d746544ad60598aa159fe4959bc3c61 } from '@/src/components/admin/SeriesDates'
+import { InquiryQuote as InquiryQuote_b2ae321048e7cf35898e838e6e87df15 } from '@/src/components/admin/QuoteSummary'
 import { DonationReplyButton as DonationReplyButton_939e9c59d658d71aef291a615b0cf0fe } from '@/src/components/admin/DonationReplyButton'
 import { FoodDateWarning as FoodDateWarning_f1a26c4c763b5f7447cc10d2b4b9a2e1 } from '@/src/components/FoodDateWarning'
 import { RecurringFoodPanel as RecurringFoodPanel_032391faa4e6d3f8fcc73d757cb68745 } from '@/src/components/admin/RecurringFoodPanel'
@@ -47,6 +48,8 @@ import { QueryPresetsColumnField as QueryPresetsColumnField_3817bf644402e67bfe65
 import { QueryPresetsWhereCell as QueryPresetsWhereCell_3817bf644402e67bfe6577f60ef982de } from '@payloadcms/ui'
 import { QueryPresetsWhereField as QueryPresetsWhereField_3817bf644402e67bfe6577f60ef982de } from '@payloadcms/ui'
 import { QueryPresetsAccessCell as QueryPresetsAccessCell_3817bf644402e67bfe6577f60ef982de } from '@payloadcms/ui'
+import { BookingRateRowLabel as BookingRateRowLabel_3e63fa9ec8f4640a66fd6e90c1b4f8fd } from '@/src/components/admin/BookingRateRowLabel'
+import { TryBooking as TryBooking_fa2652c675e69e6ea3359c6f0006a645 } from '@/src/components/admin/TryBooking'
 import { RecurringFoodGrid as RecurringFoodGrid_0c1dc1aa84aa3f4861a00292ec49d05d } from '@/src/components/RecurringFoodGrid'
 import { AlignFeatureClient as AlignFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { SlackChannelTestButton as SlackChannelTestButton_38589035e16c1a3c89c1a5f9b8dbb9c5 } from '@/src/components/admin/SlackChannelTestButton'
@@ -91,6 +94,7 @@ export const importMap = {
   "@/src/components/admin/SeriesCells#RepeatsCell": RepeatsCell_6f9ddd13fe4007bd60fb2aa3ee6031e3,
   "@/src/components/admin/SeriesDates#OccurrencePicker": OccurrencePicker_9d746544ad60598aa159fe4959bc3c61,
   "@/src/components/admin/SeriesDates#SeriesDates": SeriesDates_9d746544ad60598aa159fe4959bc3c61,
+  "@/src/components/admin/QuoteSummary#InquiryQuote": InquiryQuote_b2ae321048e7cf35898e838e6e87df15,
   "@/src/components/admin/DonationReplyButton#DonationReplyButton": DonationReplyButton_939e9c59d658d71aef291a615b0cf0fe,
   "@/src/components/FoodDateWarning#FoodDateWarning": FoodDateWarning_f1a26c4c763b5f7447cc10d2b4b9a2e1,
   "@/src/components/admin/RecurringFoodPanel#RecurringFoodPanel": RecurringFoodPanel_032391faa4e6d3f8fcc73d757cb68745,
@@ -120,6 +124,8 @@ export const importMap = {
   "@payloadcms/ui#QueryPresetsWhereCell": QueryPresetsWhereCell_3817bf644402e67bfe6577f60ef982de,
   "@payloadcms/ui#QueryPresetsWhereField": QueryPresetsWhereField_3817bf644402e67bfe6577f60ef982de,
   "@payloadcms/ui#QueryPresetsAccessCell": QueryPresetsAccessCell_3817bf644402e67bfe6577f60ef982de,
+  "@/src/components/admin/BookingRateRowLabel#BookingRateRowLabel": BookingRateRowLabel_3e63fa9ec8f4640a66fd6e90c1b4f8fd,
+  "@/src/components/admin/TryBooking#TryBooking": TryBooking_fa2652c675e69e6ea3359c6f0006a645,
   "@/src/components/RecurringFoodGrid#RecurringFoodGrid": RecurringFoodGrid_0c1dc1aa84aa3f4861a00292ec49d05d,
   "@payloadcms/richtext-lexical/client#AlignFeatureClient": AlignFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@/src/components/admin/SlackChannelTestButton#SlackChannelTestButton": SlackChannelTestButton_38589035e16c1a3c89c1a5f9b8dbb9c5,

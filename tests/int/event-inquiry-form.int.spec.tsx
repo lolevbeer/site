@@ -145,16 +145,14 @@ describe('EventInquiryForm', () => {
     expect(screen.getByRole('button', { name: 'Not sure' }).getAttribute('aria-pressed')).toBe(
       'true',
     )
-    expect(screen.getByRole('button', { name: '3 hours' }).getAttribute('aria-pressed')).toBe(
-      'true',
-    )
+    expect(screen.getByRole('button', { name: '3' }).getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(screen.getByRole('button', { name: 'Host tab' }))
-    fireEvent.click(screen.getByRole('button', { name: '5+ hours' }))
+    fireEvent.click(screen.getByRole('button', { name: '6' }))
     fireEvent.click(screen.getByRole('button', { name: 'Send inquiry' }))
     await waitFor(() => expect(submitEventInquiry).toHaveBeenCalled())
     expect(submitEventInquiry.mock.calls[0][0]).toMatchObject({
       drinks: 'host-tab',
-      duration: '5h+',
+      duration: '6h',
     })
   })
 

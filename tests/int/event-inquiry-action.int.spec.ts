@@ -11,6 +11,8 @@ const create = vi.fn()
 const find = vi.fn()
 const update = vi.fn()
 const sendEmail = vi.fn()
+const findByID = vi.fn()
+const findGlobalVersions = vi.fn()
 const slackApi = vi.fn()
 const reserveIpHashSlot = vi.fn()
 
@@ -31,6 +33,8 @@ vi.mock('payload', () => ({
     update,
     sendEmail,
     findGlobal: async () => ({}),
+    findByID,
+    findGlobalVersions,
   })),
 }))
 vi.mock('@/src/payload.config', () => ({ default: {} }))
@@ -51,6 +55,7 @@ import { submitEventInquiry } from '@/src/actions/event-inquiry'
 import { emptyEventInquiry } from '@/lib/events/inquiry'
 import { PUBLIC_FORM_IP_LIMIT_MESSAGE } from '@/lib/public-forms/rate-limit'
 import { getDateEST } from '@/lib/utils/date'
+import { seededRates } from '../helpers/booking-rates'
 
 function valid() {
   return {
@@ -98,6 +103,8 @@ describe('submitEventInquiry', () => {
       return { docs: [] }
     })
     create.mockResolvedValue({ id: 'inq-1' })
+    findByID.mockResolvedValue({ id: 'loc-1' })
+    findGlobalVersions.mockResolvedValue({ docs: [] })
     update.mockResolvedValue({})
     slackApi.mockResolvedValue(true)
   })
@@ -202,7 +209,7 @@ describe('submitEventInquiry', () => {
       occasion: 'work',
       flexibleDate: true,
       otherDates: ['2026-11-21', '2026-11-27'],
-      duration: '5h+',
+      duration: '5h',
       drinks: 'host-tab',
       companyName: 'Acme Corp',
       foodPlan: 'food-truck',
@@ -221,7 +228,7 @@ describe('submitEventInquiry', () => {
       'Preferred date: 2026-11-20 (flexible)',
       'Other dates: 2026-11-21, 2026-11-27',
       'Start time: 6:30pm',
-      'Length: 5+ hours',
+      'Length: 5 hours',
       'Guests: 30',
       'Drinks: Host tab',
       'Company paying: Yes',
@@ -231,6 +238,25 @@ describe('submitEventInquiry', () => {
     ]) {
       expect(lines).toContain(line)
     }
+  })
+
+  it('saves the quote and review reasons without telling the visitor', async () => {
+    const rates = await seededRates()
+    rates.spaces!.forEach((space) => (space.taproom = 'loc-1'))
+    rates.spaces = rates.spaces!.filter(({ name }) => name === 'Terrazzo Room')
+    findGlobalVersions.mockResolvedValue({ docs: [{ id: 'version-7', version: rates }] })
+    expect(await submitEventInquiry({ ...valid(), duration: '4h' })).toEqual({ ok: true })
+    expect(create.mock.calls[0][0].data.quote).toMatchObject({
+      // Friday at $450 plus an extra hour; the mocked taproom has no open hours.
+      quote: { rateVersion: 'version-7', rentalCents: 600_00 },
+      reasons: [{ code: 'outside-hours' }],
+    })
+  })
+
+  it('still saves the inquiry when pricing fails', async () => {
+    findGlobalVersions.mockRejectedValue(new Error('rates unavailable'))
+    expect(await submitEventInquiry(valid())).toEqual({ ok: true })
+    expect(create).toHaveBeenCalledTimes(1)
   })
 
   it('stores the company name when a company pays', async () => {

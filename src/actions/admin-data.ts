@@ -12,6 +12,13 @@ import {
   type Role,
 } from '@/src/access/roles'
 import type { FoodVendor, User } from '@/src/payload-types'
+import { loadQuote } from '@/lib/bookings/load'
+import type { BookingRequest, QuoteResult } from '@/lib/bookings/quote'
+import {
+  EVENT_INQUIRY_DRINKS,
+  EVENT_INQUIRY_MAX_HEADCOUNT,
+  EVENT_INQUIRY_START_TIMES,
+} from '@/lib/events/inquiry'
 import { WEEKDAYS_FROM_SUNDAY } from '@/lib/types/location'
 import {
   dayBounds,
@@ -116,6 +123,34 @@ export interface FoodEvent {
   date: string
   vendorId: string
   vendorName: string
+}
+
+function requireWholeNumber(value: number, max: number, label: string): number {
+  if (!Number.isInteger(value) || value < 1 || value > max) {
+    throw new Error(`Invalid ${label}`)
+  }
+
+  return value
+}
+
+/** Price a made-up booking for the "Try a booking" calculator, reading as the viewer. */
+export async function tryBooking(booking: BookingRequest): Promise<QuoteResult> {
+  const { payload, user } = await getAuthorizedPayload(EVENT_MANAGER_ROLES)
+  const request: BookingRequest = {
+    taproom: requireIdentifier(booking.taproom, 'taproom'),
+    date: requireDateOnly(booking.date),
+    startTime: requireOneOf(booking.startTime, EVENT_INQUIRY_START_TIMES, 'start time'),
+    hours: requireWholeNumber(booking.hours, 12, 'hours'),
+    guests: requireWholeNumber(booking.guests, EVENT_INQUIRY_MAX_HEADCOUNT, 'guests'),
+    drinks: requireOneOf(
+      booking.drinks,
+      EVENT_INQUIRY_DRINKS.map(({ value }) => value),
+      'drinks',
+    ),
+    companyPaid: booking.companyPaid === true,
+  }
+
+  return loadQuote(payload, request, { overrideAccess: false, user })
 }
 
 /**

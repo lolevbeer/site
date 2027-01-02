@@ -264,6 +264,7 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     'coming-soon': ComingSoon;
+    'booking-rates': BookingRate;
     'recurring-food': RecurringFood;
     'site-content': SiteContent;
     'site-seo': SiteSeo;
@@ -271,6 +272,7 @@ export interface Config {
   };
   globalsSelect: {
     'coming-soon': ComingSoonSelect<false> | ComingSoonSelect<true>;
+    'booking-rates': BookingRatesSelect<false> | BookingRatesSelect<true>;
     'recurring-food': RecurringFoodSelect<false> | RecurringFoodSelect<true>;
     'site-content': SiteContentSelect<false> | SiteContentSelect<true>;
     'site-seo': SiteSeoSelect<false> | SiteSeoSelect<true>;
@@ -1018,7 +1020,7 @@ export interface EventInquiry {
    * 24-hour, Eastern (18:30 is 6:30pm).
    */
   startTime?: string | null;
-  duration?: ('3h' | '4h' | '5h+') | null;
+  duration?: ('3h' | '4h' | '5h' | '6h' | '7h' | '8h' | '5h+') | null;
   flexibleDate?: boolean | null;
   /**
    * YYYY-MM-DD days the guest also offered.
@@ -1031,6 +1033,24 @@ export interface EventInquiry {
   companyPaid?: ('yes' | 'no') | null;
   companyName?: string | null;
   message?: string | null;
+  quote?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Replaces the quoted rental, extra hours included.
+   */
+  overrideRental?: number | null;
+  /**
+   * Enter 0 for none.
+   */
+  overrideBarMinimum?: number | null;
+  overrideReason?: string | null;
   /**
    * Set when the Slack ping succeeds. Empty means no successful ping is recorded.
    */
@@ -2056,6 +2076,10 @@ export interface EventInquiriesSelect<T extends boolean = true> {
   companyPaid?: T;
   companyName?: T;
   message?: T;
+  quote?: T;
+  overrideRental?: T;
+  overrideBarMinimum?: T;
+  overrideReason?: T;
   slackNotifiedAt?: T;
   slackError?: T;
   ipHash?: T;
@@ -2608,6 +2632,115 @@ export interface ComingSoon {
   createdAt?: string | null;
 }
 /**
+ * Prices for private events. Saving never changes a quote already given.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "booking-rates".
+ */
+export interface BookingRate {
+  id: string;
+  spaces?:
+    | {
+        name: string;
+        taproom: string | Location;
+        type: 'table' | 'semi-private' | 'buyout';
+        minGuests: number;
+        /**
+         * Blank means no limit.
+         */
+        maxGuests?: number | null;
+        /**
+         * A booking that ends in time gets this space over one with no end time.
+         */
+        latestEnd?:
+          | (
+              | '10:00'
+              | '10:30'
+              | '11:00'
+              | '11:30'
+              | '12:00'
+              | '12:30'
+              | '13:00'
+              | '13:30'
+              | '14:00'
+              | '14:30'
+              | '15:00'
+              | '15:30'
+              | '16:00'
+              | '16:30'
+              | '17:00'
+              | '17:30'
+              | '18:00'
+              | '18:30'
+              | '19:00'
+              | '19:30'
+              | '20:00'
+              | '20:30'
+              | '21:00'
+              | '21:30'
+              | '22:00'
+            )
+          | null;
+        blocks: 'nothing' | 'space' | 'taproom';
+        sunThu: {
+          rental: number;
+          minimumFlat?: number | null;
+          minimumPerGuest?: number | null;
+        };
+        friSat: {
+          rental: number;
+          minimumFlat?: number | null;
+          minimumPerGuest?: number | null;
+        };
+        tabTaxPercent: number;
+        /**
+         * Any other day goes to staff with a price filled in.
+         */
+        weekdays: ('sunday' | 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday')[];
+        instantCheckout?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Blank months, dates, days or spaces mean all of them. Percentages are of the base price, never of extra hours.
+   */
+  adjustments?:
+    | {
+        name: string;
+        /**
+         * Negative takes money off: -20 is 20% or $20 off.
+         */
+        amount: number;
+        unit: 'percent' | 'dollar';
+        appliesTo: 'rental' | 'bar-minimum' | 'both';
+        active?: boolean | null;
+        months?: ('1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '10' | '11' | '12')[] | null;
+        startDate?: string | null;
+        endDate?: string | null;
+        weekdays?: ('sunday' | 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday')[] | null;
+        /**
+         * Space names, exactly as on the Spaces tab.
+         */
+        spaces?: string[] | null;
+        id?: string | null;
+      }[]
+    | null;
+  settings: {
+    includedHours: number;
+    extraHourPrice: number;
+    minimumNoticeDays: number;
+    gapMinutes: number;
+    quoteDays: number;
+    checkoutHoldMinutes: number;
+    /**
+     * Online checkout is not built yet, so this does nothing for now.
+     */
+    customerCheckout?: boolean | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "recurring-food".
  */
@@ -3147,6 +3280,70 @@ export interface ComingSoonSelect<T extends boolean = true> {
         beer?: T;
         style?: T;
         id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "booking-rates_select".
+ */
+export interface BookingRatesSelect<T extends boolean = true> {
+  spaces?:
+    | T
+    | {
+        name?: T;
+        taproom?: T;
+        type?: T;
+        minGuests?: T;
+        maxGuests?: T;
+        latestEnd?: T;
+        blocks?: T;
+        sunThu?:
+          | T
+          | {
+              rental?: T;
+              minimumFlat?: T;
+              minimumPerGuest?: T;
+            };
+        friSat?:
+          | T
+          | {
+              rental?: T;
+              minimumFlat?: T;
+              minimumPerGuest?: T;
+            };
+        tabTaxPercent?: T;
+        weekdays?: T;
+        instantCheckout?: T;
+        id?: T;
+      };
+  adjustments?:
+    | T
+    | {
+        name?: T;
+        amount?: T;
+        unit?: T;
+        appliesTo?: T;
+        active?: T;
+        months?: T;
+        startDate?: T;
+        endDate?: T;
+        weekdays?: T;
+        spaces?: T;
+        id?: T;
+      };
+  settings?:
+    | T
+    | {
+        includedHours?: T;
+        extraHourPrice?: T;
+        minimumNoticeDays?: T;
+        gapMinutes?: T;
+        quoteDays?: T;
+        checkoutHoldMinutes?: T;
+        customerCheckout?: T;
       };
   updatedAt?: T;
   createdAt?: T;

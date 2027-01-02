@@ -53,7 +53,8 @@ Operations** puts menus and special hours first, followed by **Beer Catalog**,
 section headings to collapse groups you rarely use. The full-screen menu
 shows links side by side when they fit. Labels such as Other
 Menu Items (`products`), Food Bookings (`food`), Events Recurring
-(`recurring-events`), Food Recurring (the `recurring-food` global), Event
+(`recurring-events`), Food Recurring (the `recurring-food` global), Booking Rates
+(the `booking-rates` global), Event
 Inquiries (`event-inquiries`), Donations (`donation-requests`), Special Hours
 (`holiday-hours`), Content (the `site-content` global), SEO (the `site-seo`
 global), and Job
@@ -233,9 +234,39 @@ Widgets use Payload's own widget card, `Pill`, `Button`, `Tabs`, `Tooltip`, docu
 ## Globals
 
 - **Coming Soon Beers** — Drag releases into order. Pick a published beer or leave it blank to announce a style.
+- **Booking Rates** — Prices for private events (admins and event managers). See [Private-event prices](#private-event-prices).
 - **Food Recurring** — Choose a taproom and year. Vendor changes save immediately. Open a month under **Dates & skips** to skip or restore an individual date.
 - **Content** — Edit the homepage and About page under **Website copy**. Open **Daily headings & error message** for the shorter labels. **Slack Channels** and **Distributor Import** have their own tabs.
 - **SEO** — Set site defaults, then open **Pages** to override one URL at a time. Individual beers, taprooms and jobs have **Search & sharing** on their own records.
+
+## Private-event prices
+
+**Food & Events → Booking Rates** holds the prices; `lib/bookings/quote.ts` turns
+them into a quote in whole cents. Each inquiry is priced when it arrives. Staff
+see the price, and any reason to look closer, on the inquiry; the visitor does not.
+
+- **Spaces** set the guest range, rental, bar minimum, tab tax and the days
+  customers can book. With a flat and a per-guest bar minimum, the higher applies.
+  A space with a **Must end by** time wins over one without when the booking ends
+  in time. If two spaces still match, there is no price and staff decide.
+- **Adjustments** change the base rental, the bar minimum or both. Percentages are
+  always of the base price, so their order doesn't matter, and never touch extra
+  hours. Name spaces exactly as on the Spaces tab.
+- **Settings** cover included hours, extra hours, notice and the gap around other
+  events. A space with no rental price has no extra-hour charge. Quote length,
+  checkout hold and **Let customers pay online** are saved but nothing uses them yet.
+- **Try a booking** prices a made-up booking with the saved rates and the real
+  calendar. It saves nothing.
+- **Calendar:** Special Hours win over weekly hours. A private event blocks every
+  space, because events don't record which room they use; a public or recurring one
+  only blocks a buyout. An event with no start or end time takes the rest of the day.
+- **Versions:** Every save keeps a version, and a quote names the one it used, so
+  editing rates never changes an earlier quote.
+- **One-off prices:** On an inquiry, open **Change the price for this booking**.
+  A reason is required.
+
+Migration `20270101_120000_seed_booking_rates` fills in the starting rates on the
+next production build, and only if there are none.
 
 ## Email
 
@@ -380,7 +411,8 @@ date and guest count still share a row and contact fields stack. **Guests** and
 **Start time (Eastern)** are estimates for the quote; the start time is one list
 of half-hour slots from 10am to 10pm, stored as `HH:MM`. The guest count is a
 digits-only text field (a number field would change under a scroll wheel).
-Length, taproom, occasion, drinks, and food plan are one-tap button rows; drinks
+Length (3 to 8 hours exactly; older inquiries may say "5+ hours"), taproom,
+occasion, drinks, and food plan are one-tap button rows; drinks
 start on **Not sure**, and tapping a chosen occasion or food plan again clears
 it. Taproom buttons drop the "Lolev " prefix to fit phones.
 The flexible-date calendar shows one month on phones and three at desktop widths

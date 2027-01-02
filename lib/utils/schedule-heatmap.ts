@@ -123,7 +123,20 @@ export function openNightsWithoutFood(
   return count
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+export const MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+]
 
 /** Short weekday names, Sunday first (index = dayOfWeek). */
 export const DAY_NAMES = WEEKDAYS_FROM_SUNDAY.map((day) => day[0].toUpperCase() + day.slice(1, 3))

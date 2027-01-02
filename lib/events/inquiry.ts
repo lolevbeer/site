@@ -37,10 +37,19 @@ export function occasionAdminLabel(value: string): string | undefined {
   return EVENT_INQUIRY_OCCASIONS.find((option) => option.value === value)?.adminLabel
 }
 
-/** Event length. '3h' is the form's default. */
+/** Event length, exact because extra hours are priced. '3h' is the form's default. */
 export const EVENT_INQUIRY_DURATIONS = [
   { value: '3h', label: '3 hours' },
   { value: '4h', label: '4 hours' },
+  { value: '5h', label: '5 hours' },
+  { value: '6h', label: '6 hours' },
+  { value: '7h', label: '7 hours' },
+  { value: '8h', label: '8 hours' },
+] as const
+
+/** Lengths a saved inquiry can have: inquiries from before Jan 2027 may say "5+ hours". */
+export const EVENT_INQUIRY_SAVED_DURATIONS = [
+  ...EVENT_INQUIRY_DURATIONS,
   { value: '5h+', label: '5+ hours' },
 ] as const
 

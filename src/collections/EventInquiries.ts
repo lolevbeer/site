@@ -4,23 +4,36 @@
  * API is not a public drop-box and staff cannot create rows in admin.
  * Inquiries never become Events automatically.
  *
+ * `quote` is the price and review reasons worked out when the form was sent.
+ * Staff can replace the price on one booking, with a reason.
+ *
  * Quote fields (start time, length, drinks, company, food) are
  * required on the form but optional here: inquiries saved before they existed
  * show them blank and must stay editable. Filter company-paid inquiries with
  * the list view's Filters → "Company paying" is "Yes".
  */
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, TextareaFieldValidation } from 'payload'
+import { textarea } from 'payload/shared'
+import type { EventInquiry } from '@/src/payload-types'
 import { adminAccess, adminFieldAccess, eventManagerAccess } from '@/src/access/roles'
 import {
   EVENT_INQUIRY_DRINKS,
-  EVENT_INQUIRY_DURATIONS,
   EVENT_INQUIRY_FOOD_PLANS,
   EVENT_INQUIRY_MAX_HEADCOUNT,
   EVENT_INQUIRY_MAX_TEXT,
   EVENT_INQUIRY_OCCASIONS,
+  EVENT_INQUIRY_SAVED_DURATIONS,
   EVENT_INQUIRY_YES_NO,
 } from '@/lib/events/inquiry'
 import { slackDiagnosticsField } from './utils/slackDiagnosticsField'
+
+/** A changed price always says why. */
+const requireOverrideReason: TextareaFieldValidation = (value, options) => {
+  const { overrideRental, overrideBarMinimum } = options.data as Partial<EventInquiry>
+  const changed = overrideRental != null || overrideBarMinimum != null
+  if (changed && !value?.trim()) return 'Say why the price is different.'
+  return textarea(value, options)
+}
 
 export const EventInquiries: CollectionConfig = {
   slug: 'event-inquiries',
@@ -115,7 +128,7 @@ export const EventInquiries: CollectionConfig = {
         {
           name: 'duration',
           type: 'select',
-          options: [...EVENT_INQUIRY_DURATIONS],
+          options: [...EVENT_INQUIRY_SAVED_DURATIONS],
           label: 'Length',
         },
       ],
@@ -200,6 +213,53 @@ export const EventInquiries: CollectionConfig = {
       maxLength: EVENT_INQUIRY_MAX_TEXT,
       label: 'Event requirements / message',
       admin: { rows: 3 },
+    },
+    {
+      // A QuoteResult (lib/bookings/quote.ts) from when the form was sent. It
+      // names its rate version, so later rate edits never change it.
+      name: 'quote',
+      type: 'json',
+      access: { create: () => false, update: () => false },
+      admin: {
+        components: { Field: '@/src/components/admin/QuoteSummary#InquiryQuote' },
+      },
+    },
+    {
+      type: 'collapsible',
+      label: 'Change the price for this booking',
+      admin: { initCollapsed: true },
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'overrideRental',
+              type: 'number',
+              min: 0,
+              label: 'Rental ($)',
+              admin: {
+                step: 0.01,
+                description: 'Replaces the quoted rental, extra hours included.',
+              },
+            },
+            {
+              name: 'overrideBarMinimum',
+              type: 'number',
+              min: 0,
+              label: 'Bar minimum ($)',
+              admin: { step: 0.01, description: 'Enter 0 for none.' },
+            },
+          ],
+        },
+        {
+          name: 'overrideReason',
+          type: 'textarea',
+          maxLength: 500,
+          label: 'Reason',
+          validate: requireOverrideReason,
+          admin: { rows: 2 },
+        },
+      ],
     },
     slackDiagnosticsField,
     {

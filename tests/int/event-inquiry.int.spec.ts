@@ -86,8 +86,9 @@ describe('validateEventInquiry', () => {
 
     it('defaults length to 3 hours and rejects unknown lengths', () => {
       expect(emptyEventInquiry().duration).toBe('3h')
-      expect(check({ duration: '5h+' }).ok).toBe(true)
-      expect(check({ duration: '8h' })).toMatchObject({
+      expect(check({ duration: '8h' }).ok).toBe(true)
+      // No exact price for an open-ended length.
+      expect(check({ duration: '5h+' })).toMatchObject({
         ok: false,
         errors: { duration: expect.any(String) },
       })
