@@ -1,4 +1,4 @@
-import type { Payload, TaskConfig } from 'payload'
+import type { Payload, TaskConfig, TaskHandlerArgs } from 'payload'
 import { fetchUntappdData, isCircuitOpen, resetCircuit } from '@/src/utils/untappd'
 import { logger } from '@/lib/utils/logger'
 import { syncBeerReviews } from '@/src/utils/beer-reviews'
@@ -17,13 +17,33 @@ export interface UntappdSyncResult {
   circuitBroken: boolean
 }
 
-export async function runUntappdRatingsSync(payload: Payload): Promise<UntappdSyncResult> {
+const RETRIES = 2
+const RATE_LIMIT_BACKOFF_MS = 15 * 60_000
+
+export async function runUntappdRatingsSync(
+  payload: Payload,
+  job?: TaskHandlerArgs<'syncUntappdRatings'>['job'],
+): Promise<UntappdSyncResult> {
   resetCircuit()
+
+  // Payload snapshots the task input in each attempt's log, not in the original
+  // queued input. Use the latest checkpoint, even if beer ordering has changed.
+  const previous = job?.log?.at(-1)?.input
+  const remaining =
+    previous &&
+    typeof previous === 'object' &&
+    'remainingBeerIds' in previous &&
+    Array.isArray(previous.remainingBeerIds)
+      ? previous.remainingBeerIds
+      : undefined
+  // Preserve the checkpoint even if loading the beer documents fails.
+  if (job && remaining) Object.assign(job.input, { remainingBeerIds: remaining })
 
   const beers = await payload.find({
     collection: 'beers',
     where: {
       untappd: { exists: true },
+      ...(remaining && { id: { in: remaining } }),
     },
     limit: 500,
     depth: 0,
@@ -39,6 +59,8 @@ export async function runUntappdRatingsSync(payload: Payload): Promise<UntappdSy
     circuitBroken: false,
   }
 
+  const pending: string[] = []
+  let rateLimitDelay: number | undefined
   const failures: Record<string, number> = {}
   const recordFailure = (reason: string) => {
     failures[reason] = (failures[reason] ?? 0) + 1
@@ -52,17 +74,12 @@ export async function runUntappdRatingsSync(payload: Payload): Promise<UntappdSy
 
     if (isCircuitOpen()) {
       results.circuitBroken = true
-      const processed = results.updated + results.skipped + results.errors + results.unavailable
-      const remaining = beers.docs.length - processed
-      results.skipped += remaining
       break
     }
 
     try {
-      const { rating, ratingCount, positiveReviews, failure } = await fetchUntappdData(
-        beer.untappd,
-        recordFailure,
-      )
+      const { rating, ratingCount, positiveReviews, failure, retryAfterMs } =
+        await fetchUntappdData(beer.untappd, recordFailure)
 
       if (failure === 'permanent') {
         logger.info('Untappd link needs attention', { beerId: beer.id, name: beer.name })
@@ -72,6 +89,11 @@ export async function runUntappdRatingsSync(payload: Payload): Promise<UntappdSy
 
       if (failure) {
         results.errors++
+        pending.push(beer.id)
+        if (retryAfterMs !== undefined) {
+          rateLimitDelay = retryAfterMs
+          break
+        }
         continue
       }
 
@@ -103,6 +125,7 @@ export async function runUntappdRatingsSync(payload: Payload): Promise<UntappdSy
 
       results.updated++
     } catch (error) {
+      pending.push(beer.id)
       recordFailure('beer_update')
       logger.error(`Error updating beer ${beer.name}:`, error)
       results.errors++
@@ -111,13 +134,30 @@ export async function runUntappdRatingsSync(payload: Payload): Promise<UntappdSy
       // slow. In `finally` so the skip paths above (`continue`) are paced too —
       // a mostly-unchanged catalog would otherwise be scraped in a tight burst.
       // Nothing follows the last beer, so don't pace it.
-      if (index < beers.docs.length - 1) {
+      if (rateLimitDelay === undefined && index < beers.docs.length - 1) {
         await new Promise((resolve) => setTimeout(resolve, 500))
       }
     }
   }
 
-  const summary = { ...results, failures }
+  const processed = results.updated + results.skipped + results.errors + results.unavailable
+  for (let i = processed; i < beers.docs.length; i++) pending.push(beers.docs[i].id)
+  results.skipped += beers.docs.length - processed
+
+  const attempt = job?.totalTried ?? 0
+  let retryAt: string | undefined
+  if (job && pending.length && attempt < RETRIES) {
+    // Payload writes the failed input and the later of waitUntil and its built-in
+    // backoff together under the worker lease. No second job or in-function sleep.
+    Object.assign(job.input, { remainingBeerIds: pending })
+    if (rateLimitDelay !== undefined) {
+      const delay = Math.max(rateLimitDelay, RATE_LIMIT_BACKOFF_MS * 2 ** attempt)
+      retryAt = new Date(Date.now() + delay).toISOString()
+      job.waitUntil = retryAt
+    }
+  }
+
+  const summary = { ...results, failures, pending: pending.length, retryAt }
   if (results.errors || results.circuitBroken) logger.error('Untappd sync incomplete', summary)
   else if (results.unavailable) logger.warn('Untappd sync has unavailable links', summary)
   else logger.info('Untappd sync complete', summary)
@@ -138,7 +178,7 @@ export const syncUntappdRatingsTask: TaskConfig = {
     { name: 'circuitBroken', type: 'checkbox', required: true },
   ],
   retries: {
-    attempts: 2,
+    attempts: RETRIES,
     backoff: { type: 'exponential', delay: 60_000 },
   },
   schedule: [{ cron: '0 0 6 * * *', queue: 'maintenance' }],
@@ -150,8 +190,8 @@ export const syncUntappdRatingsTask: TaskConfig = {
    * Permanently dead beer URLs (404/410) land in `unavailable` and are logged
    * rather than thrown; see `PERMANENT_STATUSES` in `utils/untappd` for why.
    */
-  handler: async ({ req }) => {
-    const output = await runUntappdRatingsSync(req.payload)
+  handler: async ({ req, job }) => {
+    const output = await runUntappdRatingsSync(req.payload, job)
 
     if (output.errors > 0 || output.circuitBroken) {
       throw new Error(
