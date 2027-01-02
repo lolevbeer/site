@@ -51,6 +51,7 @@ import {
 import { backgroundJobFields } from './admin/background-jobs'
 import { defaultDashboardLayout } from './admin/dashboard-layout'
 import { checkGoogleHoursTask } from './jobs/check-google-hours'
+import { checkReviewPhotosTask } from './jobs/check-review-photos'
 import { syncUntappdRatingsTask } from './jobs/sync-untappd-ratings'
 import { getLocalDevOrigins } from '../lib/config/payload-origins'
 import { readServerEnvironment } from '../lib/config/server-env'
@@ -148,7 +149,7 @@ export default buildConfig({
     },
     deleteJobOnComplete: false,
     processingOrder: 'createdAt',
-    tasks: [syncUntappdRatingsTask, checkGoogleHoursTask],
+    tasks: [syncUntappdRatingsTask, checkGoogleHoursTask, checkReviewPhotosTask],
     jobsCollectionOverrides: ({ defaultJobsCollection }) =>
       hideApiTab({
         ...defaultJobsCollection,

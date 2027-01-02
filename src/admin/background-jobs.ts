@@ -20,6 +20,7 @@ export function jobStatus(job: Run, now = Date.now()) {
 
 const taskLabels: Record<string, string> = {
   checkGoogleHours: 'Google hours',
+  checkReviewPhotos: 'Untappd review photos',
   syncUntappdRatings: 'Untappd ratings',
   schedulePublish: 'Scheduled publish',
   inline: 'Inline task',

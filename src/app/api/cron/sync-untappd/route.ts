@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getPayload } from 'payload'
+import { createPayloadRequest, getPayload } from 'payload'
 import config from '@/src/payload.config'
 import { revalidateForCollection } from '@/src/plugins/revalidation-plugin'
 import { syncUntappdRatingsTask } from '@/src/jobs/sync-untappd-ratings'
@@ -9,13 +9,9 @@ import { isCronRequest } from '../authorize'
 const QUEUE = 'maintenance'
 
 /**
- * Vercel wakes this queue every five minutes from 06:00 to 07:55 UTC (vercel.json): the Untappd sync is scheduled for
- * 06:00 and the Google hours check for 06:30. A long Retry-After can defer a retry to the next window. Payload handles the
- * schedule deduplication, durable job record, retries, and execution; this route only wakes the queue. Move the cron
- * window with any new task's schedule.
- *
- * Each wake runs at most one Untappd job and one job of any other task, as two runs, so the route knows whether the
- * Untappd sync ran: only that one changes beers and needs their caches refreshed.
+ * Vercel wakes maintenance every five minutes from 06:00 to 07:55 UTC. Give ratings
+ * (06:00) and its retries a full invocation. Otherwise run one review photo batch
+ * (starting 06:05) or Google hours check (06:30), in queue order.
  */
 export async function GET(request: NextRequest) {
   if (!isCronRequest(request)) {
@@ -25,25 +21,27 @@ export async function GET(request: NextRequest) {
   try {
     const payload = await getPayload({ config })
     const scheduled = await payload.jobs.handleSchedules({ queue: QUEUE })
-    const runOne = (operator: 'equals' | 'not_equals') =>
-      payload.jobs.run({
-        queue: QUEUE,
-        limit: 1,
-        sequential: true,
-        overrideAccess: true,
-        where: { taskSlug: { [operator]: syncUntappdRatingsTask.slug } },
-      })
-    const untappd = await runOne('equals')
-    const others = await runOne('not_equals')
-    const run = { jobStatus: { ...untappd.jobStatus, ...others.jobStatus } }
-
-    // Job tasks avoid Next cache APIs so they also work from the Payload CLI.
-    // In the Vercel runner, invalidate beers once after an Untappd sync — the
-    // batch shape (menus tag, `/beer/[variant]`) lives in the revalidation
-    // plugin so this route and the sheet sync can't drift apart.
-    if (Object.keys(untappd.jobStatus || {}).length > 0) {
+    const options = { queue: QUEUE, limit: 1, sequential: true }
+    const ratings = await payload.jobs.run({
+      ...options,
+      overrideAccess: true,
+      where: { taskSlug: { equals: syncUntappdRatingsTask.slug } },
+    })
+    let jobStatus = ratings.jobStatus ?? {}
+    if (Object.keys(jobStatus).length) {
       revalidateForCollection('beers')
+    } else {
+      // Only the Next runner can use the collection's per-review ISR hook.
+      const req = await createPayloadRequest({ payload, context: { revalidateReviewPages: true } })
+      const other = await payload.jobs.run({
+        ...options,
+        overrideAccess: true,
+        req,
+        where: { taskSlug: { not_equals: syncUntappdRatingsTask.slug } },
+      })
+      jobStatus = other.jobStatus ?? {}
     }
+    const run = { jobStatus }
 
     const success =
       scheduled.errored.length === 0 &&

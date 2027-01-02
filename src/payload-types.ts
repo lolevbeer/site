@@ -295,6 +295,7 @@ export interface Config {
     tasks: {
       syncUntappdRatings: TaskSyncUntappdRatings;
       checkGoogleHours: TaskCheckGoogleHours;
+      checkReviewPhotos: TaskCheckReviewPhotos;
       schedulePublish: TaskSchedulePublish;
       inline: {
         input: unknown;
@@ -1398,7 +1399,7 @@ export interface PayloadKv {
  */
 export interface PayloadJob {
   id: string;
-  taskSlug?: ('inline' | 'syncUntappdRatings' | 'checkGoogleHours' | 'schedulePublish') | null;
+  taskSlug?: ('inline' | 'syncUntappdRatings' | 'checkGoogleHours' | 'checkReviewPhotos' | 'schedulePublish') | null;
   totalTried?: number | null;
   queue?: string | null;
   completedAt?: string | null;
@@ -1411,7 +1412,7 @@ export interface PayloadJob {
     | {
         executedAt: string;
         completedAt: string;
-        taskSlug: 'inline' | 'syncUntappdRatings' | 'checkGoogleHours' | 'schedulePublish';
+        taskSlug: 'inline' | 'syncUntappdRatings' | 'checkGoogleHours' | 'checkReviewPhotos' | 'schedulePublish';
         taskID: string;
         input:
           | {
@@ -1442,7 +1443,8 @@ export interface PayloadJob {
           | boolean
           | null;
         parent?: {
-          taskSlug?: ('inline' | 'syncUntappdRatings' | 'checkGoogleHours' | 'schedulePublish') | null;
+          taskSlug?:
+            ('inline' | 'syncUntappdRatings' | 'checkGoogleHours' | 'checkReviewPhotos' | 'schedulePublish') | null;
           taskID?: string | null;
         };
         id?: string | null;
@@ -3571,6 +3573,21 @@ export interface TaskCheckGoogleHours {
   output: {
     checked: number;
     mismatches: number;
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskCheckReviewPhotos".
+ */
+export interface TaskCheckReviewPhotos {
+  input: {
+    after?: string | null;
+  };
+  output: {
+    checked: number;
+    removed: number;
+    inconclusive: number;
+    skipped: number;
   };
 }
 /**
