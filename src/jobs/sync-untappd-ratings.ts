@@ -1,4 +1,4 @@
-import type { Job, Payload, TaskConfig } from 'payload'
+import type { Payload, TaskConfig, TaskHandlerArgs } from 'payload'
 import { fetchUntappdData, isCircuitOpen, resetCircuit } from '@/src/utils/untappd'
 import { logger } from '@/lib/utils/logger'
 import { syncBeerReviews } from '@/src/utils/beer-reviews'
@@ -20,7 +20,10 @@ export interface UntappdSyncResult {
 const RETRIES = 2
 const RATE_LIMIT_BACKOFF_MS = 15 * 60_000
 
-export async function runUntappdRatingsSync(payload: Payload, job?: Job): Promise<UntappdSyncResult> {
+export async function runUntappdRatingsSync(
+  payload: Payload,
+  job?: TaskHandlerArgs<'syncUntappdRatings'>['job'],
+): Promise<UntappdSyncResult> {
   resetCircuit()
 
   // Payload snapshots the task input in each attempt's log, not in the original
