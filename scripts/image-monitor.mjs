@@ -1,45 +1,43 @@
-import { execFileSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
+import { bucketMs, classifyFailures, completeWindow } from './image-failure-report.mjs'
 
-const end = new Date()
+// Vercel rounds partial buckets outward. Use only closed, non-overlapping buckets.
+const end = new Date(Math.floor(Date.now() / bucketMs) * bucketMs)
 const start = new Date(end.getTime() - 24 * 60 * 60 * 1000)
 const range = { start: start.toISOString(), end: end.toISOString() }
 
 function query(command, args) {
-  const result = JSON.parse(execFileSync(command, args, { encoding: 'utf8' }))
-  if (result.error) throw new Error(result.error.message)
+  const { status, stdout, error } = spawnSync(command, args, {
+    encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, stdio: ['ignore', 'pipe', 'inherit'],
+  })
+  if (error) throw error
+  const result = stdout && JSON.parse(stdout)
+  if (result?.error?.code === 'result_too_large') return result
+  if (result?.error) throw new Error(result.error.message)
+  if (status !== 0 || !result) throw new Error(`${command} failed (${status})`)
   return result
 }
 
-function edgeFailures(filter) {
-  const { summary } = query('vercel', [
+function metrics(filter, dimensions) {
+  return completeWindow((from, to) => query('vercel', [
     'metrics', 'vercel.request.count', '--scope', 'lolev', '--project', 'site', '--prod',
-    '--since', range.start, '--until', range.end, '-F', 'json',
-    '--filter', `request_path eq '/_next/image' and http_status ge 400${filter}`,
-    '--group-by', 'bot_verified', '--group-by', 'bot_category', '--limit', '100',
-  ])
-  return summary
+    '--since', new Date(from).toISOString(), '--until', new Date(to).toISOString(),
+    '-F', 'json', '--filter', filter, '--limit', '500', '--granularity', '5m',
+    ...dimensions.flatMap(name => ['--group-by', name]),
+  ]), start.getTime(), end.getTime())
 }
 
-function count(rows) {
-  return rows.reduce((total, row) => total + row.vercel_request_count_sum, 0)
-}
-
-const all = edgeFailures('')
-const verified = all.filter(row => row.bot_verified === 'pass')
-const crawlers = verified.filter(row => row.bot_category.endsWith('crawler'))
-// Observed on Origen II and Parabellum. A cloud provider or Chrome alone isn't evidence.
-const suspected = edgeFailures(
-  " and asn_name eq 'HUAWEI CLOUDS' and client_user_agent eq 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36'",
-).filter(row => row.bot_verified !== 'pass')
+const failures = metrics("request_path eq '/_next/image' and http_status ge 400", [
+  'bot_verified', 'bot_category', 'client_ip', 'client_ja4_digest', 'client_user_agent', 'http_accept',
+])
+const pageTraffic = ['html', 'javascript', 'css', 'x-component']
+  .map(type => `contains(content_type, '${type}')`).join(' or ')
+// Addresses and browser fingerprints are used in memory only, never printed.
+const pageClients = new Set(metrics(pageTraffic, ['client_ip']).map(row => row.client_ip))
 
 console.log(`Production image monitoring: ${range.start} to ${range.end}`)
 console.log('Vercel optimizer failures (HTTP requests)')
-console.table({
-  'Verified crawlers': count(crawlers),
-  'Other verified bots': count(verified) - count(crawlers),
-  'Suspected automation': count(suspected),
-  'Unclassified': count(all) - count(verified) - count(suspected),
-})
+console.table(classifyFailures(failures, pageClients))
 
 const params = new URLSearchParams({
   ...range, project: '4510655117262848', dataset: 'errors', query: 'has:image_signal',
