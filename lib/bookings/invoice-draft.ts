@@ -147,6 +147,24 @@ const isSpace =
   ({ quote }: PricedSpace) =>
     quote.space === space && quote.spillover === spillover
 
+/** The inquiry staff linked to an event, newest first when there are several. */
+async function findInquiryOf(
+  payload: Payload,
+  user: User,
+  eventId: string,
+): Promise<string | undefined> {
+  const { docs } = await payload.find({
+    collection: 'event-inquiries',
+    where: { event: { equals: eventId } },
+    sort: '-createdAt',
+    limit: 1,
+    depth: 0,
+    overrideAccess: false,
+    user,
+  })
+  return docs[0]?.id
+}
+
 export async function loadInvoiceDraft(
   payload: Payload,
   user: User,
@@ -166,7 +184,9 @@ export async function loadInvoiceDraft(
       user,
     })
   }
-  const source = inquiry ? readInquiry(inquiry) : readEvent(event!)
+  const source = inquiry
+    ? readInquiry(inquiry)
+    : { ...readEvent(event!), inquiryId: await findInquiryOf(payload, user, id) }
   const { request, eventId } = source
 
   const [rates, calendar, location] = await Promise.all([
@@ -189,8 +209,8 @@ export async function loadInvoiceDraft(
   return { ...source, taproomName: taproomShortName(location.name), spaces, picked }
 }
 
-/** Invoices that are waiting for payment or paid, for the same inquiry or event. */
-export async function findLiveInvoices(
+/** Every invoice for a booking, newest first, whether it was sent from the inquiry or the event. */
+export async function findBookingInvoices(
   payload: Payload,
   user: User,
   { inquiryId, eventId }: Pick<InvoiceDraft, 'inquiryId' | 'eventId'>,
@@ -198,12 +218,12 @@ export async function findLiveInvoices(
   const { docs } = await payload.find({
     collection: 'event-invoices',
     where: {
-      status: { in: [...OPEN_INVOICE_STATUSES, 'PAID'] },
       or: [
         ...(inquiryId ? [{ inquiry: { equals: inquiryId } }] : []),
         ...(eventId ? [{ event: { equals: eventId } }] : []),
       ],
     },
+    sort: '-createdAt',
     pagination: false,
     depth: 0,
     overrideAccess: false,
@@ -211,6 +231,36 @@ export async function findLiveInvoices(
   })
   return docs
 }
+
+/** The same, for the page the manager has open. */
+export async function findInvoicesOn(
+  payload: Payload,
+  user: User,
+  { collection, id }: InvoiceSource,
+): Promise<EventInvoice[]> {
+  if (collection === 'events') {
+    const inquiryId = await findInquiryOf(payload, user, id)
+    return findBookingInvoices(payload, user, { eventId: id, inquiryId })
+  }
+  const { docs } = await payload.find({
+    collection,
+    where: { id: { equals: id } },
+    trash: true,
+    limit: 1,
+    depth: 0,
+    overrideAccess: false,
+    user,
+  })
+  const event = docs[0]?.event
+  return findBookingInvoices(payload, user, {
+    inquiryId: id,
+    eventId: event ? relationshipId(event) : undefined,
+  })
+}
+
+/** Waiting for payment, or paid: a second invoice would bill the customer twice. */
+export const isLiveInvoice = ({ status }: EventInvoice): boolean =>
+  status === 'PAID' || OPEN_INVOICE_STATUSES.includes(status)
 
 const text = (value: unknown, max: number): string =>
   typeof value === 'string' ? value.trim().slice(0, max) : ''
@@ -288,6 +338,15 @@ export function checkInvoice(draft: InvoiceDraft, input: InvoiceInput): CheckedI
       outsideFoodApproved: input.outsideFoodApproved === true,
     }),
     dueDate: addDays(getTodayEST(), DUE_DAYS),
+  }
+}
+
+/** The inquiry or event may have been saved with a new date, time or size since the preview. */
+export function checkUnchanged(checked: CheckedInvoice, previewedTerms: unknown): void {
+  if (checked.terms !== previewedTerms) {
+    throw new InvoiceInputError(
+      'The booking or its price changed after this preview. Cancel and start again.',
+    )
   }
 }
 

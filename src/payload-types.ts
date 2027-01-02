@@ -1102,6 +1102,7 @@ export interface EventInvoice {
     | 'CANCELED'
     | 'FAILED'
     | 'DELETED';
+  environment: 'production' | 'sandbox';
   flag?: string | null;
   sendError?: string | null;
   inquiry?: (string | null) | EventInquiry;
@@ -2200,6 +2201,7 @@ export interface EventInquiriesSelect<T extends boolean = true> {
 export interface EventInvoicesSelect<T extends boolean = true> {
   title?: T;
   status?: T;
+  environment?: T;
   flag?: T;
   sendError?: T;
   inquiry?: T;

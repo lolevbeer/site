@@ -30,7 +30,7 @@ vi.mock('payload', () => ({
   getPayload: vi.fn(async () => ({
     find,
     create,
-    update,
+    db: { updateOne: update },
     sendEmail,
     findGlobal: async () => ({}),
     findByID,

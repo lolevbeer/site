@@ -141,16 +141,15 @@ function matchingSpaces(request: BookingRequest, end: Date, spaces: Space[]): Sp
   const daytime = fits.filter(({ space }) => space.latestEnd)
   const matches = daytime.length > 0 ? daytime : fits
 
-  // The customer's pick only matters when spillover and another space are both possible.
-  const isChoice =
-    matches.some(({ spillover }) => spillover) && matches.some(({ spillover }) => !spillover)
-  if (!isChoice || request.spillover == null) return matches
+  if (request.spillover == null || !isSpilloverChoice(matches)) return matches
   return matches.filter(({ spillover }) => spillover === request.spillover)
 }
 
-/** Spillover or a buyout: the two matches are a choice for the customer, not a rate mistake. */
+/** Spillover or a buyout: a choice for the customer. Any other two matches are left to staff. */
 const isSpilloverChoice = (matches: SpacePick[]) =>
-  matches.length === 2 && matches[0].spillover !== matches[1].spillover
+  matches.length === 2 &&
+  matches.some(({ spillover }) => spillover) &&
+  matches.some(({ space, spillover }) => !spillover && space.type === 'buyout')
 
 /** What a spillover customer must agree to; saved and put in the contract. */
 function spilloverSentence({ name, maxGuests }: Space): string {

@@ -24,6 +24,7 @@ export async function GET(request: NextRequest) {
   const { docs } = await payload.find({
     collection: 'event-invoices',
     where: {
+      environment: { equals: square.environment },
       squareInvoiceId: { exists: true },
       or: [
         { status: { in: OPEN_INVOICE_STATUSES } },

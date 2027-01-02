@@ -124,6 +124,16 @@ describe('guest limits', () => {
 })
 
 describe('spillover', () => {
+  it('is only a choice against a buyout, so another room is never sold as the whole taproom', () => {
+    const terrazzo = rates.spaces!.find(({ name }) => name === 'Terrazzo Room')!
+    const buyout = rates.spaces!.find(({ name }) => name === 'Lawrenceville whole taproom')!
+    buyout.minGuests = 120
+    rates.spaces!.push({ ...terrazzo, name: 'Patio', minGuests: 76, maxGuests: 110 })
+    const result = quote({ guests: 100 })
+    expect(result).toMatchObject({ quote: null, choices: [] })
+    expect(codes(result)).toContain('several-rates')
+  })
+
   beforeEach(() => rates.taprooms!.forEach((limit) => (limit.maxGuests = 150)))
 
   it.each([76, 110])('shows both prices for %d guests until one is picked', (guests) => {

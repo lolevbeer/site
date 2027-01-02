@@ -18,6 +18,7 @@ import {
   type SquareInvoice,
 } from '@/lib/square/client'
 import { logger } from '@/lib/utils/logger'
+import { InvoiceInputError } from './invoice-draft'
 import {
   findInvoice,
   recordSquareInvoice,
@@ -41,7 +42,13 @@ export async function findInvoiceBySendKey(
   return docs[0]
 }
 
-/** Save the invoice, or return the one this same press of "Send invoice" already saved. */
+const SENT_AS_TYPED = ['recipientName', 'recipientEmail', 'company', 'terms'] as const
+
+/**
+ * Save the invoice, or return the one this same press of "Send invoice" already
+ * saved. After a failed send the manager may have changed something; that is a
+ * different invoice, so it is refused. The terms name the price, date and space.
+ */
 export async function saveNewInvoice(payload: Payload, data: NewInvoice): Promise<EventInvoice> {
   try {
     return await payload.create({
@@ -53,8 +60,13 @@ export async function saveNewInvoice(payload: Payload, data: NewInvoice): Promis
   } catch (error) {
     // sendKey is unique, so the second click of a double click lands here.
     const saved = await findInvoiceBySendKey(payload, data.sendKey)
-    if (saved) return saved
-    throw error
+    if (!saved) throw error
+    if (SENT_AS_TYPED.some((field) => (saved[field] ?? '') !== (data[field] ?? ''))) {
+      throw new InvoiceInputError(
+        'An earlier press of "Send invoice" already saved this with different details. Cancel, and check that one before sending another.',
+      )
+    }
+    return saved
   }
 }
 

@@ -136,7 +136,7 @@ async function emailCopy(payload: Payload, invoice: EventInvoice): Promise<void>
   )
 }
 
-/** The inquiry shows its newest invoice, so an old canceled one can't hide a paid one. */
+/** The inquiry shows its newest real invoice, so an old canceled one can't hide a paid one. */
 export async function showStatusOnInquiry(
   payload: Payload,
   { inquiry }: EventInvoice,
@@ -145,16 +145,17 @@ export async function showStatusOnInquiry(
   const inquiryId = relationshipId(inquiry)
   const { docs } = await payload.find({
     collection: 'event-invoices',
-    where: { inquiry: { equals: inquiryId } },
+    where: { inquiry: { equals: inquiryId }, environment: { equals: 'production' } },
     sort: '-createdAt',
     limit: 1,
     depth: 0,
     overrideAccess: true,
   })
+  if (!docs[0]) return
   await payload.db.updateOne({
     collection: 'event-inquiries',
     where: { id: { equals: inquiryId } },
-    data: { invoiceStatus: docs[0]?.status },
+    data: { invoiceStatus: docs[0].status },
   })
 }
 

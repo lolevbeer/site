@@ -44,7 +44,8 @@ type FormValues = Omit<InvoiceInput, 'space' | 'spillover' | 'rentalCents' | 'ba
   barMinimum: string
 }
 
-type Preview = { title: string; terms: string; dueDate: string }
+/** `terms` can be edited; `previewedTerms` stays as the server wrote it. */
+type Preview = { title: string; terms: string; previewedTerms: string; dueDate: string }
 
 const dollars = (cents: number | null) => (cents === null ? '' : String(cents / 100))
 /** NaN for anything that isn't a price; the server turns that into a message. */
@@ -131,15 +132,17 @@ function InvoicePanel({ source: { collection, id } }: { source: InvoiceSource })
   }
 
   if (!panel && !error) return null
-  if (panel && !panel.canSend && panel.invoices.length === 0) return null
+  if (panel && !panel.environment && panel.invoices.length === 0) return null
 
   return (
     <section aria-label="Rental invoice" style={{ marginBlock: 24 }}>
       <h3>Rental invoice</h3>
-      {panel?.isSandbox && <p>Square test mode: no real invoice or money moves.</p>}
+      {panel?.environment === 'sandbox' && (
+        <p>Square test mode: no real invoice, money or booking.</p>
+      )}
       {panel?.invoices.map((invoice) => (
         <InvoiceLine key={invoice.id} invoice={invoice}>
-          {invoice.status === 'SENDING' && panel.canSend && (
+          {invoice.status === 'SENDING' && invoice.environment === panel.environment && (
             <Button buttonStyle="secondary" disabled={busy} onClick={() => void retry(invoice.id)}>
               Try sending again
             </Button>
@@ -157,7 +160,7 @@ function InvoicePanel({ source: { collection, id } }: { source: InvoiceSource })
           }}
         />
       )}
-      {panel?.canSend && !draft && (
+      {panel?.environment && !draft && (
         <>
           <Button disabled={busy || unsaved} onClick={() => void start()} margin={false}>
             Create invoice
@@ -215,17 +218,18 @@ function InvoiceEditor({
     setBusy(true)
     setError('')
     const answer = await previewInvoice(source, toInput(draft, values)).catch(() => null)
-    if (answer?.ok) setPreview(answer.value)
+    if (answer?.ok) setPreview({ ...answer.value, previewedTerms: answer.value.terms })
     else setError(answer?.error ?? 'Could not build the preview. Try again in a minute.')
     setBusy(false)
   }
 
-  async function send(terms: string) {
+  async function send({ terms, previewedTerms }: Preview) {
     setBusy(true)
     setError('')
     const answer = await sendEventInvoice(source, {
       input: toInput(draft, values),
       terms,
+      previewedTerms,
       sendKey,
       sendAnother: existing !== '',
     }).catch(() => null)
@@ -265,7 +269,7 @@ function InvoiceEditor({
       <div style={ROW}>
         {preview ? (
           <>
-            <Button disabled={busy} onClick={() => void send(preview.terms)} margin={false}>
+            <Button disabled={busy} onClick={() => void send(preview)} margin={false}>
               {existing ? 'Send another' : 'Send invoice'}
             </Button>
             <Button

@@ -44,15 +44,22 @@ export function fakePayload(
     if (!row) throw new Error(`Not found: ${collection} ${id}`)
     return row
   }
-  type Args = { collection: string; id: string; where: Where; data: Row; limit?: number }
+  type Args = {
+    collection: string
+    id: string
+    where: Where
+    data: Row
+    limit?: number
+    trash?: boolean
+  }
 
   const payload = {
     // Every answer waits a tick and is a copy, as from a real database.
-    find: async ({ collection, where, limit }: Args) => {
+    find: async ({ collection, where, limit, trash }: Args) => {
       await Promise.resolve()
       // Newest first is the only order these collections are read in.
       const docs = table(collection)
-        .filter((row) => matches(row, where))
+        .filter((row) => matches(row, where) && (trash || !row.deletedAt))
         .reverse()
       return { docs: structuredClone(limit ? docs.slice(0, limit) : docs) }
     },

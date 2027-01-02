@@ -43,6 +43,18 @@ export const EventInvoices: CollectionConfig = {
       options: [...INVOICE_STATUSES],
     },
     {
+      // Previews use Square's sandbox but can share the production database. Each site
+      // only touches invoices from its own Square, and sandbox ones never book anything.
+      name: 'environment',
+      label: 'Square',
+      type: 'select',
+      required: true,
+      options: [
+        { value: 'production', label: 'Live' },
+        { value: 'sandbox', label: 'Sandbox (test)' },
+      ],
+    },
+    {
       name: 'flag',
       label: 'Needs attention',
       type: 'textarea',

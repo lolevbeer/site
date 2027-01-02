@@ -30,7 +30,10 @@ export async function POST(request: Request): Promise<NextResponse> {
     const payload = await getPayload({ config })
     const { docs } = await payload.find({
       collection: 'event-invoices',
-      where: { squareInvoiceId: { equals: data.id } },
+      where: {
+        environment: { equals: square.environment },
+        squareInvoiceId: { equals: data.id },
+      },
       limit: 1,
       depth: 0,
       // eslint-disable-next-line no-restricted-syntax -- system: signed Square webhook, no user

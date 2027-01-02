@@ -9,7 +9,7 @@ import type { SquareInvoice } from '@/lib/square/client'
 
 export const SQUARE_ENV = {
   SQUARE_ACCESS_TOKEN: 'test-token',
-  SQUARE_ENVIRONMENT: 'sandbox',
+  SQUARE_ENVIRONMENT: 'production',
   SQUARE_LOCATION_ID: 'test-location',
   SQUARE_WEBHOOK_SIGNATURE_KEY: 'test-signature-key',
   SQUARE_WEBHOOK_URL: 'https://example.test/api/square-webhook',

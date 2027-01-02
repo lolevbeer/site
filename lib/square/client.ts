@@ -7,10 +7,12 @@ import crypto from 'node:crypto'
 
 const API_VERSION = '2026-12-16'
 const TIMEOUT_MS = 10_000
-const BASE_URLS: Record<string, string> = {
+const BASE_URLS = {
   sandbox: 'https://connect.squareupsandbox.com',
   production: 'https://connect.squareup.com',
 }
+
+export type SquareEnvironment = keyof typeof BASE_URLS
 
 export interface SquareConfig {
   accessToken: string
@@ -18,7 +20,7 @@ export interface SquareConfig {
   locationId: string
   webhookSignatureKey: string
   webhookUrl: string
-  isSandbox: boolean
+  environment: SquareEnvironment
 }
 
 /**
@@ -27,15 +29,14 @@ export interface SquareConfig {
  */
 export function squareConfig(env: NodeJS.ProcessEnv = process.env): SquareConfig | null {
   const accessToken = env.SQUARE_ACCESS_TOKEN?.trim()
-  const environment = env.SQUARE_ENVIRONMENT?.trim() ?? ''
+  const environment = env.SQUARE_ENVIRONMENT?.trim() as SquareEnvironment
   const locationId = env.SQUARE_LOCATION_ID?.trim()
   const webhookSignatureKey = env.SQUARE_WEBHOOK_SIGNATURE_KEY?.trim()
   const webhookUrl = env.SQUARE_WEBHOOK_URL?.trim()
   const baseUrl = BASE_URLS[environment]
   if (!accessToken || !baseUrl || !locationId || !webhookSignatureKey || !webhookUrl) return null
   if (environment === 'production' && env.VERCEL_ENV !== 'production') return null
-  const isSandbox = environment === 'sandbox'
-  return { accessToken, baseUrl, locationId, webhookSignatureKey, webhookUrl, isSandbox }
+  return { accessToken, baseUrl, locationId, webhookSignatureKey, webhookUrl, environment }
 }
 
 /** The parts of Square's invoice we read. */

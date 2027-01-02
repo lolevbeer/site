@@ -8,8 +8,11 @@
 import {
   checkInvoice,
   checkTerms,
-  findLiveInvoices,
+  checkUnchanged,
+  findBookingInvoices,
+  findInvoicesOn,
   InvoiceInputError,
+  isLiveInvoice,
   loadInvoiceDraft,
   type CheckedInvoice,
   type InvoiceDraft,
@@ -18,7 +21,7 @@ import {
 } from '@/lib/bookings/invoice-draft'
 import { invoiceStatusLabel } from '@/lib/bookings/invoice-status'
 import { saveNewInvoice, sendInvoice } from '@/lib/bookings/send-invoice'
-import { squareConfig, type SquareConfig } from '@/lib/square/client'
+import { squareConfig, type SquareConfig, type SquareEnvironment } from '@/lib/square/client'
 import { formatCents } from '@/lib/utils/formatters'
 import { logger } from '@/lib/utils/logger'
 import { EVENT_MANAGER_ROLES } from '@/src/access/roles'
@@ -30,6 +33,7 @@ type Answer<T> = { ok: true; value: T } | { ok: false; error: string }
 export type InvoiceSummary = Pick<
   EventInvoice,
   | 'id'
+  | 'environment'
   | 'title'
   | 'status'
   | 'amountCents'
@@ -42,19 +46,19 @@ export type InvoiceSummary = Pick<
 > & { statusLabel: string }
 
 export interface InvoicePanelData {
-  /** False hides "Create invoice": Square is not set up here. */
-  canSend: boolean
-  isSandbox: boolean
+  /** Null hides "Create invoice": Square is not set up here. */
+  environment: SquareEnvironment | null
   invoices: InvoiceSummary[]
 }
 
 const SEND_KEY = /^[0-9a-f-]{36}$/
 
 function summarize(invoice: EventInvoice): InvoiceSummary {
-  const { id, title, status, amountCents, invoiceNumber, publicUrl } = invoice
+  const { id, environment, title, status, amountCents, invoiceNumber, publicUrl } = invoice
   const { dueDate, paidAt, flag, sendError } = invoice
   return {
     id,
+    environment,
     title,
     status,
     statusLabel: invoiceStatusLabel(status),
@@ -96,21 +100,10 @@ async function answer<T>(work: () => Promise<T>): Promise<Answer<T>> {
 
 export async function getInvoicePanel(source: InvoiceSource): Promise<InvoicePanelData> {
   const { payload, user } = await getAuthorizedPayload(EVENT_MANAGER_ROLES)
-  const { collection, id } = readSource(source)
-  const { docs } = await payload.find({
-    collection: 'event-invoices',
-    where: { [collection === 'events' ? 'event' : 'inquiry']: { equals: id } },
-    sort: '-createdAt',
-    pagination: false,
-    depth: 0,
-    overrideAccess: false,
-    user,
-  })
-  const square = squareConfig()
+  const invoices = await findInvoicesOn(payload, user, readSource(source))
   return {
-    canSend: Boolean(square),
-    isSandbox: Boolean(square?.isSandbox),
-    invoices: docs.map(summarize),
+    environment: squareConfig()?.environment ?? null,
+    invoices: invoices.map(summarize),
   }
 }
 
@@ -134,6 +127,8 @@ export async function previewInvoice(
 export interface SendRequest {
   input: InvoiceInput
   terms: string
+  /** The terms as previewed, before any edits: proof of which booking the manager read. */
+  previewedTerms: string
   /** Made when the draft was opened, so pressing "Send invoice" twice sends one. */
   sendKey: string
   /** The manager saw the warning about an existing invoice and wants another. */
@@ -145,7 +140,7 @@ export type SendAnswer = Answer<{ sent: InvoiceSummary } | { existing: string }>
 
 export async function sendEventInvoice(
   source: InvoiceSource,
-  { input, terms, sendKey, sendAnother }: SendRequest,
+  { input, terms, previewedTerms, sendKey, sendAnother }: SendRequest,
 ): Promise<SendAnswer> {
   const { payload, user } = await getAuthorizedPayload(EVENT_MANAGER_ROLES)
   return answer(async () => {
@@ -153,9 +148,14 @@ export async function sendEventInvoice(
     if (!SEND_KEY.test(sendKey)) throw new Error('Invalid send key')
 
     const draft = await loadInvoiceDraft(payload, user, readSource(source))
-    const live = await findLiveInvoices(payload, user, draft)
+    const invoices = await findBookingInvoices(payload, user, draft)
     // The second click of a double click finds its own invoice, which needs no warning.
-    const others = live.filter((invoice) => invoice.sendKey !== sendKey)
+    const others = invoices.filter(
+      (invoice) =>
+        isLiveInvoice(invoice) &&
+        invoice.environment === square.environment &&
+        invoice.sendKey !== sendKey,
+    )
     if (others.length > 0 && !sendAnother) {
       const names = others.map(
         ({ title, status, amountCents }) =>
@@ -165,10 +165,12 @@ export async function sendEventInvoice(
     }
 
     const checked = checkInvoice(draft, input)
+    checkUnchanged(checked, previewedTerms)
     const { request, phone, inquiryId, eventId } = draft
     const { quote } = checked.listed
     const invoice = await saveNewInvoice(payload, {
-      title: checked.title,
+      environment: square.environment,
+      title: square.environment === 'sandbox' ? `TEST ${checked.title}` : checked.title,
       terms: checkTerms(terms, checked.rentalCents),
       inquiry: inquiryId,
       event: eventId,
@@ -210,6 +212,11 @@ export async function retryEventInvoice(id: string): Promise<Answer<InvoiceSumma
       overrideAccess: false,
       user,
     })
+    if (invoice.environment !== square.environment) {
+      throw new InvoiceInputError(
+        `This invoice is from Square's ${invoice.environment} and this site uses ${square.environment}.`,
+      )
+    }
     return summarize(await sendInvoice(payload, square, invoice))
   })
 }

@@ -287,11 +287,14 @@ on the due date and 1 and 3 days after. `events@lolev.beer` gets a copy.
   then from today's. A different price, bar minimum or space needs a reason, and so
   does a booking with short notice or a clash.
 - **The contract** wording is in `lib/bookings/contract.ts`. Edited terms must keep
-  the rental fee line. What was sent is saved and never changes.
+  the rental fee line. What was sent is saved and never changes. If the booking was
+  changed after the preview, nothing is sent: cancel and start again.
 - **No answer from Square:** the invoice stays **Sending**. **Try sending again**
-  carries on with the same one, so the customer never gets two.
+  carries on with the same one, so the customer never gets two. To change something
+  after a failed send, cancel and start a new invoice.
 - **Paid in full:** the inquiry becomes Booked, one private event is added unless
-  one is linked, and staff hear on Slack and by email. If another private event has
+  one is linked, and staff hear on Slack and by email. A linked event in the trash
+  doesn't count; one on another date is kept and flagged. If another private event has
   taken the slot, the payment is saved and flagged and nothing is booked. Move one
   of them and the daily check finishes the booking, or refund it in Square. An
   overlap with a public event is booked and flagged.
@@ -315,6 +318,11 @@ Setup, in the Square Developer Console:
 With any of them missing, **Create invoice** is hidden and the webhook answers 503.
 Use `sandbox` credentials everywhere but production: `SQUARE_ENVIRONMENT=production`
 is ignored on previews and local machines.
+
+Previews can share the production database, so each invoice records which Square it
+came from (**Square**: Live or Sandbox). A site only updates invoices from its own
+Square. Sandbox ones are titled TEST, never book an event or change the inquiry, and
+say so when paid.
 
 ## Email
 

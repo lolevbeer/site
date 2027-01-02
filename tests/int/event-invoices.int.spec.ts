@@ -58,6 +58,7 @@ const sendEmail = vi.fn()
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-02T17:00:00Z') })
   for (const [name, value] of Object.entries(SQUARE_ENV)) vi.stubEnv(name, value)
+  vi.stubEnv('VERCEL_ENV', 'production')
   vi.stubEnv('CRON_SECRET', 'cron')
   const rates = await seededRates()
   rates.taprooms!.forEach((limit) => (limit.maxGuests = 150))
@@ -106,7 +107,8 @@ async function send(change: Partial<InvoiceInput> = {}, options: object = {}) {
   const input = { ...INPUT, ...change }
   const preview = await previewInvoice(SOURCE, input)
   const terms = preview.ok ? preview.value.terms : ''
-  return sendEventInvoice(SOURCE, { input, terms, sendKey: KEY, sendAnother: false, ...options })
+  const request = { input, terms, previewedTerms: terms, sendKey: KEY, sendAnother: false }
+  return sendEventInvoice(SOURCE, { ...request, ...options })
 }
 const invoice = () => rows['event-invoices'][0]
 const inquiry = () => rows['event-inquiries'][0]
@@ -163,13 +165,13 @@ describe('access', () => {
 describe('configuration', () => {
   it.each(Object.keys(SQUARE_ENV))('is off without %s', async (name) => {
     vi.stubEnv(name, '')
-    expect((await getInvoicePanel(SOURCE)).canSend).toBe(false)
+    expect((await getInvoicePanel(SOURCE)).environment).toBeNull()
     expect(await send()).toEqual({ ok: false, error: 'Square is not set up here.' })
     expect((await hook('invoice.updated')).status).toBe(503)
   })
 
   it('uses production credentials only on the production deployment', () => {
-    const env = { ...SQUARE_ENV, SQUARE_ENVIRONMENT: 'production', NODE_ENV: 'test' } as const
+    const env = { ...SQUARE_ENV, NODE_ENV: 'test' } as const
     expect(squareConfig({ ...env, VERCEL_ENV: 'preview' })).toBeNull()
     expect(squareConfig({ ...env })).toBeNull()
     expect(squareConfig({ ...env, VERCEL_ENV: 'production' })?.baseUrl).toBe(
@@ -309,6 +311,94 @@ describe('sending', () => {
   })
 })
 
+describe('sending the wrong thing', () => {
+  it('stops when the booking changed after the preview', async () => {
+    const preview = await previewInvoice(SOURCE, INPUT)
+    const terms = preview.ok ? preview.value.terms : ''
+    inquiry().preferredDate = '2027-03-13T17:00:00.000Z' // the next Saturday, same price
+    expect(await send({}, { terms, previewedTerms: terms })).toMatchObject({
+      ok: false,
+      error: expect.stringContaining('changed after this preview'),
+    })
+    expect(square.fetch).not.toHaveBeenCalled()
+  })
+
+  it('never answers a changed invoice with the one saved before it', async () => {
+    square.failures.set('/publish', () => Promise.reject(new Error('timeout')))
+    await send()
+    expect(await send({ rentalCents: 300_00, reason: 'Regular' })).toMatchObject({
+      ok: false,
+      error: expect.stringContaining('different details'),
+    })
+    expect(rows['event-invoices']).toHaveLength(1)
+    expect(invoice()).toMatchObject({ status: 'SENDING', amountCents: 450_00 })
+  })
+
+  it('warns on the linked event about an invoice sent from its inquiry', async () => {
+    await send()
+    addEvent({ pointOfContact: 'Alex Rivera', email: 'alex@example.org', attendees: 60 })
+    inquiry().event = 'other'
+    const source = { collection: 'events', id: 'other' } as const
+    expect((await getInvoicePanel(source)).invoices).toHaveLength(1)
+    const preview = await previewInvoice(source, INPUT)
+    const terms = preview.ok ? preview.value.terms : ''
+    const sendKey = KEY.replace(/1$/, '2')
+    const request = { input: INPUT, terms, previewedTerms: terms, sendKey, sendAnother: false }
+    expect(await sendEventInvoice(source, request)).toMatchObject({
+      value: { existing: expect.stringContaining('unpaid') },
+    })
+    expect(rows['event-invoices']).toHaveLength(1)
+  })
+})
+
+describe('sandbox invoices in a shared database', () => {
+  beforeEach(async () => {
+    vi.stubEnv('SQUARE_ENVIRONMENT', 'sandbox')
+    vi.stubEnv('VERCEL_ENV', 'preview')
+    await send()
+    expect(invoice()).toMatchObject({ status: 'UNPAID', environment: 'sandbox' })
+    square.fetch.mockClear()
+    sendEmail.mockClear()
+  })
+  const goLive = () => {
+    vi.stubEnv('SQUARE_ENVIRONMENT', 'production')
+    vi.stubEnv('VERCEL_ENV', 'production')
+  }
+
+  it('are left alone by production', async () => {
+    goLive()
+    expect(await (await runCheck()).json()).toMatchObject({ checked: 0 })
+    await hook('invoice.updated')
+    expect(await retryEventInvoice(invoice().id)).toMatchObject({
+      ok: false,
+      error: expect.stringContaining('sandbox'),
+    })
+    expect(square.fetch).not.toHaveBeenCalled()
+    expect(sendEmail).not.toHaveBeenCalled()
+    expect(invoice().status).toBe('UNPAID')
+  })
+
+  it('never book an event or touch the inquiry when paid', async () => {
+    square.pay('square-1', 450_00, 'PAID')
+    await hook('invoice.payment_made')
+    expect(invoice()).toMatchObject({
+      status: 'PAID',
+      flag: expect.stringContaining('Test payment'),
+    })
+    expect(events()).toHaveLength(0)
+    expect(inquiry().status).toBe('new')
+    expect(inquiry().invoiceStatus).toBeUndefined()
+    expect(emails()[0]).toContain('TEST')
+  })
+
+  it('do not stop or warn about a real invoice', async () => {
+    goLive()
+    const sendKey = KEY.replace(/1$/, '2')
+    expect(await send({}, { sendKey })).toMatchObject({ value: { sent: { status: 'UNPAID' } } })
+    expect(rows['event-invoices'][1]).toMatchObject({ environment: 'production' })
+  })
+})
+
 describe('payment', () => {
   beforeEach(async () => {
     await send()
@@ -387,13 +477,39 @@ describe('payment', () => {
     const preview = await previewInvoice(source, INPUT)
     const terms = preview.ok ? preview.value.terms : ''
     const sendKey = KEY.replace(/1$/, '3')
-    await sendEventInvoice(source, { input: INPUT, terms, sendKey, sendAnother: false })
+    await sendEventInvoice(source, {
+      input: INPUT,
+      terms,
+      previewedTerms: terms,
+      sendKey,
+      sendAnother: false,
+    })
     square.pay('square-2', 450_00, 'PAID')
     await receiveWebhook(squareWebhook('invoice.payment_made', 'square-2'))
     expect(events()).toHaveLength(1)
     expect(invoice()).toMatchObject({ status: 'PAID', event: 'other' })
     expect(invoice().bookedAt).toBeTruthy()
     expect(inquiry().status).toBe('new')
+  })
+
+  it('adds a new event when the linked one is in the trash or gone', async () => {
+    addEvent({ deletedAt: '2027-01-03T00:00:00.000Z' })
+    inquiry().event = 'other'
+    square.pay('square-1', 450_00, 'PAID')
+    await hook('invoice.payment_made')
+    expect(events()).toHaveLength(2)
+    expect(inquiry()).toMatchObject({ status: 'booked', event: events()[1].id })
+    expect(invoice().event).toBe(events()[1].id)
+  })
+
+  it('flags a linked event that is on another date', async () => {
+    addEvent({ date: '2027-02-27T17:00:00.000Z' })
+    inquiry().event = 'other'
+    square.pay('square-1', 450_00, 'PAID')
+    await hook('invoice.payment_made')
+    expect(events()).toHaveLength(1)
+    expect(invoice().flag).toContain('February 27')
+    expect(sendEmail.mock.calls[0][0].text).toContain('Needs attention')
   })
 
   it('records the payment but does not double-book a taken slot', async () => {
