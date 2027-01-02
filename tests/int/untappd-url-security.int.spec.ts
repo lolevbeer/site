@@ -137,6 +137,26 @@ describe('fetchUntappdData network boundary', () => {
     resetCircuit()
   })
 
+  it.each([
+    ['3600', 3_600_000],
+    ['Fri, 01 Jan 2027 06:45:00 GMT', 2_700_000],
+    ['Fri, 01 Jan 2027 05:00:00 GMT', 0],
+    ['nonsense', 0],
+    ['9999999999999999999999', 0],
+    [null, 0],
+  ] as const)('reads Retry-After %s on rate limits', async (header, delay) => {
+    vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2027-01-01T06:00:00Z'))
+    global.fetch = vi.fn().mockResolvedValue(new Response(null, {
+      status: 429,
+      headers: header ? { 'Retry-After': header } : {},
+    }))
+    expect(await fetchUntappdData('/b/beer/1')).toMatchObject({
+      failure: 'retryable',
+      retryAfterMs: delay,
+    })
+    resetCircuit()
+  })
+
   it('distinguishes a transport error from an HTTP response or timeout', async () => {
     global.fetch = vi.fn().mockRejectedValue(new TypeError('fetch failed'))
     const report = vi.fn()

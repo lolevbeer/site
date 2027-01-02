@@ -10,7 +10,7 @@ const QUEUE = 'maintenance'
 
 /**
  * Vercel wakes this queue every five minutes from 06:00 to 07:55 UTC (vercel.json): the Untappd sync is scheduled for
- * 06:00 and the Google hours check for 06:30, and their retries finish well inside that window. Payload handles the
+ * 06:00 and the Google hours check for 06:30. A long Retry-After can defer a retry to the next window. Payload handles the
  * schedule deduplication, durable job record, retries, and execution; this route only wakes the queue. Move the cron
  * window with any new task's schedule.
  *

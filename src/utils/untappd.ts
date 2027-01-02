@@ -85,6 +85,8 @@ export interface UntappdData {
    * what separates the two kinds and why the distinction matters.
    */
   failure?: 'retryable' | 'permanent'
+  /** Only present on HTTP 429. Zero means the caller should use its own backoff. */
+  retryAfterMs?: number
 }
 
 /**
@@ -92,12 +94,21 @@ export interface UntappdData {
  * 429, 403, 5xx, network errors, an open circuit — is assumed transient and
  * worth a retry.
  *
- * The split exists so batch callers never fail a whole run over a dead link.
- * There is no "already synced today" short circuit, so a retry re-scrapes the
- * entire catalogue (a request plus a pacing delay per beer) and still hits the
- * same 404 — turning one stale URL into a job that never succeeds again.
+ * Do not put a dead link back in the retry set: a stale 404 cannot recover.
  */
 const PERMANENT_STATUSES = new Set([404, 410])
+
+function retryAfterMs(header: string | null): number {
+  if (!header) return 0
+  const now = Date.now()
+  // Date.parse also accepts malformed delta-seconds such as "-99" as years.
+  if (!/^\d+$/.test(header)) {
+    const deadline = header.endsWith('GMT') ? Date.parse(header) : NaN
+    return deadline > now ? deadline - now : 0
+  }
+  const delay = Number(header) * 1000
+  return delay > 0 && Number.isFinite(new Date(now + delay).getTime()) ? delay : 0
+}
 
 /** Tracks consecutive failures for circuit breaker logic */
 let consecutiveFailures = 0
@@ -168,7 +179,11 @@ export async function fetchUntappdData(
       // Redirects need a canonical link update, not a retry or a follow.
       const permanent =
         (response.status >= 300 && response.status < 400) || PERMANENT_STATUSES.has(response.status)
-      return failed(permanent ? 'permanent' : 'retryable', `http_${response.status}`)
+      const result = failed(permanent ? 'permanent' : 'retryable', `http_${response.status}`)
+      if (response.status === 429) {
+        result.retryAfterMs = retryAfterMs(response.headers.get('retry-after'))
+      }
+      return result
     }
 
     const html = await readBoundedText(response)
