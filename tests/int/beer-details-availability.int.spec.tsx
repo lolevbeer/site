@@ -27,6 +27,31 @@ const beer: BeerWithReviews = {
   fourPack: 18,
 }
 
+it('resizes existing crops without trusting arbitrary remote photo URLs', () => {
+  const image = 'https://untappd.s3.amazonaws.com/photos/2026_12_27/photo.jpg'
+  const crop = 'https://images.untp.beer/crop?width=640&height=640&url='
+  const reviews = [
+    { username: 'Pat', rating: 4, text: 'Good', image: crop + image },
+    { username: 'Jo', rating: 4, text: 'Great', image: crop + 'https://example.org/photo.jpg' },
+  ]
+  render(
+    <BeerDetails
+      beer={{ ...beer, positiveReviews: reviews }}
+      availability={{ tap: [], cans: [] }}
+    />,
+  )
+  const src = new URL(screen.getByAltText('Review photo by Pat').getAttribute('src')!)
+  expect(src.origin + src.pathname).toBe('https://images.untp.beer/crop')
+  expect(Object.fromEntries(src.searchParams)).toEqual({
+    width: '192',
+    height: '192',
+    stripmeta: 'true',
+    url: image,
+  })
+  expect(screen.queryByAltText('Review photo by Jo')).toBeNull()
+  expect(screen.getByText('Great')).toBeTruthy()
+})
+
 it('loads a native Untappd thumbnail and keeps the review when the photo disappears', () => {
   const image = 'https://assets.untappd.com/photos/2026_12_27/photo.jpg'
   const review = { username: 'Sam', rating: 4, text: 'Great beer', image }

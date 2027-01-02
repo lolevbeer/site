@@ -78,27 +78,6 @@
   ],
   "redirects": [
     {
-      "source": "/_next/image",
-      "has": [{ "type": "query", "key": "w", "value": "(750|1080|2048|3840)" }],
-      "destination": "/legacy/image",
-      "permanent": false
-    },
-    {
-      "source": "/_next/image",
-      "has": [{ "type": "query", "key": "url", "value": "https://images\\.untp\\.beer/crop[?].*" }],
-      "destination": "/legacy/image",
-      "permanent": false
-    },
-    {
-      "source": "/_next/image",
-      "has": [
-        { "type": "query", "key": "amp;w", "value": "[0-9]+" },
-        { "type": "query", "key": "amp;q", "value": "[0-9]+" }
-      ],
-      "destination": "/legacy/image",
-      "permanent": false
-    },
-    {
       "source": "/:path*",
       "has": [{ "type": "host", "value": "www.lolev.beer" }],
       "destination": "https://lolev.beer/:path*",

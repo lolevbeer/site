@@ -47,43 +47,10 @@ describe('image width proxy', () => {
     expect(response.headers.get('x-middleware-next')).toBe('1')
   })
 
-  it('sends cached crop URLs to a fixed Untappd thumbnail without forwarding arbitrary parameters', () => {
-    const photo = 'https://untappd.s3.amazonaws.com/photos/2026_12_27/photo.jpg'
-    const crop = `https://images.untp.beer/crop?width=640&height=640&url=${photo}&extra=1`
-    const request = imageRequest(`url=${encodeURIComponent(crop)}&w=96&q=75`)
-    const location = new URL(proxy(request).headers.get('location')!)
-    expect(location.origin + location.pathname).toBe('https://images.untp.beer/crop')
-    expect(Object.fromEntries(location.searchParams)).toEqual({
-      width: '192', height: '192', stripmeta: 'true', url: photo,
-    })
-  })
-
-  it.each(['https://untrusted.example/photos/a/b.jpg', 'https://assets.untappd.com.evil.example/photos/a/b.jpg'])(
-    'does not redirect a crop with an untrusted source %s',
-    (source) => {
-      const crop = `https://images.untp.beer/crop?url=${source}`
-      expect(proxy(imageRequest(`url=${encodeURIComponent(crop)}&w=96&q=75`)).headers.get('location')).toBeNull()
-    },
-  )
-
-  it('repairs HTML-escaped separators and retired widths in one redirect', () => {
-    const response = proxy(imageRequest('url=%2Fbeer.png&amp;w=750&amp;q=75'))
-    const location = new URL(response.headers.get('location')!)
-    expect(Object.fromEntries(location.searchParams)).toEqual({ url: '/beer.png', w: '828', q: '75' })
-    expect(proxy(new NextRequest(location)).headers.get('location')).toBeNull()
-  })
-
-  it('returns Vercel legacy requests to the optimizer with a supported width', () => {
-    const request = new NextRequest('https://lolev.beer/legacy/image?url=%2Fbeer.png&w=750&q=75')
-    const location = new URL(proxy(request).headers.get('location')!)
-    expect(location.pathname).toBe('/_next/image')
-    expect(location.searchParams.get('w')).toBe('828')
-  })
-
-  it('limits the width matcher to retired widths', () => {
+  it('only runs for the retired widths', () => {
     const [rule] = config.matcher
     expect(rule.source).toBe('/_next/image')
-    const matcher = new RegExp(`^${rule.has![0].value}$`)
+    const matcher = new RegExp(`^${rule.has[0].value}$`)
     for (const width of RETIRED_IMAGE_WIDTHS) expect(matcher.test(String(width))).toBe(true)
     for (const width of [...ALLOWED, 7500, 75]) expect(matcher.test(String(width))).toBe(false)
   })
