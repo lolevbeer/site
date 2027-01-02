@@ -4,7 +4,7 @@
  * failed menu load never reaches here; the page throws (see beer-page spec).
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type { BeerWithReviews } from '@/lib/utils/payload-api'
 import { BeerDetails } from '@/components/beer/beer-details'
 
@@ -26,6 +26,26 @@ const beer: BeerWithReviews = {
   draftPrice: 8,
   fourPack: 18,
 }
+
+it('loads a native Untappd thumbnail and keeps the review when the photo disappears', () => {
+  const image = 'https://assets.untappd.com/photos/2026_12_27/photo.jpg'
+  const review = { username: 'Sam', rating: 4, text: 'Great beer', image }
+  render(
+    <BeerDetails
+      beer={{ ...beer, positiveReviews: [review] }}
+      availability={{ tap: [], cans: [] }}
+    />,
+  )
+  const photo = screen.getByAltText('Review photo by Sam')
+  const src = new URL(photo.getAttribute('src')!)
+  expect(src.origin).toBe('https://images.untp.beer')
+  expect(src.searchParams.get('url')).toBe(image)
+  expect(src.searchParams.get('width')).toBe('192')
+  expect(photo.hasAttribute('srcset')).toBe(false)
+  fireEvent.error(photo)
+  expect(screen.queryByAltText('Review photo by Sam')).toBeNull()
+  expect(screen.getByText('Great beer')).toBeTruthy()
+})
 
 describe('BeerDetails availability', () => {
   it('links each taproom on draft and in cans without fetching', () => {
