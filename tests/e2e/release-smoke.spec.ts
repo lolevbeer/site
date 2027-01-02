@@ -17,7 +17,10 @@ test('MCP clients discover the canonical issuer without redirects or authenticat
   const canonical = await request.get('/api/mcp/oauth/.well-known/openid-configuration')
   expect(canonical.status()).toBe(200)
   const metadata = await canonical.json()
-  const issuer = new URL('/api/mcp/oauth', canonical.url()).href
+  // Next normalizes the smoke server's loopback IP to localhost in request URLs.
+  const issuerUrl = new URL('/api/mcp/oauth', canonical.url())
+  if (issuerUrl.hostname === '127.0.0.1') issuerUrl.hostname = 'localhost'
+  const issuer = issuerUrl.href
   expect(metadata).toMatchObject({
     issuer,
     authorization_endpoint: `${issuer}/authorize`,
