@@ -1,7 +1,8 @@
 /**
  * Private-event inquiry payload and server-side validation for the form on
- * /private-events. The inquiry lands in the staff inbox (`event-inquiries`),
- * never in Events. Shared helpers come from lib/public-forms.
+ * /private-events. The inquiry lands in the staff inbox (`event-inquiries`), and
+ * becomes an Event only when its rental invoice is paid. Shared helpers come from
+ * lib/public-forms.
  */
 
 import { isCalendarDate, maximumEventDate } from '@/lib/donate/donation-request'
@@ -37,10 +38,19 @@ export function occasionAdminLabel(value: string): string | undefined {
   return EVENT_INQUIRY_OCCASIONS.find((option) => option.value === value)?.adminLabel
 }
 
-/** Event length. '3h' is the form's default. */
+/** Event length, exact because extra hours are priced. '3h' is the form's default. */
 export const EVENT_INQUIRY_DURATIONS = [
   { value: '3h', label: '3 hours' },
   { value: '4h', label: '4 hours' },
+  { value: '5h', label: '5 hours' },
+  { value: '6h', label: '6 hours' },
+  { value: '7h', label: '7 hours' },
+  { value: '8h', label: '8 hours' },
+] as const
+
+/** Lengths a saved inquiry can have: inquiries from before Jan 2027 may say "5+ hours". */
+export const EVENT_INQUIRY_SAVED_DURATIONS = [
+  ...EVENT_INQUIRY_DURATIONS,
   { value: '5h+', label: '5+ hours' },
 ] as const
 
@@ -62,6 +72,12 @@ export const EVENT_INQUIRY_FOOD_PLANS = [
 export const EVENT_INQUIRY_YES_NO = [
   { value: 'yes', label: 'Yes' },
   { value: 'no', label: 'No' },
+] as const
+
+/** For a party too big for the room but small enough to use the open taproom as well. */
+export const EVENT_INQUIRY_ARRANGEMENTS = [
+  { value: 'spillover', label: 'Room plus the open taproom' },
+  { value: 'buyout', label: 'Whole taproom' },
 ] as const
 
 type OptionValue<T extends readonly { value: string }[]> = T[number]['value']
@@ -107,6 +123,10 @@ export interface EventInquiryInput {
   headcount: number | ''
   /** Location slug. The action stores the matching location ID. */
   taproom: string
+  /** An EVENT_INQUIRY_ARRANGEMENTS value, or '' when the form offered no choice. */
+  arrangement: string
+  /** The spillover sentence the visitor ticked, word for word, or ''. */
+  spilloverTerms: string
   /** Optional. An EVENT_INQUIRY_OCCASIONS value or ''. */
   occasion: string
   /** Optional. */
@@ -119,8 +139,15 @@ export type EventInquiryErrors = Partial<Record<keyof EventInquiryInput, string>
 
 export type ValidatedEventInquiry = Omit<
   EventInquiryInput,
-  'headcount' | 'occasion' | 'duration' | 'drinks' | 'foodPlan' | 'companyUrlHp'
+  | 'headcount'
+  | 'occasion'
+  | 'duration'
+  | 'drinks'
+  | 'foodPlan'
+  | 'arrangement'
+  | 'companyUrlHp'
 > & {
+  arrangement: OptionValue<typeof EVENT_INQUIRY_ARRANGEMENTS> | ''
   headcount: number
   occasion: EventInquiryOccasion | ''
   duration: OptionValue<typeof EVENT_INQUIRY_DURATIONS>
@@ -150,6 +177,8 @@ export function emptyEventInquiry(): EventInquiryInput {
     foodPlan: '',
     headcount: '',
     taproom: '',
+    arrangement: '',
+    spilloverTerms: '',
     occasion: '',
     message: '',
     companyUrlHp: '',
@@ -204,6 +233,8 @@ export function validateEventInquiry(
   const drinks = trimmed(parsed.drinks)
   const companyName = trimmed(parsed.companyName)
   const foodPlan = trimmed(parsed.foodPlan)
+  const arrangement = trimmed(parsed.arrangement)
+  const spilloverTerms = trimmed(parsed.spilloverTerms)
 
   if (name.length < 2) errors.name = 'Enter your name.'
   else if (name.length > 200) errors.name = 'That answer is too long.'
@@ -229,6 +260,12 @@ export function validateEventInquiry(
     errors.headcount = 'Enter how many guests.'
   }
   if (!taproom || !taproomSlugs.includes(taproom)) errors.taproom = 'Choose a taproom.'
+  if (arrangement && !optionLabel(EVENT_INQUIRY_ARRANGEMENTS, arrangement)) {
+    errors.arrangement = 'Choose a space.'
+  }
+  if (spilloverTerms.length > EVENT_INQUIRY_MAX_TEXT) {
+    errors.spilloverTerms = 'That answer is too long.'
+  }
   if (occasion && !occasionAdminLabel(occasion)) errors.occasion = 'Choose an occasion.'
   if (
     !otherDates ||
@@ -263,6 +300,8 @@ export function validateEventInquiry(
       foodPlan: foodPlan as ValidatedEventInquiry['foodPlan'],
       headcount,
       taproom,
+      arrangement: arrangement as ValidatedEventInquiry['arrangement'],
+      spilloverTerms,
       // Checked against EVENT_INQUIRY_OCCASIONS above.
       occasion: occasion as EventInquiryOccasion | '',
       message,

@@ -11,6 +11,8 @@ const create = vi.fn()
 const find = vi.fn()
 const update = vi.fn()
 const sendEmail = vi.fn()
+const findByID = vi.fn()
+const findGlobalVersions = vi.fn()
 const slackApi = vi.fn()
 const reserveIpHashSlot = vi.fn()
 
@@ -28,9 +30,11 @@ vi.mock('payload', () => ({
   getPayload: vi.fn(async () => ({
     find,
     create,
-    update,
+    db: { updateOne: update },
     sendEmail,
     findGlobal: async () => ({}),
+    findByID,
+    findGlobalVersions,
   })),
 }))
 vi.mock('@/src/payload.config', () => ({ default: {} }))
@@ -47,10 +51,11 @@ vi.mock('@/lib/config/server-env', () => ({
   readServerEnvironment: () => ({ payloadSecret: 'test-secret' }),
 }))
 
-import { submitEventInquiry } from '@/src/actions/event-inquiry'
+import { getSpaceChoices, submitEventInquiry } from '@/src/actions/event-inquiry'
 import { emptyEventInquiry } from '@/lib/events/inquiry'
 import { PUBLIC_FORM_IP_LIMIT_MESSAGE } from '@/lib/public-forms/rate-limit'
 import { getDateEST } from '@/lib/utils/date'
+import { LAWRENCEVILLE, seededRates } from '../helpers/booking-rates'
 
 function valid() {
   return {
@@ -98,6 +103,8 @@ describe('submitEventInquiry', () => {
       return { docs: [] }
     })
     create.mockResolvedValue({ id: 'inq-1' })
+    findByID.mockResolvedValue({ id: 'loc-1' })
+    findGlobalVersions.mockResolvedValue({ docs: [] })
     update.mockResolvedValue({})
     slackApi.mockResolvedValue(true)
   })
@@ -202,7 +209,7 @@ describe('submitEventInquiry', () => {
       occasion: 'work',
       flexibleDate: true,
       otherDates: ['2026-11-21', '2026-11-27'],
-      duration: '5h+',
+      duration: '5h',
       drinks: 'host-tab',
       companyName: 'Acme Corp',
       foodPlan: 'food-truck',
@@ -221,7 +228,7 @@ describe('submitEventInquiry', () => {
       'Preferred date: 2026-11-20 (flexible)',
       'Other dates: 2026-11-21, 2026-11-27',
       'Start time: 6:30pm',
-      'Length: 5+ hours',
+      'Length: 5 hours',
       'Guests: 30',
       'Drinks: Host tab',
       'Company paying: Yes',
@@ -231,6 +238,96 @@ describe('submitEventInquiry', () => {
     ]) {
       expect(lines).toContain(line)
     }
+  })
+
+  it('saves the quote and review reasons without telling the visitor', async () => {
+    const rates = await seededRates()
+    rates.spaces!.forEach((space) => (space.taproom = 'loc-1'))
+    rates.spaces = rates.spaces!.filter(({ name }) => name === 'Terrazzo Room')
+    findGlobalVersions.mockResolvedValue({ docs: [{ id: 'version-7', version: rates }] })
+    expect(await submitEventInquiry({ ...valid(), duration: '4h' })).toEqual({ ok: true })
+    expect(create.mock.calls[0][0].data.quote).toMatchObject({
+      // Friday at $450 plus an extra hour; the mocked taproom has no open hours.
+      quote: { rateVersion: 'version-7', rentalCents: 600_00 },
+      reasons: [{ code: 'outside-hours' }],
+    })
+  })
+
+  describe('a party that can spill into the open taproom', () => {
+    const party = () => ({ ...valid(), headcount: 100 })
+    const terms =
+      "The Terrazzo Room holds 75. I understand some of my guests will be in the open taproom, which stays open to the public, and seating there isn't reserved."
+    beforeEach(async () => {
+      const rates = await seededRates()
+      rates.spaces = rates.spaces!.filter(({ taproom }) => taproom === LAWRENCEVILLE)
+      rates.spaces.forEach((space) => (space.taproom = 'loc-1'))
+      findGlobalVersions.mockResolvedValue({ docs: [{ id: 'version-7', version: rates }] })
+    })
+
+    it('sees both prices before giving any contact details, and nothing else about the rates', async () => {
+      const choices = await getSpaceChoices({ ...party(), name: '', email: '' })
+      expect(choices).toEqual([
+        {
+          arrangement: 'spillover',
+          space: 'Terrazzo Room',
+          spilloverTerms: terms,
+          rentalCents: 450_00,
+          barMinimumCents: null,
+        },
+        {
+          arrangement: 'buyout',
+          space: 'Lawrenceville whole taproom',
+          spilloverTerms: '',
+          rentalCents: 2500_00,
+          barMinimumCents: 2000_00,
+        },
+      ])
+      expect(await getSpaceChoices({ ...party(), headcount: 60 })).toEqual([])
+      expect(await getSpaceChoices({ ...party(), headcount: 111 })).toEqual([])
+      expect(await getSpaceChoices({ ...party(), preferredDate: 'soon' })).toEqual([])
+    })
+
+    it('must pick a space, and tick the exact spillover sentence', async () => {
+      expect(await submitEventInquiry(party())).toMatchObject({
+        ok: false,
+        errors: { arrangement: 'Choose a space.' },
+        choices: [{ arrangement: 'spillover' }, { arrangement: 'buyout' }],
+      })
+      const spillover = { ...party(), arrangement: 'spillover' }
+      for (const spilloverTerms of ['', 'The Terrazzo Room holds 500.']) {
+        expect(await submitEventInquiry({ ...spillover, spilloverTerms })).toMatchObject({
+          ok: false,
+          errors: { spilloverTerms: expect.any(String) },
+        })
+      }
+      expect(create).not.toHaveBeenCalled()
+    })
+
+    it('saves the sentence and when it was ticked', async () => {
+      await submitEventInquiry({ ...party(), arrangement: 'spillover', spilloverTerms: terms })
+      expect(create.mock.calls[0][0].data).toMatchObject({
+        arrangement: 'spillover',
+        spilloverTerms: terms,
+        spilloverAcceptedAt: new Date().toISOString(),
+        quote: { quote: { spillover: true, rentalCents: 450_00 } },
+      })
+      await afterFns[1]()
+      expect(sendEmail.mock.calls[0][0].text).toContain('Space: Room plus the open taproom')
+    })
+
+    it('drops a pick left over from another guest count', async () => {
+      const small = { ...party(), headcount: 30, arrangement: 'spillover', spilloverTerms: terms }
+      await submitEventInquiry(small)
+      const { data } = create.mock.calls[0][0]
+      expect(data.arrangement).toBeUndefined()
+      expect(data.spilloverTerms).toBeUndefined()
+    })
+  })
+
+  it('still saves the inquiry when pricing fails', async () => {
+    findGlobalVersions.mockRejectedValue(new Error('rates unavailable'))
+    expect(await submitEventInquiry(valid())).toEqual({ ok: true })
+    expect(create).toHaveBeenCalledTimes(1)
   })
 
   it('stores the company name when a company pays', async () => {

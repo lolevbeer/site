@@ -204,4 +204,24 @@ export const migrationRecovery: readonly MigrationRecovery[] = [
     verify:
       'Check that beers.positiveReviews and _beers_versions.version.positiveReviews are absent in Atlas, and confirm the beer page displays approved reviews only.',
   },
+  {
+    name: '20270101_120000_seed_booking_rates',
+    compatibility:
+      'Only writes the new booking-rates global through the versioned Payload Local API. The prior deployment ignores it.',
+    retry:
+      'Safe after a partial run: it stops without writing once the global has any space, so staff edits are never overwritten. A missing Lawrenceville or Zelienople location stops it before any write; restore the slug, then retry.',
+    mode: 'roll-forward',
+    verify:
+      'Open Booking Rates and confirm seven spaces, one Off-peak adjustment and customer checkout off, then price a booking on the Try a booking tab. down deletes nothing.',
+  },
+  {
+    name: '20270101_130000_event_invoice_indexes',
+    compatibility:
+      'Only adds unique indexes on fields the prior deployment never writes, so it keeps working unchanged.',
+    retry:
+      'Safe to run again: creating an index that already exists does nothing. A duplicate-key error means two rows share a key; find them, fix them, then retry.',
+    mode: 'roll-forward',
+    verify:
+      'In Atlas, confirm a unique index on event-invoices.sendKey and a unique sparse one on events.invoiceKey. down keeps them, because they stop a second invoice or event.',
+  },
 ]

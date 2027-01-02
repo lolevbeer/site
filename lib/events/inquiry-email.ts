@@ -13,6 +13,7 @@ import type { Payload } from 'payload'
 import { sendPlainTextEmails } from '@/lib/email/send'
 import {
   EVENTS_EMAIL,
+  EVENT_INQUIRY_ARRANGEMENTS,
   EVENT_INQUIRY_DRINKS,
   EVENT_INQUIRY_DURATIONS,
   EVENT_INQUIRY_FOOD_PLANS,
@@ -44,6 +45,14 @@ export async function sendEventInquiryEmails(
   const occasion = occasionAdminLabel(inquiry.occasion)
   const summary = `${inquiry.taproomName}, ${date}, ${inquiry.headcount} guests`
 
+  // Only parties of a certain size are asked, so most emails skip these.
+  const spacePicked: Array<[string, string | undefined]> = inquiry.arrangement
+    ? [
+        ['Space', optionLabel(EVENT_INQUIRY_ARRANGEMENTS, inquiry.arrangement)],
+        ['Agreed to', inquiry.spilloverTerms],
+      ]
+    : []
+
   // Every field, one per line, so a quote can go out in the first reply.
   // Blank answers show as "—" rather than disappearing.
   const fields: Array<[string, string | undefined]> = [
@@ -57,6 +66,7 @@ export async function sendEventInquiryEmails(
     ['Start time', formatTime(inquiry.startTime)],
     ['Length', optionLabel(EVENT_INQUIRY_DURATIONS, inquiry.duration)],
     ['Guests', String(inquiry.headcount)],
+    ...spacePicked,
     ['Drinks', optionLabel(EVENT_INQUIRY_DRINKS, inquiry.drinks)],
     ['Company paying', optionLabel(EVENT_INQUIRY_YES_NO, inquiry.companyPaid)],
     ['Company name', inquiry.companyName],

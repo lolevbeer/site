@@ -9,8 +9,10 @@
  * in the first reply, and contact details last; phone and company name are
  * optional (a company name means a company is paying). The guest count is a
  * digits-only text field so a scroll wheel cannot change it. One column on
- * phones. The taproom starts on the one picked in the
- * site header. Submits to the event-inquiries staff inbox (never Events).
+ * phones. A party too big for the room but small enough to use the open taproom
+ * as well sees both prices, picks one, and ticks the spillover sentence. The
+ * taproom starts on the one picked in the
+ * site header. Submits to the event-inquiries staff inbox.
  * Text fields are checked on blur with the same validator the server runs;
  * server errors also show under each field and clear when it changes. On
  * success the confirmation repeats what was sent, promises a reply within
@@ -50,7 +52,9 @@ import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import { submitEventInquiry } from '@/src/actions/event-inquiry'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { Checkbox } from '@/components/ui/checkbox'
+import { getSpaceChoices, submitEventInquiry, type SpaceChoice } from '@/src/actions/event-inquiry'
 import { trackConversion } from '@/lib/analytics/events'
 import { useLocationContext } from '@/components/location/location-provider'
 import {
@@ -68,8 +72,21 @@ import {
 } from '@/lib/events/inquiry'
 import { useTodayEST } from '@/lib/hooks/use-today-est'
 import { maximumEventDate } from '@/lib/donate/donation-request'
-import { formatDate, formatTime, parseLocalDate } from '@/lib/utils/formatters'
+import { formatCents, formatDate, formatTime, parseLocalDate } from '@/lib/utils/formatters'
 import { toDateKey } from '@/lib/utils/food-dates'
+
+/** Just the number, so all six lengths fit one row on a phone. */
+const DURATION_BUTTONS = EVENT_INQUIRY_DURATIONS.map(({ value, label }) => ({
+  value,
+  label: label.replace(' hours', ''),
+}))
+
+/** "Terrazzo Room plus the open taproom: $450 rental, no bar minimum". */
+function describeChoice({ arrangement, space, rentalCents, barMinimumCents }: SpaceChoice): string {
+  const name = arrangement === 'spillover' ? `${space} plus the open taproom` : 'Whole taproom'
+  const minimum = barMinimumCents ? `${formatCents(barMinimumCents)} bar minimum` : 'no bar minimum'
+  return `${name}: ${formatCents(rentalCents)} rental, ${minimum}`
+}
 
 /** Text fields checked when the visitor leaves them. */
 type BlurField = 'name' | 'email' | 'phone' | 'headcount' | 'companyName'
@@ -117,6 +134,15 @@ export function EventInquiryForm({
     taproomLabel: string
   } | null>(null)
   const [calendarMonths, setCalendarMonths] = useState(1)
+  // Prices for a party that can spill into the open taproom or book all of it.
+  // `key` is the booking they are for, so a changed booking hides them at once.
+  const [priced, setPriced] = useState<{ key: string; choices: SpaceChoice[] } | null>(null)
+  const { preferredDate, startTime, duration, headcount } = values
+  const bookingKey = JSON.stringify({ taproom, preferredDate, startTime, duration, headcount })
+  const choices = priced?.key === bookingKey ? priced.choices : []
+  const pickedTerms = choices.find(
+    ({ arrangement }) => arrangement === values.arrangement,
+  )?.spilloverTerms
   // Client-only (null until mounted): /events is ISR-cached, so a
   // server-rendered "today" can be a day stale. The server rejects past dates.
   const minDate = useTodayEST() ?? undefined
@@ -144,6 +170,24 @@ export function EventInquiryForm({
     target?.focus({ preventScroll: true })
     target?.scrollIntoView({ block: 'center', behavior: 'instant' })
   }, [error, pending])
+
+  useEffect(() => {
+    if (!taproom || !preferredDate || !startTime || !headcount) return
+    let stale = false
+    // Wait out typing, so "110" asks once and not for 1, 11 and 110.
+    const timer = setTimeout(async () => {
+      // No prices is fine: the server asks again on submit.
+      const found = await getSpaceChoices({
+        ...emptyEventInquiry(),
+        ...JSON.parse(bookingKey),
+      }).catch(() => [])
+      if (!stale) setPriced({ key: bookingKey, choices: found })
+    }, 400)
+    return () => {
+      stale = true
+      clearTimeout(timer)
+    }
+  }, [bookingKey, taproom, preferredDate, startTime, headcount])
 
   // The form (and its focused submit button) unmounts on success; move focus
   // to the confirmation so keyboard and screen-reader users land on it.
@@ -199,6 +243,7 @@ export function EventInquiryForm({
       } else {
         setError(result.error)
         setFieldErrors(result.errors ?? {})
+        if (result.choices) setPriced({ key: bookingKey, choices: result.choices })
       }
     } catch {
       setError('Could not send the inquiry. Try again in a minute.')
@@ -399,11 +444,15 @@ export function EventInquiryForm({
                       </SelectContent>
                     </Select>
                   </FormField>
-                  <FormField id="inquiry-duration" label="Length" error={fieldErrors.duration}>
+                  <FormField
+                    id="inquiry-duration"
+                    label="Length (hours)"
+                    error={fieldErrors.duration}
+                  >
                     <SegmentedControl
-                      aria-label="Length"
+                      aria-label="Length (hours)"
                       className="w-full"
-                      options={EVENT_INQUIRY_DURATIONS}
+                      options={DURATION_BUTTONS}
                       value={values.duration}
                       onValueChange={(value) => set('duration', value)}
                     />
@@ -418,6 +467,59 @@ export function EventInquiryForm({
                     onValueChange={(value) => set('taproom', value)}
                   />
                 </FormField>
+                {choices.length > 0 ? (
+                  <FieldSet data-invalid={Boolean(fieldErrors.arrangement) || undefined}>
+                    <FieldLegend variant="label">Which space would you like?</FieldLegend>
+                    <RadioGroup
+                      aria-label="Which space would you like?"
+                      value={values.arrangement}
+                      onValueChange={(value) => set('arrangement', value)}
+                    >
+                      {choices.map((choice) => (
+                        <Field key={choice.arrangement} orientation="horizontal">
+                          <RadioGroupItem
+                            id={`inquiry-arrangement-${choice.arrangement}`}
+                            value={choice.arrangement}
+                          />
+                          <FieldLabel
+                            htmlFor={`inquiry-arrangement-${choice.arrangement}`}
+                            className="font-normal"
+                          >
+                            {describeChoice(choice)}
+                          </FieldLabel>
+                        </Field>
+                      ))}
+                    </RadioGroup>
+                    {fieldErrors.arrangement ? (
+                      <FieldError role={undefined}>{fieldErrors.arrangement}</FieldError>
+                    ) : null}
+                    {pickedTerms ? (
+                      <Field
+                        orientation="horizontal"
+                        data-invalid={Boolean(fieldErrors.spilloverTerms) || undefined}
+                      >
+                        <Checkbox
+                          id="inquiry-spilloverTerms"
+                          checked={values.spilloverTerms === pickedTerms}
+                          onCheckedChange={(checked) =>
+                            set('spilloverTerms', checked ? pickedTerms : '')
+                          }
+                          {...formFieldAria('inquiry-spilloverTerms', {
+                            error: fieldErrors.spilloverTerms,
+                          })}
+                        />
+                        <FieldLabel htmlFor="inquiry-spilloverTerms" className="font-normal">
+                          {pickedTerms}
+                        </FieldLabel>
+                      </Field>
+                    ) : null}
+                    {fieldErrors.spilloverTerms ? (
+                      <FieldError id="inquiry-spilloverTerms-error" role={undefined}>
+                        {fieldErrors.spilloverTerms}
+                      </FieldError>
+                    ) : null}
+                  </FieldSet>
+                ) : null}
                 <FormField
                   id="inquiry-occasion"
                   label="Occasion"

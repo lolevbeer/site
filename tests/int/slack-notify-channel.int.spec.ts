@@ -18,7 +18,7 @@ import { SiteContent } from '@/src/globals/SiteContent'
 function fakePayload(slackChannels: Record<string, string | null> | undefined) {
   return {
     findGlobal: vi.fn().mockResolvedValue({ slackChannels }),
-    update: vi.fn().mockResolvedValue({}),
+    db: { updateOne: vi.fn().mockResolvedValue({}) },
   } as unknown as Payload & { findGlobal: ReturnType<typeof vi.fn> }
 }
 
@@ -79,7 +79,7 @@ describe('notifyCollectionOnSlack channel', () => {
         failLog: 'Inquiry notification failed',
       })
       expect(slackApi).not.toHaveBeenCalled()
-      expect(payload.update).toHaveBeenCalledWith(
+      expect(payload.db.updateOne).toHaveBeenCalledWith(
         expect.objectContaining({
           collection: 'event-inquiries',
           id: '1',
@@ -89,7 +89,7 @@ describe('notifyCollectionOnSlack channel', () => {
     },
   )
 
-  it('records the channel on the inbox row when the ping fails', async () => {
+  it('sets only its own fields on the inbox row, and names the channel when the ping fails', async () => {
     slackApi.mockResolvedValue(false)
     const payload = fakePayload({ jobs: '#hiring' })
     await notifyCollectionOnSlack(payload, {
@@ -99,7 +99,7 @@ describe('notifyCollectionOnSlack channel', () => {
       message,
       failLog: 'x',
     })
-    expect(payload.update).toHaveBeenCalledWith(
+    expect(payload.db.updateOne).toHaveBeenCalledWith(
       expect.objectContaining({ data: { slackError: 'Slack ping to #hiring failed' } }),
     )
   })

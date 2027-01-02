@@ -22,7 +22,12 @@ vi.mock('next/headers', () => ({
 }))
 
 vi.mock('payload', () => ({
-  getPayload: vi.fn(async () => ({ find, create, update, findGlobal: async () => ({}) })),
+  getPayload: vi.fn(async () => ({
+    find,
+    create,
+    db: { updateOne: update },
+    findGlobal: async () => ({}),
+  })),
 }))
 
 vi.mock('@/src/payload.config', () => ({ default: {} }))

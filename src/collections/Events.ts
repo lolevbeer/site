@@ -1,5 +1,9 @@
 import type { CollectionConfig } from 'payload'
-import { eventManagerAccess } from '@/src/access/roles'
+import {
+  authenticatedFieldAccess,
+  eventManagerAccess,
+  eventManagerFieldAccess,
+} from '@/src/access/roles'
 import { readEvents } from '@/src/access/schedules'
 import {
   eventDetailFields,
@@ -57,6 +61,28 @@ export const Events: CollectionConfig = {
       ],
     },
     {
+      type: 'row',
+      admin: { condition: (data) => data?.visibility === 'private' },
+      fields: [
+        {
+          // A space name from Booking Rates. Blank, or a name no rate has, blocks the whole taproom.
+          name: 'space',
+          type: 'text',
+          access: { read: authenticatedFieldAccess },
+          admin: {
+            components: { Field: '@/src/components/admin/EventSpaceField#EventSpaceField' },
+          },
+        },
+        {
+          name: 'spillover',
+          label: 'Some guests will be in the open taproom',
+          type: 'checkbox',
+          defaultValue: false,
+          access: { read: authenticatedFieldAccess },
+        },
+      ],
+    },
+    {
       name: 'dateWarning',
       type: 'ui',
       admin: {
@@ -66,6 +92,22 @@ export const Events: CollectionConfig = {
       },
     },
     ...eventDetailFields,
+    {
+      name: 'invoices',
+      type: 'ui',
+      admin: {
+        condition: (data) => data?.visibility === 'private',
+        components: { Field: '@/src/components/admin/EventInvoicePanel#EventInvoicePanel' },
+      },
+    },
+    {
+      // The paid invoice that made this event. Unique, so one payment can never make two.
+      name: 'invoiceKey',
+      type: 'text',
+      unique: true,
+      access: { create: () => false, read: eventManagerFieldAccess, update: () => false },
+      admin: { hidden: true },
+    },
   ],
   labels: { singular: 'Event', plural: 'Events' },
 }

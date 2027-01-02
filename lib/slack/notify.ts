@@ -17,6 +17,7 @@ const ADMIN_CHANNEL_FIELD = {
   'donation-requests': 'donations',
   'job-applications': 'jobs',
   'event-inquiries': 'eventInquiries',
+  'event-invoices': 'eventInquiries',
 } as const
 
 /**
@@ -76,10 +77,11 @@ export async function notifyCollectionOnSlack(
       })
       if (!posted) slackError = `Slack ping to ${channel} failed`
     }
-    await payload.update({
+    // Sets these two fields only. `payload.update` writes the whole row back, and would
+    // undo anything saved while Slack was answering.
+    await payload.db.updateOne({
       collection: args.collection,
       id: args.id,
-      overrideAccess: true,
       data: slackError
         ? { slackError }
         : { slackNotifiedAt: new Date().toISOString(), slackError: null },

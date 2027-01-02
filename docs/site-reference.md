@@ -53,8 +53,9 @@ Operations** puts menus and special hours first, followed by **Beer Catalog**,
 section headings to collapse groups you rarely use. The full-screen menu
 shows links side by side when they fit. Labels such as Other
 Menu Items (`products`), Food Bookings (`food`), Events Recurring
-(`recurring-events`), Food Recurring (the `recurring-food` global), Event
-Inquiries (`event-inquiries`), Donations (`donation-requests`), Special Hours
+(`recurring-events`), Food Recurring (the `recurring-food` global), Booking Rates
+(the `booking-rates` global), Event
+Inquiries (`event-inquiries`), Event Invoices (`event-invoices`), Donations (`donation-requests`), Special Hours
 (`holiday-hours`), Content (the `site-content` global), SEO (the `site-seo`
 global), and Job
 Openings (`jobs`) do not rename collection slugs or API fields. Background Jobs
@@ -233,9 +234,95 @@ Widgets use Payload's own widget card, `Pill`, `Button`, `Tabs`, `Tooltip`, docu
 ## Globals
 
 - **Coming Soon Beers** — Drag releases into order. Pick a published beer or leave it blank to announce a style.
+- **Booking Rates** — Prices for private events (admins and event managers). See [Private-event prices](#private-event-prices).
 - **Food Recurring** — Choose a taproom and year. Vendor changes save immediately. Open a month under **Dates & skips** to skip or restore an individual date.
 - **Content** — Edit the homepage and About page under **Website copy**. Open **Daily headings & error message** for the shorter labels. **Slack Channels** and **Distributor Import** have their own tabs.
 - **SEO** — Set site defaults, then open **Pages** to override one URL at a time. Individual beers, taprooms and jobs have **Search & sharing** on their own records.
+
+## Private-event prices
+
+**Food & Events → Booking Rates** holds the prices; `lib/bookings/quote.ts` turns
+them into a quote in whole cents. Each inquiry is priced when it arrives. Staff
+see the price, and any reason to look closer, on the inquiry. The visitor sees
+prices only when they must pick between two spaces (see **Spillover**).
+
+- **Spaces** set the guest range, rental, bar minimum, tab tax and the days
+  customers can book. With a flat and a per-guest bar minimum, the higher applies.
+  A space with a **Must end by** time wins over one without when the booking ends
+  in time. If two spaces still match, there is no price and staff decide.
+- **Spillover:** A space with **Most with spillover** (the Terrazzo Room, 110)
+  also takes parties above its own limit, with some guests in the open taproom.
+  Those visitors see that price and the whole-taproom price, pick one, and tick
+  the spillover sentence. The inquiry keeps the sentence and the time.
+- **Maximum guests** (Settings) is the limit for a whole taproom. While it is
+  blank, buyouts and spillover there go to staff and online checkout stays off.
+- **Adjustments** change the base rental, the bar minimum or both. Percentages are
+  always of the base price, so their order doesn't matter, and never touch extra
+  hours. Name spaces exactly as on the Spaces tab.
+- **Settings** cover included hours, extra hours, notice and the gap around other
+  events. A space with no rental price has no extra-hour charge. Quote length,
+  checkout hold and **Let customers pay online** are saved but nothing uses them yet.
+- **Try a booking** prices a made-up booking with the saved rates and the real
+  calendar. It saves nothing.
+- **Calendar:** Special Hours win over weekly hours. A private event blocks the
+  room in its **Space** field and any buyout, or the whole taproom when Space is
+  blank. A public or recurring event only blocks a buyout or spillover. An event with no start or end time takes the rest of the day.
+- **Versions:** Every save keeps a version, and a quote names the one it used, so
+  editing rates never changes an earlier quote.
+- **One-off prices:** Change the price on the invoice. A reason is required.
+
+Migration `20270101_120000_seed_booking_rates` fills in the starting rates on the
+next production build, and only if there are none.
+
+## Rental invoices
+
+Event managers and admins send the rental invoice from an inquiry or a private
+event: **Create invoice**, check the price, read the contract, **Send invoice**.
+Square emails it, due in 5 days, payable by card or Cash App Pay, with reminders
+on the due date and 1 and 3 days after. `events@lolev.beer` gets a copy.
+
+- **The booking** comes from the saved inquiry or event. To change the date, time or
+  guests, edit and save that page first.
+- **The price** comes from the quote's rates for 7 days after the inquiry (Settings),
+  then from today's. A different price, bar minimum or space needs a reason, and so
+  does a booking with short notice or a clash.
+- **The contract** wording is in `lib/bookings/contract.ts`. Edited terms must keep
+  the rental fee line. What was sent is saved and never changes. If the booking was
+  changed after the preview, nothing is sent: cancel and start again.
+- **No answer from Square:** the invoice stays **Sending**. **Try sending again**
+  carries on with the same one, so the customer never gets two. To change something
+  after a failed send, cancel and start a new invoice.
+- **Paid in full:** the inquiry becomes Booked, one private event is added unless
+  one is linked, and staff hear on Slack and by email. A linked event in the trash
+  doesn't count; one on another date is kept and flagged. If another private event has
+  taken the slot, the payment is saved and flagged and nothing is booked. Move one
+  of them and the daily check finishes the booking, or refund it in Square. An
+  overlap with a public event is booked and flagged.
+- **Canceled, refunded or deleted in Square:** the status changes and staff are told.
+  The event and inquiry are left alone.
+
+Square calls `/api/square-webhook`; the message is only a signal, and the invoice is
+then fetched from Square. `/api/cron/sync-invoices` rechecks open and upcoming
+paid invoices daily at 11:00 UTC. Only invoices sent from the admin are tracked.
+
+Setup, in the Square Developer Console:
+
+1. Open the application and copy the access token. It needs to read and write
+   customers, orders and invoices.
+2. Copy the location ID of **Lolev HQ**, which bills for both taprooms.
+3. Under **Webhooks → Subscriptions**, add `https://lolev.beer/api/square-webhook`
+   with every `invoice.*` event, and copy its signature key.
+4. In Vercel, set `SQUARE_ACCESS_TOKEN`, `SQUARE_ENVIRONMENT`, `SQUARE_LOCATION_ID`,
+   `SQUARE_WEBHOOK_SIGNATURE_KEY` and `SQUARE_WEBHOOK_URL` (the exact URL from step 3).
+
+With any of them missing, **Create invoice** is hidden and the webhook answers 503.
+Use `sandbox` credentials everywhere but production: `SQUARE_ENVIRONMENT=production`
+is ignored on previews and local machines.
+
+Previews can share the production database, so each invoice records which Square it
+came from (**Square**: Live or Sandbox). A site only updates invoices from its own
+Square. Sandbox ones are titled TEST, never book an event or change the inquiry, and
+say so when paid.
 
 ## Email
 
@@ -367,7 +454,8 @@ channel stops the Slack post rather than sending the details elsewhere; check
 the inbox row for the error. Invite the **Lolev Beer** bot to the channel, then
 press **Send test** beside the field to confirm it can post there
 (admins only; it tests the typed value, so save afterwards).
-Inquiries land in Admin → Event Inquiries; they never create an Event. Show only
+Inquiries land in Admin → Event Inquiries. One becomes an Event only when its
+[rental invoice](#rental-invoices) is paid. Invoice pings use the same channel. Show only
 company-paid inquiries with Filters → "Company paying" is "Yes" (set when the
 visitor fills in the optional company name). Each inquiry is
 also emailed (see [Email](#email)).
@@ -380,9 +468,11 @@ date and guest count still share a row and contact fields stack. **Guests** and
 **Start time (Eastern)** are estimates for the quote; the start time is one list
 of half-hour slots from 10am to 10pm, stored as `HH:MM`. The guest count is a
 digits-only text field (a number field would change under a scroll wheel).
-Length, taproom, occasion, drinks, and food plan are one-tap button rows; drinks
+Length (3 to 8 hours exactly; older inquiries may say "5+ hours"), taproom,
+occasion, drinks, and food plan are one-tap button rows; drinks
 start on **Not sure**, and tapping a chosen occasion or food plan again clears
-it. Taproom buttons drop the "Lolev " prefix to fit phones.
+it. A party that can use the open taproom as well gets a space choice with both
+prices under the taproom. Taproom buttons drop the "Lolev " prefix to fit phones.
 The flexible-date calendar shows one month on phones and three at desktop widths
 (1024px and up), retaining picked dates during resizing and navigation. Choosing
 an alternative as the preferred date removes it from the alternatives and their

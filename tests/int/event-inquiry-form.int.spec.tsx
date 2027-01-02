@@ -11,9 +11,15 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+// Role queries over the whole form take 2-3s each test alone, and over the default
+// 5s when the full suite keeps every core busy.
+vi.setConfig({ testTimeout: 30_000 })
+
 const submitEventInquiry = vi.fn()
+const getSpaceChoices = vi.fn()
 vi.mock('@/src/actions/event-inquiry', () => ({
   submitEventInquiry: (input: unknown) => submitEventInquiry(input),
+  getSpaceChoices: (input: unknown) => getSpaceChoices(input),
 }))
 const track = vi.fn()
 let headerLocation = 'lawrenceville'
@@ -55,6 +61,8 @@ beforeEach(() => {
   })) as unknown as typeof window.matchMedia
   Element.prototype.scrollIntoView = vi.fn()
   submitEventInquiry.mockReset()
+  getSpaceChoices.mockReset()
+  getSpaceChoices.mockResolvedValue([])
   track.mockReset()
   gtag.mockReset()
   window.gtag = gtag
@@ -145,16 +153,14 @@ describe('EventInquiryForm', () => {
     expect(screen.getByRole('button', { name: 'Not sure' }).getAttribute('aria-pressed')).toBe(
       'true',
     )
-    expect(screen.getByRole('button', { name: '3 hours' }).getAttribute('aria-pressed')).toBe(
-      'true',
-    )
+    expect(screen.getByRole('button', { name: '3' }).getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(screen.getByRole('button', { name: 'Host tab' }))
-    fireEvent.click(screen.getByRole('button', { name: '5+ hours' }))
+    fireEvent.click(screen.getByRole('button', { name: '6' }))
     fireEvent.click(screen.getByRole('button', { name: 'Send inquiry' }))
     await waitFor(() => expect(submitEventInquiry).toHaveBeenCalled())
     expect(submitEventInquiry.mock.calls[0][0]).toMatchObject({
       drinks: 'host-tab',
-      duration: '5h+',
+      duration: '6h',
     })
   })
 
@@ -226,8 +232,7 @@ describe('EventInquiryForm', () => {
       otherDates: [],
     })
     vi.useRealTimers()
-    // Several full calendar re-renders: ~70ms alone, but over 5s under full-suite load.
-  }, 15_000)
+  })
 
   it('does not offer the preferred date again as another date', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
@@ -304,7 +309,7 @@ describe('EventInquiryForm', () => {
     expect(submitEventInquiry.mock.calls[0][0]).toMatchObject({
       otherDates: ['2026-11-21', '2026-12-12'],
     })
-  }, 15_000)
+  })
 
   it('lets a visitor tap a food plan and tap it again to clear it', async () => {
     submitEventInquiry.mockResolvedValue({ ok: false, error: 'x' })
@@ -397,6 +402,56 @@ describe('EventInquiryForm', () => {
       taproom: 'zelienople',
       companyName: 'Acme Corp',
     })
+  })
+
+  it('shows both prices for a big party and sends the sentence they ticked', async () => {
+    const terms = 'The Terrazzo Room holds 75.'
+    getSpaceChoices.mockResolvedValue([
+      {
+        arrangement: 'spillover',
+        space: 'Terrazzo Room',
+        spilloverTerms: terms,
+        rentalCents: 450_00,
+        barMinimumCents: null,
+      },
+      {
+        arrangement: 'buyout',
+        space: 'Lawrenceville whole taproom',
+        spilloverTerms: '',
+        rentalCents: 2500_00,
+        barMinimumCents: 2000_00,
+      },
+    ])
+    submitEventInquiry.mockResolvedValue({ ok: false, error: 'x' })
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-10-14T16:00:00Z'))
+    render(<EventInquiryForm taprooms={taprooms} />)
+    fireEvent.click(screen.getByLabelText('Preferred date'))
+    fireEvent.click(screen.getByRole('button', { name: /October 24/ }))
+    fireEvent.change(screen.getByLabelText('Guests'), { target: { value: '100' } })
+    expect(getSpaceChoices).not.toHaveBeenCalled()
+    chooseTime('6:30pm')
+
+    const spillover = await screen.findByLabelText(
+      'Terrazzo Room plus the open taproom: $450 rental, no bar minimum',
+    )
+    expect(
+      screen.getByLabelText('Whole taproom: $2,500 rental, $2,000 bar minimum'),
+    ).toBeTruthy()
+    expect(getSpaceChoices.mock.calls[0][0]).toMatchObject({ headcount: 100, name: '' })
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    fireEvent.click(spillover)
+    fireEvent.click(screen.getByLabelText(terms))
+    fireEvent.click(screen.getByRole('button', { name: 'Send inquiry' }))
+    await waitFor(() => expect(submitEventInquiry).toHaveBeenCalled())
+    expect(submitEventInquiry.mock.calls[0][0]).toMatchObject({
+      arrangement: 'spillover',
+      spilloverTerms: terms,
+    })
+
+    // Prices are for one booking: a new guest count hides them at once.
+    fireEvent.change(screen.getByLabelText('Guests'), { target: { value: '30' } })
+    expect(screen.queryByLabelText(terms)).toBeNull()
   })
 
   it('confirms submitted values even when the header taproom changes during and after sending', async () => {

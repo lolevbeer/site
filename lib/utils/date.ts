@@ -4,7 +4,7 @@
 
 import { formatInTimeZone, fromZonedTime } from 'date-fns-tz'
 
-const EST_TIMEZONE = 'America/New_York'
+export const EST_TIMEZONE = 'America/New_York'
 
 // Swedish uses ISO year-month-day order. Reuse one formatter for every
 // subscriber to the shared clock, independent of the device's timezone.

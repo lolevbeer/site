@@ -25,6 +25,7 @@ import { Users } from '@/src/collections/Users'
 import { Media } from '@/src/collections/Media'
 import { Distributors } from '@/src/collections/Distributors'
 import { FAQs } from '@/src/collections/FAQs'
+import { BookingRates } from '@/src/globals/BookingRates'
 import { ComingSoon } from '@/src/globals/ComingSoon'
 import { RecurringFood } from '@/src/globals/RecurringFood'
 import { SiteContent } from '@/src/globals/SiteContent'
@@ -54,6 +55,7 @@ const configs = [
   Media,
   Distributors,
   FAQs,
+  BookingRates,
   ComingSoon,
   RecurringFood,
   SiteContent,

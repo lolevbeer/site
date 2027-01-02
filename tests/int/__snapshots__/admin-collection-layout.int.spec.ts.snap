@@ -229,6 +229,284 @@ exports[`persistent field contracts > beers retains its stored paths and validat
 }
 `;
 
+exports[`persistent field contracts > booking-rates retains its stored paths and validation shape > booking-rates 1`] = `
+{
+  "adjustments": {
+    "type": "array",
+  },
+  "adjustments.active": {
+    "defaultValue": true,
+    "type": "checkbox",
+  },
+  "adjustments.amount": {
+    "required": true,
+    "type": "number",
+  },
+  "adjustments.appliesTo": {
+    "defaultValue": "rental",
+    "options": [
+      "rental",
+      "bar-minimum",
+      "both",
+    ],
+    "required": true,
+    "type": "select",
+  },
+  "adjustments.endDate": {
+    "type": "date",
+  },
+  "adjustments.months": {
+    "hasMany": true,
+    "options": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12",
+    ],
+    "type": "select",
+  },
+  "adjustments.name": {
+    "required": true,
+    "type": "text",
+  },
+  "adjustments.spaces": {
+    "hasMany": true,
+    "type": "text",
+    "validate": true,
+  },
+  "adjustments.startDate": {
+    "type": "date",
+  },
+  "adjustments.unit": {
+    "defaultValue": "percent",
+    "options": [
+      "percent",
+      "dollar",
+    ],
+    "required": true,
+    "type": "select",
+  },
+  "adjustments.weekdays": {
+    "hasMany": true,
+    "options": [
+      "sunday",
+      "monday",
+      "tuesday",
+      "wednesday",
+      "thursday",
+      "friday",
+      "saturday",
+    ],
+    "type": "select",
+  },
+  "settings": {
+    "type": "group",
+  },
+  "settings.checkoutHoldMinutes": {
+    "defaultValue": 30,
+    "min": 1,
+    "required": true,
+    "type": "number",
+  },
+  "settings.customerCheckout": {
+    "defaultValue": false,
+    "type": "checkbox",
+  },
+  "settings.extraHourPrice": {
+    "defaultValue": 150,
+    "min": 0,
+    "required": true,
+    "type": "number",
+  },
+  "settings.gapMinutes": {
+    "defaultValue": 60,
+    "min": 0,
+    "required": true,
+    "type": "number",
+  },
+  "settings.includedHours": {
+    "defaultValue": 3,
+    "min": 1,
+    "required": true,
+    "type": "number",
+  },
+  "settings.minimumNoticeDays": {
+    "defaultValue": 14,
+    "min": 0,
+    "required": true,
+    "type": "number",
+  },
+  "settings.quoteDays": {
+    "defaultValue": 7,
+    "min": 1,
+    "required": true,
+    "type": "number",
+  },
+  "spaces": {
+    "type": "array",
+    "validate": true,
+  },
+  "spaces.blocks": {
+    "defaultValue": "space",
+    "options": [
+      "nothing",
+      "space",
+      "taproom",
+    ],
+    "required": true,
+    "type": "select",
+  },
+  "spaces.friSat": {
+    "type": "group",
+  },
+  "spaces.friSat.minimumFlat": {
+    "min": 0,
+    "type": "number",
+  },
+  "spaces.friSat.minimumPerGuest": {
+    "min": 0,
+    "type": "number",
+  },
+  "spaces.friSat.rental": {
+    "defaultValue": 0,
+    "min": 0,
+    "required": true,
+    "type": "number",
+  },
+  "spaces.instantCheckout": {
+    "defaultValue": false,
+    "type": "checkbox",
+  },
+  "spaces.latestEnd": {
+    "options": [
+      "10:00",
+      "10:30",
+      "11:00",
+      "11:30",
+      "12:00",
+      "12:30",
+      "13:00",
+      "13:30",
+      "14:00",
+      "14:30",
+      "15:00",
+      "15:30",
+      "16:00",
+      "16:30",
+      "17:00",
+      "17:30",
+      "18:00",
+      "18:30",
+      "19:00",
+      "19:30",
+      "20:00",
+      "20:30",
+      "21:00",
+      "21:30",
+      "22:00",
+    ],
+    "type": "select",
+  },
+  "spaces.maxGuests": {
+    "min": 1,
+    "type": "number",
+  },
+  "spaces.minGuests": {
+    "min": 1,
+    "required": true,
+    "type": "number",
+  },
+  "spaces.name": {
+    "required": true,
+    "type": "text",
+  },
+  "spaces.spilloverMaxGuests": {
+    "min": 1,
+    "type": "number",
+  },
+  "spaces.sunThu": {
+    "type": "group",
+  },
+  "spaces.sunThu.minimumFlat": {
+    "min": 0,
+    "type": "number",
+  },
+  "spaces.sunThu.minimumPerGuest": {
+    "min": 0,
+    "type": "number",
+  },
+  "spaces.sunThu.rental": {
+    "defaultValue": 0,
+    "min": 0,
+    "required": true,
+    "type": "number",
+  },
+  "spaces.tabTaxPercent": {
+    "max": 100,
+    "min": 0,
+    "required": true,
+    "type": "number",
+  },
+  "spaces.taproom": {
+    "relationTo": "locations",
+    "required": true,
+    "type": "relationship",
+  },
+  "spaces.type": {
+    "options": [
+      "table",
+      "semi-private",
+      "buyout",
+    ],
+    "required": true,
+    "type": "select",
+  },
+  "spaces.weekdays": {
+    "defaultValue": [
+      "sunday",
+      "monday",
+      "tuesday",
+      "wednesday",
+      "thursday",
+      "friday",
+      "saturday",
+    ],
+    "hasMany": true,
+    "options": [
+      "sunday",
+      "monday",
+      "tuesday",
+      "wednesday",
+      "thursday",
+      "friday",
+      "saturday",
+    ],
+    "required": true,
+    "type": "select",
+  },
+  "taprooms": {
+    "type": "array",
+  },
+  "taprooms.maxGuests": {
+    "min": 1,
+    "type": "number",
+  },
+  "taprooms.taproom": {
+    "relationTo": "locations",
+    "required": true,
+    "type": "relationship",
+  },
+}
+`;
+
 exports[`persistent field contracts > coming-soon retains its stored paths and validation shape > coming-soon 1`] = `
 {
   "beers": {
@@ -478,6 +756,13 @@ exports[`persistent field contracts > donation-requests retains its stored paths
 
 exports[`persistent field contracts > event-inquiries retains its stored paths and validation shape > event-inquiries 1`] = `
 {
+  "arrangement": {
+    "options": [
+      "spillover",
+      "buyout",
+    ],
+    "type": "select",
+  },
   "companyName": {
     "maxLength": 200,
     "type": "text",
@@ -501,6 +786,10 @@ exports[`persistent field contracts > event-inquiries retains its stored paths a
     "options": [
       "3h",
       "4h",
+      "5h",
+      "6h",
+      "7h",
+      "8h",
       "5h+",
     ],
     "type": "select",
@@ -508,6 +797,10 @@ exports[`persistent field contracts > event-inquiries retains its stored paths a
   "email": {
     "required": true,
     "type": "email",
+  },
+  "event": {
+    "relationTo": "events",
+    "type": "relationship",
   },
   "flexibleDate": {
     "defaultValue": false,
@@ -527,6 +820,27 @@ exports[`persistent field contracts > event-inquiries retains its stored paths a
     "min": 1,
     "required": true,
     "type": "number",
+  },
+  "invoiceStatus": {
+    "access": [
+      "create",
+      "update",
+    ],
+    "options": [
+      "SENDING",
+      "SEND_FAILED",
+      "SCHEDULED",
+      "UNPAID",
+      "PAYMENT_PENDING",
+      "PARTIALLY_PAID",
+      "PAID",
+      "PARTIALLY_REFUNDED",
+      "REFUNDED",
+      "CANCELED",
+      "FAILED",
+      "DELETED",
+    ],
+    "type": "select",
   },
   "ipHash": {
     "access": [
@@ -565,12 +879,33 @@ exports[`persistent field contracts > event-inquiries retains its stored paths a
     "required": true,
     "type": "date",
   },
+  "quote": {
+    "access": [
+      "create",
+      "update",
+    ],
+    "type": "json",
+  },
   "slackError": {
     "maxLength": 200,
     "type": "text",
   },
   "slackNotifiedAt": {
     "type": "date",
+  },
+  "spilloverAcceptedAt": {
+    "access": [
+      "create",
+      "update",
+    ],
+    "type": "date",
+  },
+  "spilloverTerms": {
+    "access": [
+      "create",
+      "update",
+    ],
+    "type": "textarea",
   },
   "startTime": {
     "maxLength": 5,
@@ -630,6 +965,15 @@ exports[`persistent field contracts > events retains its stored paths and valida
     "relationTo": "media",
     "type": "upload",
   },
+  "invoiceKey": {
+    "access": [
+      "create",
+      "read",
+      "update",
+    ],
+    "type": "text",
+    "unique": true,
+  },
   "location": {
     "hasMany": false,
     "index": true,
@@ -662,6 +1006,19 @@ exports[`persistent field contracts > events retains its stored paths and valida
   },
   "site": {
     "type": "text",
+  },
+  "space": {
+    "access": [
+      "read",
+    ],
+    "type": "text",
+  },
+  "spillover": {
+    "access": [
+      "read",
+    ],
+    "defaultValue": false,
+    "type": "checkbox",
   },
   "startTime": {
     "type": "date",

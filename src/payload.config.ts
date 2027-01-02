@@ -20,6 +20,7 @@ import { BeerReviews } from './collections/BeerReviews'
 import { Events } from './collections/Events'
 import { DonationRequests } from './collections/DonationRequests'
 import { EventInquiries } from './collections/EventInquiries'
+import { EventInvoices } from './collections/EventInvoices'
 import { Jobs } from './collections/Jobs'
 import { JobApplications } from './collections/JobApplications'
 import { RecurringEvents } from './collections/RecurringEvents'
@@ -34,6 +35,7 @@ import { Distributors } from './collections/Distributors'
 import { LabelMasters, labelMasterClientUploads } from './collections/LabelMasters'
 import { Products } from './collections/Products'
 import { FAQs } from './collections/FAQs'
+import { BookingRates } from './globals/BookingRates'
 import { ComingSoon } from './globals/ComingSoon'
 import { RecurringFood } from './globals/RecurringFood'
 import { SiteContent } from './globals/SiteContent'
@@ -389,6 +391,7 @@ export default buildConfig({
     Events,
     RecurringEvents,
     EventInquiries,
+    EventInvoices,
     DonationRequests,
     Food,
     FoodVendors,
@@ -410,6 +413,7 @@ export default buildConfig({
     // Beer Catalog
     ComingSoon,
     // Food & Events
+    BookingRates,
     RecurringFood,
     // Website
     SiteContent,

@@ -2,7 +2,12 @@
  * Staff inbox for private-event inquiries from the form on /private-events.
  * Creates only happen through the server action (overrideAccess); the REST
  * API is not a public drop-box and staff cannot create rows in admin.
- * Inquiries never become Events automatically.
+ * An inquiry becomes an Event only when its rental invoice is paid: then it is
+ * marked Booked and one private Event is made (lib/bookings/book-event.ts).
+ * Marking Booked by hand still creates nothing.
+ *
+ * `quote` is the price and review reasons worked out when the form was sent.
+ * Staff can change the price on the invoice, with a reason.
  *
  * Quote fields (start time, length, drinks, company, food) are
  * required on the form but optional here: inquiries saved before they existed
@@ -12,14 +17,16 @@
 import type { CollectionConfig } from 'payload'
 import { adminAccess, adminFieldAccess, eventManagerAccess } from '@/src/access/roles'
 import {
+  EVENT_INQUIRY_ARRANGEMENTS,
   EVENT_INQUIRY_DRINKS,
-  EVENT_INQUIRY_DURATIONS,
   EVENT_INQUIRY_FOOD_PLANS,
   EVENT_INQUIRY_MAX_HEADCOUNT,
   EVENT_INQUIRY_MAX_TEXT,
   EVENT_INQUIRY_OCCASIONS,
+  EVENT_INQUIRY_SAVED_DURATIONS,
   EVENT_INQUIRY_YES_NO,
 } from '@/lib/events/inquiry'
+import { INVOICE_STATUSES } from '@/lib/bookings/invoice-status'
 import { slackDiagnosticsField } from './utils/slackDiagnosticsField'
 
 export const EventInquiries: CollectionConfig = {
@@ -42,6 +49,7 @@ export const EventInquiries: CollectionConfig = {
     defaultColumns: [
       'name',
       'status',
+      'invoiceStatus',
       'preferredDate',
       'startTime',
       'taproom',
@@ -51,7 +59,7 @@ export const EventInquiries: CollectionConfig = {
       'createdAt',
     ],
     description:
-      'Requests from /private-events, not confirmed bookings. Marking Booked does not create an Event; enter that booking separately.',
+      'Requests from /private-events, not confirmed bookings. When a rental invoice is paid, the inquiry is marked Booked and a private event is added. Marking Booked by hand does not add one.',
   },
   fields: [
     { name: 'submissionKey', type: 'text', unique: true, admin: { hidden: true } },
@@ -115,7 +123,7 @@ export const EventInquiries: CollectionConfig = {
         {
           name: 'duration',
           type: 'select',
-          options: [...EVENT_INQUIRY_DURATIONS],
+          options: [...EVENT_INQUIRY_SAVED_DURATIONS],
           label: 'Length',
         },
       ],
@@ -195,11 +203,77 @@ export const EventInquiries: CollectionConfig = {
       ],
     },
     {
+      name: 'arrangement',
+      type: 'select',
+      options: [...EVENT_INQUIRY_ARRANGEMENTS],
+      label: 'Space picked',
+      admin: { condition: (data) => Boolean(data?.arrangement) },
+    },
+    {
+      // What the visitor ticked, kept word for word.
+      name: 'spilloverTerms',
+      type: 'textarea',
+      label: 'Agreed to',
+      access: { create: () => false, update: () => false },
+      admin: {
+        readOnly: true,
+        rows: 2,
+        condition: (data) => Boolean(data?.spilloverTerms),
+      },
+    },
+    {
+      name: 'spilloverAcceptedAt',
+      type: 'date',
+      label: 'Agreed at',
+      access: { create: () => false, update: () => false },
+      admin: {
+        readOnly: true,
+        date: { pickerAppearance: 'dayAndTime' },
+        condition: (data) => Boolean(data?.spilloverTerms),
+      },
+    },
+    {
       name: 'message',
       type: 'textarea',
       maxLength: EVENT_INQUIRY_MAX_TEXT,
       label: 'Event requirements / message',
       admin: { rows: 3 },
+    },
+    {
+      // A QuoteResult (lib/bookings/quote.ts) from when the form was sent. It
+      // names its rate version, so later rate edits never change it.
+      name: 'quote',
+      type: 'json',
+      access: { create: () => false, update: () => false },
+      admin: {
+        components: { Field: '@/src/components/admin/QuoteSummary#InquiryQuote' },
+      },
+    },
+    {
+      name: 'invoices',
+      type: 'ui',
+      admin: {
+        components: { Field: '@/src/components/admin/EventInvoicePanel#EventInvoicePanel' },
+      },
+    },
+    {
+      // The latest invoice's status, copied here by lib/bookings so the list can show it.
+      name: 'invoiceStatus',
+      label: 'Invoice',
+      type: 'select',
+      options: [...INVOICE_STATUSES],
+      access: { create: () => false, update: () => false },
+      admin: { readOnly: true, position: 'sidebar' },
+    },
+    {
+      name: 'event',
+      type: 'relationship',
+      relationTo: 'events',
+      admin: {
+        position: 'sidebar',
+        description:
+          'Filled in when the invoice is paid. Pick an event here if you already made one, and no second one is created.',
+      },
     },
     slackDiagnosticsField,
     {
