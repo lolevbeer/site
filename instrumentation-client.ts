@@ -1,4 +1,5 @@
 import type { captureRouterTransitionStart } from './lib/utils/sentry-sdk'
+import { monitorImages } from './lib/utils/image-monitor'
 import { sentryOptions } from './sentry.options'
 
 /**
@@ -16,6 +17,9 @@ if (sentryOptions.enabled) {
     Sentry.init(sentryOptions)
     sentry = Sentry
   })
+  if (location.hostname === 'lolev.beer' && !location.pathname.startsWith('/admin')) {
+    monitorImages()
+  }
 }
 
 // Next.js navigation instrumentation; a no-op until the SDK has loaded.

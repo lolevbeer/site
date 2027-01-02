@@ -112,6 +112,8 @@ Atlas restore always starts into an isolated target for validation; do not repla
 6. Run **Verify** with the release SHA and preflight fingerprint. Record the result.
 7. Confirm scheduled cron activity is visible through the approved operational surface and investigate any missed or failing job. The maintenance cron only runs from 06:00 to 07:55 UTC, so outside that window check the next one rather than treating silence as a failure.
 8. Inspect Sentry for new release-related errors and record the result. The site sends `Content-Security-Policy-Report-Only` (built in `cspReportOnly()` in `next.config.mjs`), and production violations arrive in Sentry as CSP security reports. A new blocked host there means the release loads something the policy doesn't list; add it before the policy is ever switched to enforcing.
+   For images, run `pnpm monitor:images` with the Vercel and Sentry CLIs signed in. The rolling 24-hour report separates verified crawlers, other verified bots, suspected automation (the observed Huawei Cloud + Chrome 123 signature), and unclassified optimizer failures. Unknown traffic is not a visitor count.
+   The [Image delivery dashboard](https://lolevbeer.sentry.io/dashboard/11322922/) counts browser load failures on public production pages separately for optimized images and review thumbnails, once per page path, source and signal per document. `interacted` means the browser recorded activation before the failure, not proof of a human. WebDriver is `automation`; failures before interaction or without activation support are `unconfirmed`. Browser reports can overlap edge failures or be blocked; don't add the two counts.
 
 ## Failure decision table
 
